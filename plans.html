@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodworking plans with 3D build guides | shoresh</title>
+<meta name="description" content="Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation. Designed and built in Israel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
+</head>
+<body class="theme-dark">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap">
+<a href="index.html" class="logo" aria-label="shoresh home"><span class="logo-mark" aria-hidden="true"></span><span>shoresh<span class="dot">.</span></span></a>
+<button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" class="nav" aria-label="Main">
+<a href="collection.html">Shop by room</a>
+<a href="collection.html#outdoor">Outdoor</a>
+<a href="collection.html#gifts">Gifts</a>
+<a href="plans.html" aria-current="page">Plans</a>
+<a href="studio.html">Studio</a>
+<a href="studio.html#contact" class="nav-mobile-only">Contact</a>
+</nav>
+<div class="header-actions">
+<a href="#" class="btn btn-ghost" lang="he" style="border:0;padding-inline:8px">עברית</a>
+<a href="studio.html#contact" class="btn btn-ghost">Contact</a>
+</div>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap">
+<div class="hero-copy">
+<p class="pill"><i aria-hidden="true"></i>Metric + imperial · instant PDF + 3D</p>
+<h1>Watch it come together.<br>Then build it.</h1>
+<p class="lead">Outdoor and home furniture plans, designed and built in Israel. Watch every part go in, in order, before you cut a single board.</p>
+<div class="btn-row">
+<a href="#catalogue" class="btn btn-accent">Browse plans</a>
+<a href="#free-plan" class="btn btn-ghost">Get a free plan</a>
+</div>
+</div>
+<div class="sim" data-sim="bench">
+<div class="stage" data-stage>
+<div class="tag" style="top:20px;left:20px"><span class="muted">PLAN 014 · BUILD SIMULATION</span>Balcony bench with storage</div>
+<div class="tag tag-accent" style="top:20px;right:20px" data-parts aria-live="polite"></div>
+<a class="done-badge" data-done href="plan.html#balcony-bench">Built. Your turn: get the plan</a>
+</div>
+<div class="controls">
+<div class="controls-top">
+<div style="flex:1 1 260px;min-width:0" aria-live="polite">
+<p class="step-label" data-step-label></p>
+<p class="step-title" data-step-title></p>
+<p class="step-text" data-step-text></p>
+</div>
+<div class="ctl">
+<button type="button" data-prev aria-label="Previous step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button type="button" class="play" data-play>Pause</button>
+<button type="button" data-next aria-label="Next step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<button type="button" data-restart aria-label="Restart build"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+</div>
+</div>
+<div class="segs" data-segs></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="wrap" id="catalogue" style="scroll-margin-top:90px"><h2 style="margin:0 0 20px">All plans</h2></section>
+<section class="wrap" aria-label="Filters">
+<div class="chip-row" role="group" aria-label="Where it goes">
+<button type="button" class="chip" data-filter="category:all">All</button>
+<button type="button" class="chip" data-filter="category:balcony">Balcony</button>
+<button type="button" class="chip" data-filter="category:garden">Garden</button>
+<button type="button" class="chip" data-filter="category:indoor">Indoor</button>
+<label for="f-level" class="sr-only">Skill level</label>
+<select id="f-level" class="chip" data-select="level"><option value="all">Any skill</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option></select>
+<label for="f-time" class="sr-only">Build time</label>
+<select id="f-time" class="chip" data-select="time"><option value="all">Any build time</option><option value="afternoon">One afternoon</option><option value="weekend">A weekend</option><option value="longer">Longer project</option></select>
+<label for="f-tools" class="sr-only">Tools</label>
+<select id="f-tools" class="chip" data-select="tools"><option value="all">Any tools</option><option value="drill">Drill only</option><option value="power">Basic power tools</option></select>
+<label for="f-q" class="sr-only">Search plans</label>
+<input id="f-q" type="search" class="search" placeholder="Search plans" data-search>
+</div>
+</section>
+<section class="section" style="padding-top:28px">
+<div class="wrap">
+<div class="section-head"><p class="mono muted" style="margin:0" data-count aria-live="polite"></p><button type="button" class="chip" data-reset>Clear filters</button></div>
+<div class="grid" data-catalogue></div>
+<div class="empty" data-empty hidden>No plans match those filters yet. <button type="button" class="chip" data-reset style="margin-inline-start:8px">Clear filters</button></div>
+</div>
+</section>
+
+<section class="band section">
+<div class="wrap split">
+<div class="stage ex-stage" data-exploded="bench"></div>
+<div>
+<p class="eyebrow">INSIDE EVERY PLAN</p>
+<h2>Every part, exploded and measured.</h2>
+<ol class="numbered">
+<li><b>01</b>Interactive 3D build simulation</li>
+<li><b>02</b>Metric and imperial dimensions</li>
+<li><b>03</b>Cut list and board layout</li>
+<li><b>04</b>Materials for Israeli, European and US lumber</li>
+<li><b>05</b>Step-by-step photos and build video</li>
+<li><b>06</b>Outdoor finishing guide</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="section" id="pricing">
+<div class="wrap">
+<h2 style="margin-bottom:32px">Pick how you build</h2>
+<div class="tiers">
+<div class="tier">
+<p class="eyebrow" style="color:var(--muted)">SINGLE PLAN</p>
+<p class="amount">Per plan</p>
+<p>One project, yours to keep, with free updates.</p>
+<a href="plans.html" class="btn btn-ghost">Browse plans</a>
+</div>
+<div class="tier featured">
+<p class="eyebrow">OUTDOOR BUNDLE · MOST POPULAR</p>
+<p class="amount" data-bundle-price="outdoor">$—</p>
+<p>Bench, rail table, planter and pergola plans.</p>
+<a class="btn btn-dark" data-bundle="outdoor">Get the bundle</a>
+</div>
+<div class="tier">
+<p class="eyebrow" style="color:var(--muted)">ALL-ACCESS</p>
+<p class="amount" data-bundle-price="allAccess">$—<small> / year</small></p>
+<p>Every plan, a new one each month, live Q&amp;A.</p>
+<a class="btn btn-ghost" data-bundle="allAccess">Join</a>
+</div>
+</div>
+</div>
+</section>
+
+<section class="wrap" style="padding-bottom:72px">
+<div class="cta">
+<div style="flex:1 1 480px"><h2>In Israel? We'll build it for you.</h2><p>Every plan is also sold finished, oiled and delivered. Up to 12 payments.</p></div>
+<a href="collection.html" class="btn btn-dark">Shop finished pieces</a>
+</div>
+</section>
+
+<section class="wrap" id="free-plan" style="padding-bottom:72px">
+<div class="split" style="padding:40px;border-radius:28px;border:1px solid var(--line);background:var(--glass)">
+<div><p class="eyebrow">FREE PLAN</p><h2>Build your first one free.</h2><p class="muted" style="margin:14px 0 0">Get the serving board plan, with its full build guide, when you join the list.</p></div>
+<form class="newsletter" action="#" onsubmit="return false" style="max-width:none">
+<label for="fp" class="sr-only">Email address</label>
+<input id="fp" type="email" placeholder="Email address" autocomplete="email" required>
+<button class="btn btn-accent" type="submit">Send me the plan</button>
+</form>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p style="margin:0 0 6px;color:var(--ink);font-weight:700;font-size:18px">Get a free plan</p>
+<p style="margin:0 0 14px">New pieces, new plans and a free plan when you join.</p>
+<form class="newsletter" action="#" onsubmit="return false">
+<label for="nl" class="sr-only">Email address</label>
+<input id="nl" type="email" placeholder="Email address" autocomplete="email" required>
+<button class="btn btn-accent" type="submit">Send it</button>
+</form>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<nav aria-label="Footer">
+<a href="collection.html">Shop</a><a href="plans.html">Plans</a><a href="studio.html">Studio</a><a href="studio.html#faq">FAQ</a><a href="studio.html#licence">Licence</a><a href="#">YouTube</a><a href="#">Instagram</a><a href="#">עברית</a>
+</nav>
+<span>© <span data-year></span> shoresh · Handmade in Israel · <a data-email href="#">email</a></span>
+</div>
+</div>
+</footer>
+<a class="wa-float" data-wa aria-label="Chat on WhatsApp"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg></a>
+<script src="assets/site-data.js"></script>
+<script src="assets/model3d.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
