@@ -27,7 +27,7 @@ window.SITE = {
                      Setup: google-sheets/SETUP-he.md, then paste the Web app URL below. */
   forms: {
     provider: 'sheets',
-    sheets: { url: 'https://script.google.com/macros/s/AKfycbwoUJQw4hOjr2L2thkW1P1Z0RhBSCIxJFaqlFCIQPhuAdjQvSTQ8WYo2t0hoQDehZWA/exec' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
+    sheets: { url: 'https://script.google.com/macros/s/AKfycbxI9Sp0eDuL5Hh6qswoZsB0RKueMKxzXLxlACfstfG5qrjaW7JuoB33-ZKYSNeRdEBu/exec' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
     formspree: { order: '', newsletter: '' },   // e.g. 'xyzabcd' from https://formspree.io/f/xyzabcd
     web3forms: { accessKey: '' }
   },
