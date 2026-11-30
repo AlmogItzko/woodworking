@@ -67,7 +67,7 @@
 </section>
 <section class="l-section" id="order" style="scroll-margin-top:90px">
 <div class="wrap split white-box" style="align-items:flex-start">
-<div><p class="eyebrow">ORDER</p><h2 style="font-size:clamp(30px,4vw,44px)">Order <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">Leave your details and we’ll call to confirm size, wood and delivery.</p></div>
+<div><p class="eyebrow">ORDER</p><h2 style="font-size:clamp(30px,4vw,44px)">Order <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">Leave your details and we’ll confirm the order and delivery date with you.</p></div>
 <form class="form" data-form="order" name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#" aria-label="Order enquiry">
 <input type="hidden" name="form-name" value="order">
 <input type="hidden" name="language" value="en">
@@ -78,14 +78,8 @@
 <div class="field"><label for="po-email">Email</label><input id="po-email" name="email" type="email" autocomplete="email" dir="ltr"></div>
 <div class="field"><label for="po-city">City</label><input id="po-city" name="city" autocomplete="address-level2"></div>
 <input type="hidden" name="product" value=""><input type="hidden" name="product_id" value="">
-<fieldset class="field full dims"><legend>Size you need (cm) — leave empty for the standard size</legend>
-<div class="dims-row">
-<div class="field"><label for="po-len">Length</label><input id="po-len" name="length" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-<div class="field"><label for="po-wid">Depth</label><input id="po-wid" name="width" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-<div class="field"><label for="po-hei">Height</label><input id="po-hei" name="height" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-</div></fieldset>
 <div data-order-extras></div>
-<div class="field full"><label for="po-msg">Wood, finish or anything else we should know</label><textarea id="po-msg" name="message" rows="4"></textarea></div>
+<div class="field full"><label for="po-msg">Notes (e.g. floor, access, delivery times)</label><textarea id="po-msg" name="message" rows="4"></textarea></div>
 <div class="field full">
 <button class="btn btn-accent" type="submit">Send</button>
 <p class="notice">We use these details only to handle your request. <a href="../privacy.html" lang="he">Privacy policy (Hebrew)</a></p>
@@ -135,9 +129,7 @@
 <script src="../assets/site-data.js"></script>
 <script src="../assets/checkout.js"></script>
 <script src="../assets/model3d.js"></script>
-<script src="../assets/site.js"></script>
-<script src="../assets/order.js"></script>
-<script src="../assets/forms.js"></script>
+<script src="../assets/products.js"></script>
 <script src="../assets/a11y.js"></script>
 </body>
 </html>

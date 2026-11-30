@@ -31,18 +31,22 @@ Forms validate on their own; to actually receive submissions, choose one provide
 | --- | --- | --- |
 | `formspree` | GitHub Pages + Netlify | Create two forms at formspree.io ("order", "newsletter"), paste each form ID |
 | `web3forms` | GitHub Pages + Netlify | Get a free access key at web3forms.com (sent to your email), paste it |
-| `sheets` (**recommended**) | GitHub Pages + Netlify | Your own Google Sheet with orders, newsletter, email alerts and work-order PDFs with cut lists. Follow `google-sheets/SETUP-he.md` and paste the Web app URL |
+| `sheets` (**recommended**) | GitHub Pages + Netlify | Your own Google Sheet with orders, newsletter, email alerts and work-order PDFs with cut lists. Follow `google-sheets/SETUP.md` and paste the Web app URL |
 | `netlify` | Netlify only | Nothing to paste: the forms are already marked for Netlify. Submissions appear in Netlify → Forms; turn on email notifications there |
 
 Both forms include a hidden spam trap. The newsletter requires an explicit consent tick (Israeli anti-spam law).
 After connecting, send a test from each form.
+
+### Products come from the Google Sheet
+
+With `SITE.products.source: 'sheet'` and the `sheets` form provider connected, the shop shows only the products in the Sheet's "מוצרים" tab (`assets/products.js` loads them via `?action=products`, cached 10 min in the Sheet and 5 min in the browser). Each product has a fixed size and price; there are no size fields in the order form. The `PRODUCTS` list in `site-data.js` holds examples, used only while no Sheet URL is set or with `source: 'file'`.
 
 ### Orders, coupons and shipping (`SITE.orders`, `SITE.coupons`, `SITE.shipping`)
 
 - `orders.open: false` closes ordering site-wide (banner + WhatsApp waitlist instead of forms). `closedFrom`/`closedUntil` (YYYY-MM-DD, inclusive) schedule a closure. `approval: 'manual'` keeps every order waiting for your approval (status **אושר** in the Sheet emails the customer the total and payment link); `'auto'` shows a pay button on products that have a payment link.
 - Coupon **codes live in the Google Sheet** (tab "קופונים": type, value, dates, max uses, minimum, applies-to), never in the public site. The site checks a code via the Web app (`?action=coupon`), and the Sheet re-checks and counts it on submit. Needs the `sheets` provider; `coupons.enabled: false` hides the field.
 - `shipping.zones[].price`: number in ₪, `0` = free, `null` = "confirmed with you" (current default). Also `freeAbove`, `pickup`, `note`.
-- Full Hebrew guide: `google-sheets/SETUP-he.md`.
+- Full guide: `google-sheets/SETUP.md`.
 
 ## 2. Payments (prepared, not connected)
 

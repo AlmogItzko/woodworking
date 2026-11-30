@@ -10,14 +10,14 @@
     zone: 'אזור משלוח', choose: 'בחרו אזור', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
-    applied: 'הקופון הוחל: ', summary: 'סיכום משוער', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
+    applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה'
   } : {
     closedTitle: 'Orders are closed right now', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
     zone: 'Delivery area', choose: 'Choose an area', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
-    applied: 'Coupon applied: ', summary: 'Estimated summary', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
+    applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
     priceTbd: 'on request', manual: 'After you send this, we review the details and email a confirmation with the final amount and a payment link.', removeCp: 'Remove'
   };
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
@@ -112,7 +112,9 @@
       if (shipName && zoneSel) shipName.value = zoneSel.value ? zoneSel.options[zoneSel.selectedIndex].text : '';
       var disc = 0;
       if (applied && price) disc = applied.type === 'percent' ? Math.round(price * applied.value / 100) : (applied.type === 'amount' ? Math.min(applied.value, price) : 0);
-      var rows = [[T.item, price ? money(price) : T.priceTbd]];
+      var rows = [];
+      if (form.getAttribute('data-size')) rows.push([T.size, form.getAttribute('data-size')]);
+      rows.push([T.item, price ? money(price) : T.priceTbd]);
       if (zoneSel) rows.push([T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
       if (applied) rows.push([T.disc, applied.type === 'shipping' ? T.free : (price ? '−' + money(disc) : applied.label)]);
       var known = price && (ship === 0 || ship > 0 || !zoneSel);

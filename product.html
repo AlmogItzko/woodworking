@@ -67,7 +67,7 @@
 </section>
 <section class="l-section" id="order" style="scroll-margin-top:90px">
 <div class="wrap split white-box" style="align-items:flex-start">
-<div><p class="eyebrow">הזמנה</p><h2 style="font-size:clamp(30px,4vw,44px)">הזמנת <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">השאירו פרטים ונחזור אליכם לתאם מידות, סוג עץ ומשלוח.</p></div>
+<div><p class="eyebrow">הזמנה</p><h2 style="font-size:clamp(30px,4vw,44px)">הזמנת <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">השאירו פרטים ונחזור אליכם לאישור ההזמנה ותיאום מועד המשלוח.</p></div>
 <form class="form" data-form="order" name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#" aria-label="פנייה להזמנה">
 <input type="hidden" name="form-name" value="order">
 <input type="hidden" name="language" value="he">
@@ -78,14 +78,8 @@
 <div class="field"><label for="po-email">אימייל</label><input id="po-email" name="email" type="email" autocomplete="email" dir="ltr"></div>
 <div class="field"><label for="po-city">עיר</label><input id="po-city" name="city" autocomplete="address-level2"></div>
 <input type="hidden" name="product" value=""><input type="hidden" name="product_id" value="">
-<fieldset class="field full dims"><legend>המידות שאתם צריכים (ס"מ) — השאירו ריק למידה הרגילה</legend>
-<div class="dims-row">
-<div class="field"><label for="po-len">אורך</label><input id="po-len" name="length" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-<div class="field"><label for="po-wid">עומק</label><input id="po-wid" name="width" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-<div class="field"><label for="po-hei">גובה</label><input id="po-hei" name="height" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
-</div></fieldset>
 <div data-order-extras></div>
-<div class="field full"><label for="po-msg">סוג עץ, גימור או כל דבר שחשוב שנדע</label><textarea id="po-msg" name="message" rows="4"></textarea></div>
+<div class="field full"><label for="po-msg">הערות (למשל קומה, גישה לבית, זמני משלוח)</label><textarea id="po-msg" name="message" rows="4"></textarea></div>
 <div class="field full">
 <button class="btn btn-accent" type="submit">שליחה</button>
 <p class="notice">נשתמש בפרטים רק כדי לטפל בפנייה. <a href="privacy.html" lang="he">מדיניות פרטיות</a></p>
@@ -135,9 +129,7 @@
 <script src="assets/site-data.js"></script>
 <script src="assets/checkout.js"></script>
 <script src="assets/model3d.js"></script>
-<script src="assets/site.js"></script>
-<script src="assets/order.js"></script>
-<script src="assets/forms.js"></script>
+<script src="assets/products.js"></script>
 <script src="assets/a11y.js"></script>
 </body>
 </html>

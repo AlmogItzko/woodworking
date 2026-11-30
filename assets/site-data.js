@@ -24,10 +24,10 @@ window.SITE = {
        'web3forms' – works on GitHub Pages and Netlify. Get a free access key at web3forms.com.
        'netlify'   – only after moving to Netlify. Submissions appear under Netlify → Forms.
        'sheets'    – RECOMMENDED. Your own Google Sheet: orders + newsletter, email alert, work-order PDFs.
-                     Setup: google-sheets/SETUP-he.md, then paste the Web app URL below. */
+                     Setup: google-sheets/SETUP.md, then paste the Web app URL below. */
   forms: {
-    provider: 'sheets',
-    sheets: { url: 'https://script.google.com/macros/s/AKfycbxI9Sp0eDuL5Hh6qswoZsB0RKueMKxzXLxlACfstfG5qrjaW7JuoB33-ZKYSNeRdEBu/exec' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
+    provider: 'none',
+    sheets: { url: '' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
     formspree: { order: '', newsletter: '' },   // e.g. 'xyzabcd' from https://formspree.io/f/xyzabcd
     web3forms: { accessKey: '' }
   },
@@ -48,6 +48,13 @@ window.SITE = {
     closedMessage: 'We’re not taking new orders right now. Message us on WhatsApp and we’ll let you know when we reopen.',
     closedMessage_he: 'כרגע איננו מקבלים הזמנות חדשות. כתבו לנו בוואטסאפ ונעדכן כשנחזור.'
   },
+
+  /* ---------- PRODUCTS SOURCE ----------
+     source: 'sheet' = the shop shows only the products in the Google Sheet's "מוצרים" tab
+             (needs forms.provider 'sheets' and the Web app URL above).
+             'file'  = the shop shows the PRODUCTS list further down in this file.
+     While no Sheet URL is set, the example PRODUCTS below are shown so the design can be previewed. */
+  products: { source: 'sheet' },
 
   /* ---------- COUPONS ----------
      enabled: true shows a coupon field on order forms. Needs forms.provider = 'sheets'.
@@ -152,107 +159,112 @@ window.SHOP = {
   ]
 };
 
-/* ---------- FINISHED PIECES (sold in Israel) ----------
+/* ---------- FINISHED PIECES: EXAMPLES ----------
+   Shown only when products.source is 'file', or while no Sheet URL is set.
+   With the Sheet connected, edit products in the Sheet's "מוצרים" tab instead.
+   size: [length, depth, height] in cm. Fixed: the customer cannot change it. Use null for a size that does not apply.
+   sizeNote / sizeNote_he: optional short note shown after the size (e.g. "per panel").
+   price: fixed price in ₪ (number). null = shown as "price on request" until you set it.
    photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
    Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */
 window.PRODUCTS = [
   { id: 'oak-bed', room: 'bedroom', isNew: true, plan: null,
     name: 'Oak bed frame', name_he: 'מסגרת מיטה מאלון',
-    meta: 'Solid oak · double or queen', meta_he: 'אלון מלא · זוגית או קווין',
+    meta: 'Solid oak · 160 × 200 mattress', meta_he: 'אלון מלא · למזרן 160×200',
     desc: 'A low, quiet bed frame in solid oak with a slatted base. No metal brackets, no squeaks.',
     desc_he: 'מסגרת מיטה נמוכה ושקטה מאלון מלא, עם בסיס דקים. בלי תושבות מתכת ובלי חריקות.',
-    wood: 'Oak', wood_he: 'אלון', dims: '160 × 200 cm mattress', dims_he: 'למזרן 160×200 ס"מ', leadWeeks: '4–6', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [210, 170, 35], sizeNote: 'for a 160 × 200 mattress', sizeNote_he: 'למזרן 160×200', leadWeeks: '4–6', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'oak-nightstand', room: 'bedroom', isNew: true, plan: null,
     name: 'Oak nightstand', name_he: 'שידת לילה מאלון',
     meta: 'One drawer, open shelf', meta_he: 'מגירה אחת ומדף פתוח',
     desc: 'A small nightstand with a soft-close drawer and an open shelf for books.',
     desc_he: 'שידת לילה קטנה עם מגירה בטריקה שקטה ומדף פתוח לספרים.',
-    wood: 'Oak', wood_he: 'אלון', dims: '45 × 35 × 55 cm', dims_he: '45×35×55 ס"מ', leadWeeks: '3–4', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [45, 35, 55], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'balcony-bench', room: 'outdoor', isNew: true, plan: 'balcony-bench',
     name: 'Balcony bench with storage', name_he: 'ספסל מרפסת עם אחסון',
     meta: 'Iroko · 120 cm', meta_he: 'איורוקו · 120 ס"מ',
     desc: 'Seats two, hides the cushions inside, and shrugs off sun and sea air.',
     desc_he: 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
-    wood: 'Iroko', wood_he: 'איורוקו', dims: '120 × 45 × 46 cm', dims_he: '120×45×46 ס"מ', leadWeeks: '3–4', care: 'outdoor',
+    wood: 'Iroko', wood_he: 'איורוקו', size: [120, 45, 46], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'outdoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'rail-table', room: 'outdoor', isNew: false, plan: 'rail-table',
     name: 'Fold-down rail table', name_he: 'שולחן מעקה מתקפל',
     meta: 'Teak · hangs on any railing', meta_he: 'טיק · נתלה על כל מעקה',
     desc: 'A breakfast table that hangs on the railing and folds away in a second.',
     desc_he: 'שולחן ארוחת בוקר שנתלה על המעקה ומתקפל בשנייה.',
-    wood: 'Teak', wood_he: 'טיק', dims: '90 × 40 cm top', dims_he: 'משטח 90×40 ס"מ', leadWeeks: '2–3', care: 'outdoor',
+    wood: 'Teak', wood_he: 'טיק', size: [90, 40, null], sizeNote: 'tabletop', sizeNote_he: 'משטח', leadWeeks: '2–3', care: 'outdoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'raised-planter', room: 'outdoor', isNew: false, plan: 'raised-planter',
     name: 'Raised planter', name_he: 'אדנית מוגבהת',
     meta: 'Cedar · 3 sizes', meta_he: 'ארז · 3 גדלים',
     desc: 'Grow herbs at waist height. Lined, drained and ready to plant.',
     desc_he: 'מגדלים תבלינים בגובה המותניים. מרופדת, עם ניקוז ומוכנה לשתילה.',
-    wood: 'Cedar', wood_he: 'ארז', dims: '80 × 40 × 70 cm (M)', dims_he: '80×40×70 ס"מ (בינונית)', leadWeeks: '2–3', care: 'outdoor',
+    wood: 'Cedar', wood_he: 'ארז', size: [80, 40, 70], sizeNote: '', sizeNote_he: '', leadWeeks: '2–3', care: 'outdoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'privacy-screen', room: 'outdoor', isNew: false, plan: null,
     name: 'Slatted privacy screen', name_he: 'מחיצת פרטיות מרושתת',
     meta: 'Oiled pine · modular', meta_he: 'אורן משומן · מודולרית',
     desc: 'Modular panels that block the neighbours’ view but let the breeze through.',
     desc_he: 'פאנלים מודולריים שחוסמים את המבט מהשכנים אבל נותנים לרוח לעבור.',
-    wood: 'Pine', wood_he: 'אורן', dims: '90 × 180 cm per panel', dims_he: '90×180 ס"מ לפאנל', leadWeeks: '2–3', care: 'outdoor',
+    wood: 'Pine', wood_he: 'אורן', size: [90, 4, 180], sizeNote: 'per panel', sizeNote_he: 'לפאנל', leadWeeks: '2–3', care: 'outdoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'pergola', room: 'outdoor', isNew: false, plan: 'pergola-kit',
     name: 'Pergola, built and installed', name_he: 'פרגולה כולל התקנה',
-    meta: '3 × 3 m · made to measure', meta_he: '3×3 מ\' · לפי מידה',
-    desc: 'Measured, built and installed by us. Ready for shade cloth or vines.',
-    desc_he: 'נמדדת, נבנית ומותקנת על ידינו. מוכנה לרשת צל או לצמחייה.',
-    wood: 'Pine or iroko', wood_he: 'אורן או איורוקו', dims: 'Made to measure', dims_he: 'לפי מידה', leadWeeks: '4–6', care: 'outdoor',
+    meta: '3 × 3 m · built and installed', meta_he: '3×3 מ\' · כולל התקנה',
+    desc: 'Built and installed by us. Ready for shade cloth or vines.',
+    desc_he: 'נבנית ומותקנת על ידינו. מוכנה לרשת צל או לצמחייה.',
+    wood: 'Iroko', wood_he: 'איורוקו', size: [300, 300, 240], sizeNote: '', sizeNote_he: '', leadWeeks: '4–6', care: 'outdoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'step-stool', room: 'kitchen', isNew: false, plan: 'step-stool',
     name: 'Kitchen step stool', name_he: 'שרפרף מדרגה למטבח',
     meta: 'Oak · hard-wax oil', meta_he: 'אלון · שמן־שעווה קשה',
     desc: 'For the top shelf, for the kids at the counter, or as an extra seat.',
     desc_he: 'למדף העליון, לילדים ליד השיש, או ככיסא נוסף.',
-    wood: 'Oak', wood_he: 'אלון', dims: '42 × 30 × 45 cm', dims_he: '42×30×45 ס"מ', leadWeeks: '2', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [42, 30, 45], sizeNote: '', sizeNote_he: '', leadWeeks: '2', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'wall-shelf', room: 'kitchen', isNew: true, plan: 'wall-shelf',
     name: 'Floating wall shelf', name_he: 'מדף קיר צף',
     meta: '90 cm · hidden bracket', meta_he: '90 ס"מ · תושבת נסתרת',
     desc: 'A thick shelf with no visible brackets. Installed by us in the centre.',
     desc_he: 'מדף עבה בלי תושבות גלויות. התקנה על ידינו באזור המרכז.',
-    wood: 'Oak or walnut', wood_he: 'אלון או אגוז', dims: '90 × 22 × 4 cm', dims_he: '90×22×4 ס"מ', leadWeeks: '2', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [90, 22, 4], sizeNote: '', sizeNote_he: '', leadWeeks: '2', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'olive-board', room: 'kitchen', isNew: false, plan: null,
     name: 'Olive wood serving board', name_he: 'קרש הגשה מעץ זית',
     meta: 'Each one unique', meta_he: 'כל אחד שונה',
     desc: 'Cut from local olive wood. Every board has its own grain and shape.',
     desc_he: 'נחתך מעץ זית מקומי. לכל קרש עורקים וצורה משלו.',
-    wood: 'Olive', wood_he: 'זית', dims: 'about 40 × 20 cm', dims_he: 'כ-40×20 ס"מ', leadWeeks: '1', care: 'board',
+    wood: 'Olive', wood_he: 'זית', size: [40, 20, 2], sizeNote: 'each board is unique, size varies by about 2 cm', sizeNote_he: 'כל קרש ייחודי, המידה משתנה בכ-2 ס"מ', leadWeeks: '1', care: 'board',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'coffee-table', room: 'living', isNew: false, plan: null,
     name: 'Low coffee table', name_he: 'שולחן קפה נמוך',
     meta: 'Oak · 110 × 60 cm', meta_he: 'אלון · 110×60 ס"מ',
     desc: 'A low table with a shelf underneath for books and blankets.',
     desc_he: 'שולחן נמוך עם מדף מתחת לספרים ולשמיכות.',
-    wood: 'Oak', wood_he: 'אלון', dims: '110 × 60 × 40 cm', dims_he: '110×60×40 ס"מ', leadWeeks: '3–4', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [110, 60, 40], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'dining-table', room: 'dining', isNew: false, plan: null,
     name: 'Dining table', name_he: 'שולחן אוכל',
-    meta: 'Made to measure · 6 to 10 seats', meta_he: 'לפי מידה · 6 עד 10 סועדים',
+    meta: 'Solid oak · seats 8', meta_he: 'אלון מלא · 8 סועדים',
     desc: 'Built to fit your room and your family, with a top that gets better with every dinner.',
     desc_he: 'נבנה לפי החדר והמשפחה שלכם, עם משטח שרק משתבח מכל ארוחה.',
-    wood: 'Oak or walnut', wood_he: 'אלון או אגוז', dims: 'Made to measure', dims_he: 'לפי מידה', leadWeeks: '5–7', care: 'indoor',
+    wood: 'Oak', wood_he: 'אלון', size: [200, 95, 75], sizeNote: 'seats 8', sizeNote_he: '8 סועדים', leadWeeks: '5–7', care: 'indoor',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'challah-board', room: 'dining', isNew: false, plan: null,
     name: 'Challah board', name_he: 'קרש חלה',
     meta: 'Olive or oak · engraving', meta_he: 'זית או אלון · חריטה',
     desc: 'For Shabbat and holidays, with optional engraving in Hebrew.',
     desc_he: 'לשבת ולחגים, עם אפשרות לחריטה אישית.',
-    wood: 'Olive or oak', wood_he: 'זית או אלון', dims: '45 × 28 cm', dims_he: '45×28 ס"מ', leadWeeks: '1–2', care: 'board',
+    wood: 'Olive', wood_he: 'זית', size: [45, 28, 2], sizeNote: '', sizeNote_he: '', leadWeeks: '1–2', care: 'board',
     price: null, checkout: { url: '' }, photos: [] },
   { id: 'engraved-board', room: 'gifts', isNew: false, plan: null,
     name: 'Engraved gift board', name_he: 'קרש מתנה עם חריטה',
     meta: 'Your names, laser engraved', meta_he: 'השמות שלכם, בחריטת לייזר',
     desc: 'A personal gift for weddings, housewarmings and holidays.',
     desc_he: 'מתנה אישית לחתונה, לחנוכת בית ולחגים.',
-    wood: 'Oak', wood_he: 'אלון', dims: '40 × 25 cm', dims_he: '40×25 ס"מ', leadWeeks: '1', care: 'board',
+    wood: 'Oak', wood_he: 'אלון', size: [40, 25, 2], sizeNote: '', sizeNote_he: '', leadWeeks: '1', care: 'board',
     price: null, checkout: { url: '' }, photos: [] }
 ];
 

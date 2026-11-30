@@ -3,6 +3,13 @@
   'use strict';
   var SITE = window.SITE || {}, PLANS = window.PLANS || [], PRODUCTS = window.PRODUCTS || [], SHOP = window.SHOP || { rooms: [] };
   var STR = window.SHOP_THE_ROOM, CARE = window.CARE || {}, CO = window.Checkout;
+  // products from the Sheet have no ready "meta" line: build it from wood and size
+  PRODUCTS.forEach(function (p) {
+    p.photos = p.photos || [];
+    var sz = (p.size || []).filter(function (n) { return n !== null && n !== undefined && n !== ''; }).join(' × ');
+    if (!p.meta) p.meta = [p.wood, sz ? sz + ' cm' : ''].filter(Boolean).join(' · ');
+    if (!p.meta_he) p.meta_he = [p.wood_he || p.wood, sz ? sz + ' ס"מ' : ''].filter(Boolean).join(' · ');
+  });
   var HE = (document.documentElement.lang || '').indexOf('he') === 0;
   var ROOT = document.documentElement.getAttribute('data-root') || '';
 
@@ -10,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא'
@@ -18,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View',
+    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found'
@@ -121,19 +128,21 @@
       photo.appendChild(b); return b;
     });
     var show = function (i) {
-      var p = byId(PRODUCTS, STR.spots[i].product);
+      var p = byId(PRODUCTS, STR.spots[i].product); if (!p) return;
       btns.forEach(function (b, j) { if (b) b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
       card.innerHTML = photoHTML(p.photos[0], TONES[p.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '') +
         '<div style="min-width:0"><p style="font-weight:700;font-size:19px">' + esc(L(p, 'name')) + '</p><p class="muted" style="font-size:15px;margin-bottom:6px">' + esc(L(p, 'meta')) + '</p>' +
         '<a href="product.html#' + esc(p.id) + '" style="font-weight:600">' + esc(CO.priceText(p, 'physical')) + ' · ' + esc(T.view) + '</a></div>';
     };
-    show(0);
+    var first = btns.findIndex(function (b) { return b; });
+    if (first === -1) strRoot.hidden = true; else show(first);
   }
 
   /* ---------- collection ---------- */
   var coll = $('[data-collection]');
   if (coll) {
     var items = PRODUCTS.map(function (p) { var el = productCard(p); coll.appendChild(el); return { p: p, el: el }; });
+    if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
     var chips = $('[data-room-chips]');
     [{ id: 'all', name: T.everything, name_he: T.everything }].concat(SHOP.rooms).forEach(function (r) {
       var b = document.createElement('button');
@@ -154,15 +163,27 @@
     apply();
   }
 
+  /* fixed product size: [length, depth, height] in cm → "120 × 45 × 46 cm" */
+  function sizeText(p) {
+    var parts = (p.size || []).filter(function (n) { return n !== null && n !== undefined && n !== ''; });
+    var t = parts.length ? parts.join(' × ') + (HE ? ' ס"מ' : ' cm') : '';
+    var note = L(p, 'sizeNote');
+    return t + (note ? (t ? ' · ' : '') + note : '');
+  }
+  window.sizeText = sizeText;
+
   /* ---------- product page ---------- */
   var pp = $('[data-product-page]');
   if (pp) {
     var pid = location.hash.replace('#', '');
-    var prod = byId(PRODUCTS, pid) || PRODUCTS[0];
+    var prod = byId(PRODUCTS, pid) || (pid ? null : PRODUCTS[0]);
+    if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
+    if (prod) {
     document.title = L(prod, 'name') + ' | ' + (SITE.brand || '');
     var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
-    ['name', 'meta', 'desc', 'wood', 'dims'].forEach(function (k) { set(k, L(prod, k)); });
-    set('lead', prod.leadWeeks + T.weeks);
+    ['name', 'meta', 'desc', 'wood'].forEach(function (k) { set(k, L(prod, k)); });
+    set('dims', sizeText(prod));
+    set('lead', prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
     set('price', CO.priceText(prod, 'physical'));
     set('room', L(room(prod.room), 'name'));
@@ -191,7 +212,16 @@
     var approval = (SITE.orders || {}).approval || 'manual';
     if (approval === 'auto' && CO.physicalMode(prod) === 'link') { CO.wirePhysical(pay, prod); pay.textContent = T.payNow; pay.hidden = false; }
     var oform = $('#order form', pp);
-    if (oform) { oform.setAttribute('data-price', prod.price || ''); oform.setAttribute('data-product', prod.id); oform.setAttribute('data-room', prod.room); }
+    if (oform) {
+      oform.setAttribute('data-price', prod.price || ''); oform.setAttribute('data-product', prod.id); oform.setAttribute('data-room', prod.room);
+      oform.setAttribute('data-size', sizeText(prod));
+      var sz = prod.size || [];
+      ['length', 'width', 'height'].forEach(function (n, i) {
+        var h = oform.querySelector('input[name="' + n + '"]');
+        if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = n; oform.appendChild(h); }
+        h.value = sz[i] == null ? '' : sz[i];
+      });
+    }
     waBtn.href = wa(T.waOrder + L(prod, 'name')); waBtn.target = '_blank'; waBtn.rel = 'noopener';
     var hidden = $('input[name="product"]', pp); if (hidden) hidden.value = prod.name_he || prod.name;
     var hid = $('input[name="product_id"]', pp); if (hid) hid.value = prod.id;
@@ -207,6 +237,7 @@
     if (rel) PRODUCTS.filter(function (x) { return x.room === prod.room && x.id !== prod.id; }).concat(PRODUCTS.filter(function (x) { return x.room !== prod.room; }))
       .slice(0, 4).forEach(function (x) { rel.appendChild(productCard(x)); });
     window.addEventListener('hashchange', function () { location.reload(); });
+  }
   }
 
   /* ---------- plans landing ---------- */

@@ -1,0 +1,167 @@
+# Google Sheets order system: setup and daily use
+
+When setup is done:
+- Every order from the website arrives as a row in the Sheet, and you get an email.
+- Every newsletter sign-up goes to its own tab.
+- Marking an order **"אושר"** (approved) emails the customer the total and a payment link.
+- Marking an order **"שולם"** (paid) creates a work sheet (PDF) with every cut for that product. It is saved to Drive and emailed to you.
+
+Time needed: about 15 minutes. You need a Google account (ideally the business account).
+
+> The Sheet itself is in Hebrew (tab names, column names, statuses, menu). This guide quotes those names exactly as they appear, with the English meaning in brackets.
+
+---
+
+## Step 1: Create the Sheet
+1. Go to **sheets.new** and name the Sheet, e.g. "שורש — הזמנות".
+2. In the menu: **Extensions → Apps Script**.
+3. Delete everything in the editor and paste the full contents of `Code.gs`.
+4. At the top of the code, in `CONFIG`, put your email in `OWNER_EMAIL`. If you leave it empty, notifications go to the Google account's email.
+5. Save (disk icon, or Ctrl+S).
+
+## Step 2: First run (setup)
+1. In the toolbar, choose the function **setup** and click **Run**.
+2. Google asks for permissions: **Review permissions** → choose your account.
+3. You'll see "Google hasn't verified this app". That is expected, because this is your own code running in your own account: **Advanced → Go to … (unsafe) → Allow**.
+   - Permissions used: the Sheet (to save orders), Gmail (to email you and customers), Drive and Docs (to create work sheets).
+4. Back in the Sheet you now have 5 tabs: **הזמנות** (orders), **ניוזלטר** (newsletter), **מוצרים** (products), **תבניות חיתוך** (cut templates), **קופונים** (coupons), plus a new menu called **"שורש"**.
+
+## Step 3: Publish as a Web app
+1. In the code editor: **Deploy → New deployment**.
+2. Next to "Select type", click the gear → **Web app**.
+3. **Execute as: Me**, and **Who has access: Anyone**.
+4. Click **Deploy** and copy the **Web app URL**. It ends with `/exec`.
+   - Use the `/exec` address, not one ending in `/dev` (that one only works while you are signed in).
+   - It is not the Sheet's address (`docs.google.com/spreadsheets/...`).
+   - Quick check: opening the URL in a browser shows a short JSON line, not an error or a sign-in page.
+
+## Step 4: Connect the website
+In `assets/site-data.js`:
+```js
+forms: {
+  provider: 'sheets',
+  sheets: { url: 'https://script.google.com/macros/s/……/exec' },
+```
+Both lines matter: if `provider` stays `'none'`, nothing is sent. Upload the updated file to GitHub.
+
+## Step 5: Fill in the Products tab
+**The website shows only the products in the מוצרים (products) tab.** Add, edit or hide products here; there is no need to touch the website files.
+Changes appear on the site within about 5 minutes, because both the Sheet and visitors' browsers keep a copy for a few minutes.
+
+One row per product. Columns 1–10 are for orders and production. Columns 11 onward control what the website shows.
+
+| Column | What to enter |
+|---|---|
+| מזהה מוצר (product ID) | Short English ID, no spaces, e.g. `oak-shelf`. It becomes the page address: `product.html#oak-shelf`. Don't change it after orders exist |
+| שם (name) | Hebrew name, shown on the site |
+| אורך / עומק / גובה (ס"מ) (length / depth / height, cm) | The fixed size. Shown on the site and used as **L**, **W**, **H** in cut templates |
+| עץ (wood) | Hebrew, shown on the site and the work sheet |
+| גימור (finish) | Work sheet only |
+| ימי עבודה משוערים (estimated work days) | Private, for your planning |
+| הערות לייצור (production notes) | **Private.** Work sheet only, never sent to the website |
+| מחיר (₪) (price) | Fixed price. Empty = "price on request". This is also the price written into each order |
+| הצג באתר (show on site) | `כן` (yes) or `לא` (no). Empty = shown. Use `לא` to hide a product without deleting it |
+| חדר (room) | Dropdown: which shop section it appears in |
+| חדש (new) | `כן` (yes) puts it in "New" on the home page (first 4) |
+| שם באנגלית (English name) | For the English site. Empty = Hebrew name is used |
+| תיאור / תיאור באנגלית (description, Hebrew / English) | One or two sentences |
+| עץ באנגלית (English wood) | e.g. `Oak` |
+| הערת מידה / הערת מידה באנגלית (size note) | Optional, shown after the size, e.g. `לפאנל` / `per panel` |
+| זמן הכנה (שבועות) (lead time, weeks) | e.g. `3–4` |
+| סוג טיפול (care type) | Dropdown: `פנים` (indoor), `חוץ` (outdoor) or `קרש` (board). Picks the care text |
+| תמונות (photos) | Photo paths in the website folder, e.g. `photos/products/oak-shelf-1.jpg`. Several = separate with commas. First = main photo. Upload the photo files to GitHub |
+| תוכנית בנייה (build plan) | Optional: the ID of a matching plan, e.g. `wall-shelf`, to show a "Get the plan" link |
+
+- Anything sent from a browser can be altered, so each order takes its size and price from this tab, not from the website.
+- If you change a price, an order placed in the next few minutes may show the old price on the site. The Sheet still records the new price and adds an internal note.
+- If the Sheet can't be reached, visitors see the last copy their browser saved; first-time visitors see an empty shop until it loads.
+
+## Step 6: Test
+1. On the website, open a product page and send a test order.
+2. Check the shop shows only your products from the מוצרים (products) tab.
+3. Within a few seconds of ordering: a new row in **הזמנות** (orders), with the size and price already filled in, and a "הזמנה חדשה SH-…" (new order) email.
+4. Change the row's status to **"אושר"** (approved). The test email address gets a confirmation email.
+5. Change the status to **"שולם"** (paid). Within about 30 seconds you get an email with the work sheet PDF, and its link appears in the **דף עבודה** (work sheet) column.
+6. Sign up to the newsletter on the website and check the address appears in **ניוזלטר** (newsletter).
+
+---
+
+## Daily use
+- **Statuses:** חדש (new) → בבירור (checking) → **אושר** (approved: confirmation email sent) → ממתין לתשלום (awaiting payment) → **שולם** (paid: work sheet created) → בייצור (in production) → מוכן למשלוח (ready to ship) → נמסר (delivered) → נסגר (closed). You can set **בוטל** (cancelled) at any point.
+- Fill in **תאריך אספקה** (delivery date) and **הערות פנימיות** (internal notes) before marking "שולם" (paid) so they appear on the work sheet.
+- **The "שורש" menu:**
+  - *יצירת דף עבודה לשורה המסומנת* (create a work sheet for the selected row): creates the work sheet again.
+  - *בדיקת תבנית חיתוך* (check cut template): shows the cut list without creating a file. Useful when building a new template.
+  - *התקנה מחדש* (re-run setup): adds new tabs and columns after a code update. It does not delete data.
+- Work sheets are saved in Drive in the folder **"שורש — דפי עבודה"**: a Google Doc to edit and a PDF to print.
+
+### Approving an order
+1. Check the order. The price is already filled in from the Products tab. Correct **דמי משלוח (₪)** (shipping fee) if needed.
+2. If you have a payment link, paste it in **קישור לתשלום** (payment link).
+3. Set the status to **"אושר"** (approved). The customer gets an email in Hebrew or English, depending on the language they ordered in. It lists the item, size, price, discount, shipping, **total** and payment link.
+4. **סה"כ לתשלום (₪)** (total to pay) fills itself in, and **מייל אישור נשלח** (confirmation sent) is ticked so the email is never sent twice.
+- If the price is empty, the customer is **not** emailed and you get a reminder instead. Fill in the price and set "אושר" (approved) again.
+- To stop customer emails entirely, set `SEND_CUSTOMER_CONFIRMATION` to `false` in `CONFIG`.
+
+### Cancelling
+Status **"בוטל"** (cancelled) returns the coupon use (if any) to the coupon's count. This happens once only, even if you switch statuses back and forth.
+
+## Coupons (the "קופונים" tab)
+Each row is a code. Codes are checked **in the Sheet**, not on the website, so nobody can read the list of codes in the site's public source code.
+
+| Column | What to enter |
+|---|---|
+| קוד (code) | Letters and numbers, e.g. `SUMMER15`. Upper or lower case doesn't matter |
+| פעיל (active) | `כן` (yes) or `לא` (no). Set to `לא` (no) to stop a code immediately |
+| סוג (type) | `אחוז` (percent), `סכום` (fixed amount in ₪) or `משלוח חינם` (free shipping) |
+| ערך (value) | 10 = 10% / 200 = ₪200. Leave empty for free shipping |
+| תאריך התחלה / סיום (start / end date) | Validity. Empty = no limit. The end day is included |
+| כמות מקסימלית (maximum uses) | Total number of uses. Empty = unlimited |
+| נוצלו (used) | Counts up by itself with each order. You can reset it by hand |
+| מינימום הזמנה (₪) (minimum order) | Empty = no minimum |
+| חל על (applies to) | Empty = all products. Or product IDs or rooms, comma-separated: `balcony-bench, outdoor` |
+
+- The examples WELCOME10, BALCONY200 and FREESHIP are created **inactive**. Activate them only if you want to use them.
+- On the website, a "בדיקה" (check) button tells the customer at once whether the code is valid. The Sheet checks the code again when the order is saved, against the Products tab price, so the limit and dates can't be bypassed.
+- If a code runs out between the check and the order being sent, the order is saved **without** the discount and a note is added to הערות פנימיות (internal notes).
+- To hide the coupon field on the website: in `site-data.js`, set `coupons: { enabled: false }`.
+
+## Website settings (`assets/site-data.js`)
+- **`products.source`**: `'sheet'` (default) shows only the products from the מוצרים (products) tab. `'file'` uses the `PRODUCTS` list in `site-data.js` instead. The products in `site-data.js` are only examples, shown while no Sheet URL is set.
+- **`orders.open`**: `false` closes ordering immediately. A banner appears on the site and order forms are replaced with a "Notify me on WhatsApp" button.
+- **`orders.closedFrom` / `orders.closedUntil`**: a scheduled closure, e.g. a holiday from `'2026-12-20'` to `'2027-01-05'`. The site closes and reopens by itself. Both dates are included.
+- **`orders.closedMessage_he`**: the text shown while closed. `banner: false` hides the top banner.
+- **`orders.approval`**: `'manual'` (recommended): every order waits for your approval, and payment is requested only in the approval email. `'auto'`: if a product has a payment link, a "Pay" button appears on its page.
+- **`shipping.zones`**: each zone has `price` (₪) and `days` (delivery time). **`price: null`** means "price confirmed with you". That is the current setting, until you decide on prices. `0` = free.
+- **`shipping.freeAbove`**: free shipping above an amount, e.g. `2000`. `null` = off.
+- **`shipping.pickup`**: pickup from the workshop (`enabled`, `price`).
+- **`shipping.enabled: false`** hides the delivery area field entirely.
+
+## Adding a cut template for a product
+The **תבניות חיתוך** (cut templates) tab has one row per part:
+
+| Column | What to enter |
+|---|---|
+| מזהה מוצר (product ID) | Same as the product's `id` in `site-data.js` |
+| סוג (type) | `חלק` (part) for wood parts, `פרזול` (hardware) for screws, hinges, glue etc. |
+| חלק / כמות (part / quantity) | Part name and number of pieces |
+| נוסחת אורך / רוחב (length / width formula) | In millimetres. A fixed number (`300`) or a formula using **L** (length), **W** (depth) and **H** (height) from the Products tab, in mm |
+| עובי (thickness) | In mm |
+
+Because sizes are now fixed, plain numbers are enough. Formulas still work and save time if you later sell the same piece in a second size.
+
+**Formula examples:** `L-90` (product length minus 90 mm), `(W-10)/3` (a third of the depth minus gaps), `H-22`.
+Only numbers, L, W, H, `+ - * /` and brackets are allowed.
+
+> ⚠ **The balcony bench template is an example only.** Before relying on any template, build one piece from it and check every measurement. A mistake in a template repeats in every order.
+
+## Updating the code later
+Paste the new code → save → **Deploy → Manage deployments →** pencil → Version: **New version → Deploy**.
+The URL stays the same, so nothing changes on the website.
+After a code update that adds tabs or columns, also run **"התקנה מחדש"** (re-run setup) from the "שורש" menu.
+
+## Later: automatic payment confirmation
+The code can already receive a "paid" message from a payment provider (`action=paid`, the order number and a password in `CONFIG.PAYMENT_TOKEN`).
+When you choose a payment provider, we'll connect it so you don't have to change the status by hand.
+
+> 🔒 Write the password **only in the Apps Script editor**, never in the `Code.gs` file in the website folder: that folder is public on GitHub.
