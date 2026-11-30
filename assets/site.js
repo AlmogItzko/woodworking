@@ -176,6 +176,7 @@
   var pp = $('[data-product-page]');
   if (pp) {
     var pid = location.hash.replace('#', '');
+    if (pid && document.getElementById(pid)) pid = '';   // e.g. #order from an old link
     var prod = byId(PRODUCTS, pid) || (pid ? null : PRODUCTS[0]);
     if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
     if (prod) {
@@ -236,7 +237,17 @@
     var rel = $('[data-related]', pp);
     if (rel) PRODUCTS.filter(function (x) { return x.room === prod.room && x.id !== prod.id; }).concat(PRODUCTS.filter(function (x) { return x.room !== prod.room; }))
       .slice(0, 4).forEach(function (x) { rel.appendChild(productCard(x)); });
-    window.addEventListener('hashchange', function () { location.reload(); });
+    // in-page links (#order, skip link) must not replace the product id in the address
+    pp.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      var t = a && document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      e.preventDefault();
+      t.scrollIntoView({ behavior: document.documentElement.classList.contains('a11y-motion') ? 'auto' : 'smooth', block: 'start' });
+      var f = t.querySelector('input[name="name"]') || t; if (f === t) t.setAttribute('tabindex', '-1');
+      f.focus({ preventScroll: true });
+    });
+    window.addEventListener('hashchange', function () { if (!document.getElementById(location.hash.slice(1))) location.reload(); });
   }
   }
 
