@@ -26,8 +26,8 @@ window.SITE = {
        'sheets'    – RECOMMENDED. Your own Google Sheet: orders + newsletter, email alert, work-order PDFs.
                      Setup: google-sheets/SETUP-he.md, then paste the Web app URL below. */
   forms: {
-    provider: 'none',
-    sheets: { url: '' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
+    provider: 'sheets',
+    sheets: { url: 'https://script.google.com/macros/s/AKfycbwoUJQw4hOjr2L2thkW1P1Z0RhBSCIxJFaqlFCIQPhuAdjQvSTQ8WYo2t0hoQDehZWA/exec' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
     formspree: { order: '', newsletter: '' },   // e.g. 'xyzabcd' from https://formspree.io/f/xyzabcd
     web3forms: { accessKey: '' }
   },
