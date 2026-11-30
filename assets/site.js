@@ -1,73 +1,226 @@
-/* Page wiring: menu, plan cards, catalogue filters, plan page. */
+/* Page wiring for both languages: menu, shop, plans, product and plan pages. */
 (function () {
   'use strict';
-  var SITE = window.SITE || {}, PLANS = window.PLANS || [], L = window.PLAN_LABELS || {};
+  var SITE = window.SITE || {}, PLANS = window.PLANS || [], PRODUCTS = window.PRODUCTS || [], SHOP = window.SHOP || { rooms: [] };
+  var STR = window.SHOP_THE_ROOM, CARE = window.CARE || {}, CO = window.Checkout;
+  var HE = (document.documentElement.lang || '').indexOf('he') === 0;
+  var ROOT = document.documentElement.getAttribute('data-root') || '';
+
+  var T = HE ? {
+    order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
+    everything: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
+    pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים',
+    level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
+    tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
+    notFound: 'המוצר לא נמצא'
+  } : {
+    order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
+    everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
+    pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
+    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View',
+    level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
+    tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
+    notFound: 'Product not found'
+  };
+  var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
   var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72 };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function priceText(p) { return p && p !== 'TODO' ? (SITE.currency || '$') + p : (SITE.currency || '$') + '—'; }
-  function hasCheckout(url) { return url && url !== '#'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
+  function wa(text) { return 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(text); }
+  function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
+  function room(id) { return byId(SHOP.rooms, id) || {}; }
+  function src(p) { return /^(https?:)?\/\//.test(p) ? p : ROOT + p; }
 
-  // menu
+  /* photo block: real <img> when a photo exists, labelled placeholder otherwise; falls back if the file is missing */
+  function photoHTML(photo, tone, note, eager) {
+    var inner = '<span class="ph-note">' + esc(T.photo + note) + '</span>';
+    if (photo && photo.src) {
+      inner = '<img src="' + esc(src(photo.src)) + '" alt="' + esc(L(photo, 'alt')) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" onerror="this.remove()">' + inner.replace('ph-note', 'ph-note ph-fallback');
+    }
+    return '<div class="ph" style="background:' + tone + '">' + inner + '</div>';
+  }
+
+  /* ---------- global ---------- */
   var tog = $('.menu-toggle'), nav = $('.nav');
-  if (tog && nav) tog.addEventListener('click', function () {
-    var open = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-
-  // WhatsApp + email links
+  if (tog && nav) tog.addEventListener('click', function () { var o = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); });
   $$('[data-wa]').forEach(function (a) {
-    var msg = a.getAttribute('data-wa') || 'Hi! I have a question about your plans.';
-    a.href = 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(msg);
+    a.href = wa(a.getAttribute('data-wa') || (HE ? 'שלום! יש לי שאלה.' : 'Hi! I have a question.'));
     a.target = '_blank'; a.rel = 'noopener';
   });
   $$('[data-email]').forEach(function (a) { a.href = 'mailto:' + SITE.email; a.textContent = SITE.email; });
+  $$('[data-phone]').forEach(function (a) { a.href = 'tel:' + String(SITE.phone).replace(/[^\d+]/g, ''); a.textContent = SITE.phone; });
   $$('[data-year]').forEach(function (e) { e.textContent = new Date().getFullYear(); });
+  // keep the language switch on the same item (product.html#id → ../en/product.html#id)
+  $$('[data-lang-switch]').forEach(function (a) { a.addEventListener('click', function () { if (location.hash) a.href = a.getAttribute('href').split('#')[0] + location.hash; }); });
 
-  // checkout buttons
-  function wireBuy(a, url) {
-    if (hasCheckout(url)) { a.href = url; return; }
-    a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.textContent = 'Coming soon';
-    a.style.opacity = '0.6'; a.style.cursor = 'default';
-  }
-  $$('[data-bundle]').forEach(function (a) {
-    var b = (SITE.bundles || {})[a.getAttribute('data-bundle')] || {};
-    wireBuy(a, b.url);
-    var amt = $('[data-bundle-price="' + a.getAttribute('data-bundle') + '"]');
-    if (amt) amt.firstChild.nodeValue = priceText(b.price);
+  // site-wide photos (hero, maker, studio) from SITE.photos
+  $$('[data-photo]').forEach(function (box) {
+    var ph = (SITE.photos || {})[box.getAttribute('data-photo')];
+    if (ph && ph.src) box.insertAdjacentHTML('afterbegin', '<img src="' + esc(src(ph.src)) + '" alt="' + esc(L(ph, 'alt')) + '" decoding="async" onerror="this.remove()">');
   });
+  $$('[data-photo] .ph-note').forEach(function (n) { n.classList.add('ph-fallback'); });
 
-  // cards
-  function card(p) {
+  /* ---------- cards ---------- */
+  function productCard(p) {
+    var d = document.createElement('article');
+    d.className = 'product'; d.setAttribute('data-room', p.room);
+    d.innerHTML = photoHTML(p.photos[0], TONES[p.room] || '#55606A', L(p, 'name')) +
+      '<h3 class="p-name"><a href="product.html#' + esc(p.id) + '">' + esc(L(p, 'name')) + '</a></h3>' +
+      '<p class="p-meta">' + esc(L(p, 'meta')) + '</p>' +
+      '<p class="p-price">' + esc(CO.priceText(p, 'physical')) + '</p>' +
+      (p.plan ? '<a class="plan-link" href="plan.html#' + esc(p.plan) + '">' + esc(T.getPlan) + '</a>' : '');
+    return d;
+  }
+  function planCard(p) {
     var art = document.createElement('article');
     art.className = 'card';
     art.innerHTML =
-      '<div class="stage"><span class="level">' + esc(p.level) + '</span></div>' +
+      '<div class="stage"><span class="level">' + esc(T.level[p.level]) + '</span></div>' +
       '<div class="card-body">' +
-      '<h3><a href="plan.html#' + encodeURIComponent(p.id) + '">' + esc(p.name) + '</a></h3>' +
-      '<p class="card-meta">' + esc(p.size.split(' ')[0]) + ' mm · ' + esc((L.time || {})[p.time] || p.time) + ' · ' + esc((L.tools || {})[p.tools] || p.tools) + '</p>' +
-      '<div class="card-foot"><span class="price">' + priceText(p.price) + '</span>' +
-      '<a class="btn btn-accent" data-buy>Buy plan</a></div></div>';
+      '<h3><a href="plan.html#' + encodeURIComponent(p.id) + '">' + esc(L(p, 'name')) + '</a></h3>' +
+      '<p class="card-meta">' + esc(p.size.split(' ')[0]) + ' mm · ' + esc(T.time[p.time]) + ' · ' + esc(T.tools[p.tools]) + '</p>' +
+      '<div class="card-foot"><span class="price">' + esc(CO.priceText(p, 'digital')) + '</span>' +
+      '<a class="btn btn-accent" data-buy>' + esc(T.buyPlan) + '</a></div></div>';
     Model3D.mount($('.stage', art), p.model, { mode: 'static', rig: 'rig-card', scale: CARD_SCALE[p.model] || 0.6 });
     $('.stage', art).removeAttribute('aria-hidden');
     $('.stage .origin', art).setAttribute('aria-hidden', 'true');
-    wireBuy($('[data-buy]', art), p.url);
-    if (hasCheckout(p.url)) $('[data-buy]', art).setAttribute('aria-label', 'Buy plan: ' + p.name);
+    var buy = $('[data-buy]', art);
+    if (CO.wireDigital(buy, p)) buy.setAttribute('aria-label', T.buyPlan + ': ' + L(p, 'name'));
     return art;
   }
 
-  // home: featured
-  var featured = $('[data-featured]');
-  if (featured) PLANS.filter(function (p) { return p.featured; }).forEach(function (p) { featured.appendChild(card(p)); });
+  /* ---------- home ---------- */
+  var mosaic = $('[data-rooms]');
+  if (mosaic) {
+    var shapes = ['tall', 'wide', '', '', 'wide', ''];
+    SHOP.rooms.forEach(function (r, i) {
+      var a = document.createElement('a');
+      a.href = 'collection.html#' + r.id; if (shapes[i]) a.className = shapes[i];
+      a.innerHTML = photoHTML(r.photo ? { src: r.photo, alt: '' } : null, TONES[r.id] || '#55606A', L(r, 'note')).replace('<span class="ph-note', '<div class="zoom"></div><span class="ph-note') +
+        '<span class="room-label"><strong>' + esc(L(r, 'name')) + '</strong><span>' + esc(L(r, 'line')) + '</span></span>';
+      mosaic.appendChild(a);
+    });
+  }
+  var fresh = $('[data-new]');
+  if (fresh) PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
 
-  // home: hero sim + exploded
+  var strRoot = $('[data-str]');
+  if (strRoot && STR) {
+    var photo = $('[data-str-photo]', strRoot), card = $('[data-str-card]', strRoot);
+    photo.insertAdjacentHTML('afterbegin', photoHTML(STR.photo ? { src: STR.photo, alt: STR.alt, alt_he: STR.alt_he } : null, '#4E5A52', L(STR, 'note'), true));
+    var btns = STR.spots.map(function (s, i) {
+      var p = byId(PRODUCTS, s.product); if (!p) return null;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'spot'; b.style.left = s.x + '%'; b.style.top = s.y + '%';
+      b.setAttribute('aria-label', L(p, 'name')); b.innerHTML = '<span></span>';
+      b.addEventListener('click', function () { show(i); });
+      photo.appendChild(b); return b;
+    });
+    var show = function (i) {
+      var p = byId(PRODUCTS, STR.spots[i].product);
+      btns.forEach(function (b, j) { if (b) b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      card.innerHTML = photoHTML(p.photos[0], TONES[p.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '') +
+        '<div style="min-width:0"><p style="font-weight:700;font-size:19px">' + esc(L(p, 'name')) + '</p><p class="muted" style="font-size:15px;margin-bottom:6px">' + esc(L(p, 'meta')) + '</p>' +
+        '<a href="product.html#' + esc(p.id) + '" style="font-weight:600">' + esc(CO.priceText(p, 'physical')) + ' · ' + esc(T.view) + '</a></div>';
+    };
+    show(0);
+  }
+
+  /* ---------- collection ---------- */
+  var coll = $('[data-collection]');
+  if (coll) {
+    var items = PRODUCTS.map(function (p) { var el = productCard(p); coll.appendChild(el); return { p: p, el: el }; });
+    var chips = $('[data-room-chips]');
+    [{ id: 'all', name: T.everything, name_he: T.everything }].concat(SHOP.rooms).forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = L(r, 'name'); b.setAttribute('data-room-chip', r.id);
+      b.addEventListener('click', function () { if (r.id === 'all') { history.replaceState(null, '', location.pathname); apply(); } else location.hash = r.id; });
+      chips.appendChild(b);
+    });
+    var apply = function () {
+      var cur = location.hash.replace('#', ''); if (!room(cur).id) cur = 'all';
+      var r = room(cur), n = 0;
+      items.forEach(function (it) { var ok = cur === 'all' || it.p.room === cur; it.el.hidden = !ok; if (ok) n++; });
+      $$('[data-room-chip]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room-chip') === cur ? 'true' : 'false'); });
+      $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
+      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : L(r, 'line') + T.roomLine;
+      $('[data-coll-count]').textContent = T.pieces(n);
+    };
+    window.addEventListener('hashchange', apply);
+    apply();
+  }
+
+  /* ---------- product page ---------- */
+  var pp = $('[data-product-page]');
+  if (pp) {
+    var pid = location.hash.replace('#', '');
+    var prod = byId(PRODUCTS, pid) || PRODUCTS[0];
+    document.title = L(prod, 'name') + ' | ' + (SITE.brand || '');
+    var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
+    ['name', 'meta', 'desc', 'wood', 'dims'].forEach(function (k) { set(k, L(prod, k)); });
+    set('lead', prod.leadWeeks + T.weeks);
+    set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
+    set('price', CO.priceText(prod, 'physical'));
+    set('room', L(room(prod.room), 'name'));
+    var crumbRoom = $('[data-p-room-link]', pp); if (crumbRoom) crumbRoom.href = 'collection.html#' + prod.room;
+
+    // gallery
+    var gal = $('[data-gallery]', pp), main = $('[data-gallery-main]', gal), thumbs = $('[data-gallery-thumbs]', gal);
+    var photos = prod.photos.length ? prod.photos : [null, null, null];
+    var notes = HE ? ['במקום, בתוך החדר', 'פרטים וחיבורים', 'מידות ביחס לחדר'] : ['In place, in the room', 'Details and joints', 'Scale in the room'];
+    var showPhoto = function (i) {
+      main.innerHTML = photoHTML(photos[i], TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], true);
+      $$('button', thumbs).forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    };
+    photos.forEach(function (ph, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'thumb';
+      b.setAttribute('aria-label', T.photoOf + (i + 1) + T.of + photos.length);
+      b.innerHTML = photoHTML(ph, TONES[prod.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '');
+      b.addEventListener('click', function () { showPhoto(i); });
+      thumbs.appendChild(b);
+    });
+    showPhoto(0);
+
+    // actions: pay link if set up, otherwise enquiry (form + WhatsApp)
+    var pay = $('[data-pay]', pp), waBtn = $('[data-order-wa]', pp);
+    var approval = (SITE.orders || {}).approval || 'manual';
+    if (approval === 'auto' && CO.physicalMode(prod) === 'link') { CO.wirePhysical(pay, prod); pay.textContent = T.payNow; pay.hidden = false; }
+    var oform = $('#order form', pp);
+    if (oform) { oform.setAttribute('data-price', prod.price || ''); oform.setAttribute('data-product', prod.id); oform.setAttribute('data-room', prod.room); }
+    waBtn.href = wa(T.waOrder + L(prod, 'name')); waBtn.target = '_blank'; waBtn.rel = 'noopener';
+    var hidden = $('input[name="product"]', pp); if (hidden) hidden.value = prod.name_he || prod.name;
+    var hid = $('input[name="product_id"]', pp); if (hid) hid.value = prod.id;
+    var ofor = $('[data-order-for]', pp); if (ofor) ofor.textContent = L(prod, 'name');
+
+    // plan teaser
+    var teaser = $('[data-plan-teaser]', pp);
+    if (teaser) {
+      var pl = prod.plan && byId(PLANS, prod.plan);
+      if (pl) { $('a', teaser).href = 'plan.html#' + pl.id; teaser.hidden = false; }
+    }
+    var rel = $('[data-related]', pp);
+    if (rel) PRODUCTS.filter(function (x) { return x.room === prod.room && x.id !== prod.id; }).concat(PRODUCTS.filter(function (x) { return x.room !== prod.room; }))
+      .slice(0, 4).forEach(function (x) { rel.appendChild(productCard(x)); });
+    window.addEventListener('hashchange', function () { location.reload(); });
+  }
+
+  /* ---------- plans landing ---------- */
   var heroSim = $('[data-sim]');
   if (heroSim) Model3D.simulator(heroSim, heroSim.getAttribute('data-sim'), { scale: 1.25 });
   var ex = $('[data-exploded]');
   if (ex) Model3D.mount(ex, ex.getAttribute('data-exploded'), { mode: 'exploded', rig: 'rig-ex', scale: 1.05, grid: true, gridFade: '#0B1724' });
+  $$('[data-bundle]').forEach(function (a) {
+    var key = a.getAttribute('data-bundle'), b = ((SITE.payments || {}).bundles || {})[key] || {};
+    CO.wireDigital(a, { id: 'bundle-' + key, price: b.price, checkout: b.checkout || {} });
+    var amt = $('[data-bundle-price="' + key + '"]');
+    if (amt) amt.firstChild.nodeValue = CO.priceText({ price: b.price }, 'digital');
+  });
 
-  // catalogue
   var cat = $('[data-catalogue]');
   if (cat) {
     var state = { category: 'all', level: 'all', time: 'all', tools: 'all', q: '' };
@@ -75,184 +228,71 @@
       beginner: ['level', 'beginner'], intermediate: ['level', 'intermediate'],
       afternoon: ['time', 'afternoon'], weekend: ['time', 'weekend'], longer: ['time', 'longer'],
       drill: ['tools', 'drill'], power: ['tools', 'power'] };
-    function fromHash() {
+    var fromHash = function () {
       var t = TOKENS[location.hash.replace('#', '')];
       state = { category: 'all', level: 'all', time: 'all', tools: 'all', q: state.q };
       if (t) state[t[0]] = t[1];
-    }
-    fromHash();
-    window.addEventListener('hashchange', function () { fromHash(); apply(); });
-    var cards = PLANS.map(function (p) { var c = card(p); cat.appendChild(c); return { p: p, el: c }; });
-    var count = $('[data-count]'), empty = $('[data-empty]');
-    function apply() {
+    };
+    var cards = PLANS.map(function (p) { var c = planCard(p); cat.appendChild(c); return { p: p, el: c }; });
+    var count = $('[data-count]'), empty = $('[data-empty]'), search = $('[data-search]');
+    var applyPlans = function () {
       var n = 0, q = state.q.trim().toLowerCase();
       cards.forEach(function (c) {
-        var p = c.p, ok = (state.category === 'all' || p.category === state.category) &&
-          (state.level === 'all' || p.level.toLowerCase() === state.level) &&
-          (state.time === 'all' || p.time === state.time) &&
-          (state.tools === 'all' || p.tools === state.tools) &&
-          (!q || (p.name + ' ' + p.blurb).toLowerCase().indexOf(q) > -1);
+        var p = c.p, ok = (state.category === 'all' || p.category === state.category) && (state.level === 'all' || p.level === state.level) &&
+          (state.time === 'all' || p.time === state.time) && (state.tools === 'all' || p.tools === state.tools) &&
+          (!q || [p.name, p.name_he, p.blurb, p.blurb_he].join(' ').toLowerCase().indexOf(q) > -1);
         c.el.hidden = !ok; if (ok) n++;
       });
-      if (count) count.textContent = n + (n === 1 ? ' plan' : ' plans');
+      if (count) count.textContent = T.plansN(n);
       if (empty) empty.hidden = n > 0;
-      $$('[data-filter]').forEach(function (b) {
-        var parts = b.getAttribute('data-filter').split(':');
-        b.setAttribute('aria-pressed', state[parts[0]] === parts[1] ? 'true' : 'false');
-      });
+      $$('[data-filter]').forEach(function (b) { var s = b.getAttribute('data-filter').split(':'); b.setAttribute('aria-pressed', state[s[0]] === s[1] ? 'true' : 'false'); });
       $$('select[data-select]').forEach(function (s) { s.value = state[s.getAttribute('data-select')]; });
-    }
-    $$('[data-filter]').forEach(function (b) {
-      b.addEventListener('click', function () { var p = b.getAttribute('data-filter').split(':'); state[p[0]] = p[1]; apply(); });
-    });
-    $$('select[data-select]').forEach(function (s) {
-      s.addEventListener('change', function () { state[s.getAttribute('data-select')] = s.value; apply(); });
-    });
-    var search = $('[data-search]');
-    if (search) search.addEventListener('input', function () { state.q = search.value; apply(); });
-    var reset = $('[data-reset]');
-    if (reset) reset.addEventListener('click', function () { state = { category: 'all', level: 'all', time: 'all', tools: 'all', q: '' }; if (search) search.value = ''; apply(); });
-    apply();
+    };
+    fromHash();
+    window.addEventListener('hashchange', function () { fromHash(); applyPlans(); });
+    $$('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { var s = b.getAttribute('data-filter').split(':'); state[s[0]] = s[1]; applyPlans(); }); });
+    $$('select[data-select]').forEach(function (s) { s.addEventListener('change', function () { state[s.getAttribute('data-select')] = s.value; applyPlans(); }); });
+    if (search) search.addEventListener('input', function () { state.q = search.value; applyPlans(); });
+    $$('[data-reset]').forEach(function (r) { r.addEventListener('click', function () { state = { category: 'all', level: 'all', time: 'all', tools: 'all', q: '' }; if (search) search.value = ''; applyPlans(); }); });
+    applyPlans();
   }
 
-  // plan page
+  /* ---------- plan page ---------- */
   var planRoot = $('[data-plan-page]');
-  if (planRoot) window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') location.reload(); });
   if (planRoot) {
-    var id = location.hash.replace('#', '') || new URLSearchParams(location.search).get('id') || 'balcony-bench';
-    var plan = PLANS.filter(function (p) { return p.id === id; })[0] || PLANS[0];
-    document.title = plan.name + ' — woodworking plan | ' + (SITE.brand || '');
+    window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') location.reload(); });
+    var id = location.hash.replace('#', '') || 'balcony-bench';
+    var plan = byId(PLANS, id) || PLANS[0];
+    document.title = L(plan, 'name') + ' | ' + (SITE.brand || '');
     $$('[data-plan]').forEach(function (e) {
-      var k = e.getAttribute('data-plan'), v = plan[k];
-      if (k === 'price') v = priceText(plan.price);
-      if (k === 'time') v = (L.time || {})[plan.time];
-      if (k === 'tools') v = (L.tools || {})[plan.tools];
-      if (k === 'category') v = (L.category || {})[plan.category];
+      var k = e.getAttribute('data-plan'), v;
+      if (k === 'price') v = CO.priceText(plan, 'digital');
+      else if (k === 'time') v = T.time[plan.time];
+      else if (k === 'tools') v = T.tools[plan.tools];
+      else if (k === 'category') v = T.category[plan.category];
+      else if (k === 'level') v = T.level[plan.level];
+      else v = L(plan, k);
       e.textContent = v;
     });
     var units = 'metric', sizeEl = $('[data-size]');
-    function showSize() { sizeEl.textContent = units === 'metric' ? plan.size : plan.sizeImperial; }
+    var showSize = function () { sizeEl.textContent = units === 'metric' ? plan.size : plan.sizeImperial; };
     $$('[data-units]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        units = b.getAttribute('data-units'); showSize();
-        $$('[data-units]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      });
+      b.addEventListener('click', function () { units = b.getAttribute('data-units'); showSize(); $$('[data-units]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
     });
     showSize();
-    $$('[data-buy-plan]').forEach(function (a) { wireBuy(a, plan.url); });
-    var steps = Model3D.MODELS[plan.model].steps.slice(1);
+    $$('[data-buy-plan]').forEach(function (a) { CO.wireDigital(a, plan); });
+    var model = Model3D.MODELS[plan.model], steps = (HE && model.steps_he ? model.steps_he : model.steps).slice(1);
     var list = $('[data-steps]');
     if (list) steps.forEach(function (s, i) {
       var li = document.createElement('li');
       li.innerHTML = '<b>' + String(i + 1).padStart(2, '0') + '</b><span><strong>' + esc(s[0]) + '</strong><br><span class="muted">' + esc(s[1]) + '</span></span>';
       list.appendChild(li);
     });
-    var sim = $('[data-plan-sim]');
-    Model3D.simulator(sim, plan.model, { scale: plan.model === 'stool' ? 1.6 : plan.model === 'shelf' ? 1.4 : 1.15 });
+    Model3D.simulator($('[data-plan-sim]'), plan.model, { scale: plan.model === 'stool' ? 1.6 : plan.model === 'shelf' ? 1.4 : 1.15 });
+    var finished = byId(PRODUCTS, (PRODUCTS.filter(function (x) { return x.plan === plan.id; })[0] || {}).id);
+    var fin = $('[data-finished]');
+    if (fin && finished) fin.href = 'product.html#' + finished.id; else if (fin) fin.href = 'collection.html';
     var more = $('[data-more]');
-    if (more) PLANS.filter(function (p) { return p.id !== plan.id; }).slice(0, 3).forEach(function (p) { more.appendChild(card(p)); });
-  }
-})();
-
-/* ---------- Shop (light pages) ---------- */
-(function () {
-  'use strict';
-  var SHOP = window.SHOP || { rooms: [] }, PRODUCTS = window.PRODUCTS || [], STR = window.SHOP_THE_ROOM, SITE = window.SITE || {};
-  var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
-  function $(s, r) { return (r || document).querySelector(s); }
-  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function price(p) { return (SHOP.currency || '₪') + (p && p !== 'TODO' ? p : '—'); }
-  function room(id) { return SHOP.rooms.filter(function (r) { return r.id === id; })[0] || {}; }
-  function byId(id) { return PRODUCTS.filter(function (p) { return p.id === id; })[0]; }
-  function wa(text) { return 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(text); }
-  function ph(photo, tone, note, alt) {
-    return '<div class="ph" style="background:' + tone + '">' +
-      (photo ? '<img src="' + esc(photo) + '" alt="' + esc(alt || '') + '" loading="lazy">' : '<span class="ph-note">Photo: ' + esc(note) + '</span>') + '</div>';
-  }
-
-  function product(p) {
-    var d = document.createElement('div');
-    d.className = 'product';
-    d.setAttribute('data-room', p.room);
-    d.innerHTML =
-      '<a href="#order-' + esc(p.id) + '" data-order="' + esc(p.id) + '" style="text-decoration:none;color:inherit">' +
-      ph(p.photo, TONES[p.room] || '#55606A', p.name, p.name) + '<p class="p-name">' + esc(p.name) + '</p></a>' +
-      '<p class="p-meta">' + esc(p.meta) + '</p>' +
-      '<div class="p-row"><span style="font-weight:600">' + price(p.price) + '</span>' +
-      '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + wa('Hi! I\'d like to order: ' + p.name) + '" aria-label="Order ' + esc(p.name) + ' on WhatsApp">Order</a></div>' +
-      (p.plan ? '<a class="plan-link" href="plan.html#' + esc(p.plan) + '">Build it yourself: get the plan</a>' : '');
-    $('[data-order]', d).addEventListener('click', function (e) { e.preventDefault(); window.open(wa('Hi! I\'d like to order: ' + p.name), '_blank', 'noopener'); });
-    return d;
-  }
-
-  // rooms mosaic
-  var mosaic = $('[data-rooms]');
-  if (mosaic) {
-    var shapes = ['tall', 'wide', '', '', 'wide', ''];
-    SHOP.rooms.forEach(function (r, i) {
-      var a = document.createElement('a');
-      a.href = 'collection.html#' + r.id;
-      if (shapes[i]) a.className = shapes[i];
-      a.innerHTML = '<div class="ph" style="background:' + (TONES[r.id] || '#55606A') + '">' +
-        (r.photo ? '<img src="' + esc(r.photo) + '" alt="">' : '<div class="zoom"></div><span class="ph-note">Photo: ' + esc(r.note) + '</span>') + '</div>' +
-        '<span class="room-label"><strong>' + esc(r.name) + '</strong><span>' + esc(r.line) + '</span></span>';
-      mosaic.appendChild(a);
-    });
-  }
-
-  // new this season
-  var fresh = $('[data-new]');
-  if (fresh) PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4).forEach(function (p) { fresh.appendChild(product(p)); });
-
-  // shop the room
-  var strRoot = $('[data-str]');
-  if (strRoot && STR) {
-    var photo = $('[data-str-photo]', strRoot), card = $('[data-str-card]', strRoot);
-    photo.insertAdjacentHTML('afterbegin', ph(STR.photo, '#4E5A52', STR.note, STR.title));
-    var btns = STR.spots.map(function (s, i) {
-      var p = byId(s.product); if (!p) return null;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'spot';
-      b.style.left = s.x + '%'; b.style.top = s.y + '%';
-      b.setAttribute('aria-label', p.name);
-      b.innerHTML = '<span></span>';
-      b.addEventListener('click', function () { show(i); });
-      photo.appendChild(b);
-      return b;
-    });
-    function show(i) {
-      var p = byId(STR.spots[i].product);
-      btns.forEach(function (b, j) { if (b) b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-      card.innerHTML = ph(p.photo, TONES[p.room], '', p.name).replace('<span class="ph-note">Photo: </span>', '') +
-        '<div style="min-width:0"><p style="font-weight:700;font-size:19px">' + esc(p.name) + '</p><p class="muted" style="font-size:15px;margin-bottom:6px">' + esc(p.meta) + '</p>' +
-        '<a href="' + wa('Hi! I\'d like to order: ' + p.name) + '" target="_blank" rel="noopener" style="font-weight:600">' + price(p.price) + ' · Order</a></div>';
-    }
-    show(0);
-  }
-
-  // collection page
-  var coll = $('[data-collection]');
-  if (coll) {
-    var items = PRODUCTS.map(function (p) { var el = product(p); coll.appendChild(el); return { p: p, el: el }; });
-    var chips = $('[data-room-chips]');
-    [{ id: 'all', name: 'Everything' }].concat(SHOP.rooms).forEach(function (r) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = r.name; b.setAttribute('data-room-chip', r.id);
-      b.addEventListener('click', function () { if (r.id === 'all') { history.replaceState(null, '', location.pathname); apply(); } else location.hash = r.id; });
-      chips.appendChild(b);
-    });
-    function apply() {
-      var cur = location.hash.replace('#', '');
-      if (!room(cur).id) cur = 'all';
-      var r = room(cur), n = 0;
-      items.forEach(function (it) { var ok = cur === 'all' || it.p.room === cur; it.el.hidden = !ok; if (ok) n++; });
-      $$('[data-room-chip]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room-chip') === cur ? 'true' : 'false'); });
-      $('[data-coll-title]').textContent = cur === 'all' ? 'Everything' : r.name;
-      $('[data-coll-line]').textContent = cur === 'all' ? 'Every piece, built to order in our workshop and delivered in Israel.' : r.line + '. Built to order and delivered in Israel.';
-      $('[data-coll-count]').textContent = n + (n === 1 ? ' piece' : ' pieces');
-    }
-    window.addEventListener('hashchange', apply);
-    apply();
+    if (more) PLANS.filter(function (p) { return p.id !== plan.id; }).slice(0, 3).forEach(function (p) { more.appendChild(planCard(p)); });
   }
 })();

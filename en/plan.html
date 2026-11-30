@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodworking plan | shoresh</title>
+<meta name="description" content="A woodworking plan with a cut list and a 3D build simulation.">
+<link rel="alternate" hreflang="he" href="../plan.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
+</head>
+<body class="theme-dark">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap">
+<a href="index.html" class="logo" aria-label="shoresh home"><span class="logo-mark" aria-hidden="true"></span><span>shoresh<span class="dot">.</span></span></a>
+<button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" class="nav" aria-label="Main">
+<a href="collection.html">Shop by room</a>
+<a href="collection.html#outdoor">Outdoor</a>
+<a href="collection.html#gifts">Gifts</a>
+<a href="plans.html" aria-current="page">Plans</a>
+<a href="studio.html">Studio</a>
+<a href="studio.html#contact" class="nav-mobile-only">Contact</a>
+<a href="../plan.html" class="nav-mobile-only" data-lang-switch lang="he">עברית</a>
+</nav>
+<div class="header-actions">
+<a href="../plan.html" class="btn btn-ghost lang-btn" data-lang-switch lang="he">עברית</a>
+<a href="studio.html#contact" class="btn btn-ghost">Contact</a>
+</div>
+</div>
+</header>
+<main id="main">
+
+<div data-plan-page>
+<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="plans.html#catalogue">Plans</a> / <span data-plan="category"></span> / <span data-plan="name" aria-current="page"></span></nav>
+<section class="section" style="padding-top:28px">
+<div class="wrap split" style="align-items:flex-start">
+<div class="sim" data-plan-sim>
+<div class="stage" data-stage dir="ltr">
+<div class="tag" style="top:20px;left:20px" dir="auto"><span class="muted">BUILD SIMULATION</span><span data-plan="name"></span></div>
+<div class="tag tag-accent" style="top:20px;right:20px" data-parts aria-live="polite" dir="auto"></div>
+<a class="done-badge" data-done href="#buy" dir="auto">Built. Get the plan</a>
+</div>
+<div class="controls">
+<div class="controls-top">
+<div style="flex:1 1 260px;min-width:0" aria-live="polite">
+<p class="step-label" data-step-label></p>
+<p class="step-title" data-step-title></p>
+<p class="step-text" data-step-text></p>
+</div>
+<div class="ctl">
+<button type="button" data-prev aria-label="Previous step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button type="button" class="play" data-play>Pause</button>
+<button type="button" data-next aria-label="Next step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<button type="button" data-restart aria-label="Restart build"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+</div>
+</div>
+<div class="segs" data-segs></div>
+</div>
+</div>
+<div style="flex:1 1 380px;display:flex;flex-direction:column;gap:22px">
+<div><p class="eyebrow" data-plan="level"></p><h1 style="font-size:clamp(36px,4.5vw,56px)" data-plan="name"></h1><p class="muted" style="margin:16px 0 0;font-size:18px" data-plan="blurb"></p></div>
+<div class="buy-box" id="buy">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<span class="price" style="font-size:34px" data-plan="price"></span>
+<div class="units" role="group" aria-label="Units"><button type="button" class="chip" data-units="metric" aria-pressed="true">mm</button><button type="button" class="chip" data-units="imperial" aria-pressed="false">inches</button></div>
+</div>
+<dl class="specs">
+<dt>SIZE</dt><dd data-size dir="ltr"></dd>
+<dt>PARTS</dt><dd data-plan="parts"></dd>
+<dt>TIME</dt><dd data-plan="time"></dd>
+<dt>TOOLS</dt><dd data-plan="tools"></dd>
+<dt>FORMAT</dt><dd>PDF + 3D build guide, instant download</dd>
+</dl>
+<a class="btn btn-accent" data-buy-plan style="width:100%">Buy the plan</a>
+<p class="notice" style="margin:0">Secure checkout. You may sell what you build; please don’t share the file. <a href="../terms.html" lang="he">Licence (Hebrew)</a></p>
+<a class="btn btn-ghost" data-finished style="width:100%">In Israel? Order it finished</a>
+</div>
+</div>
+</div>
+</section>
+<section class="band section">
+<div class="wrap split" style="align-items:flex-start">
+<div><p class="eyebrow">THE BUILD</p><h2>Step by step</h2><p class="muted" style="margin:14px 0 0">The same steps as the simulation above, each with photos, measurements and tips in the PDF.</p></div>
+<ol class="numbered" data-steps style="margin-top:0"></ol>
+</div>
+</section>
+<section class="section">
+<div class="wrap">
+<h2 style="margin-bottom:24px">What's in the download</h2>
+<div class="tiers">
+<div class="tier"><p class="eyebrow">PDF</p><p style="color:var(--ink)">Dimensioned drawings, cut list, board layout, materials and hardware list, step-by-step photos.</p></div>
+<div class="tier"><p class="eyebrow">3D</p><p style="color:var(--ink)">The interactive build guide on this page, plus an exploded view of every part.</p></div>
+<div class="tier"><p class="eyebrow">VIDEO</p><p style="color:var(--ink)">The full build filmed in our workshop, with the finishing routine for outdoor wood.</p></div>
+</div>
+</div>
+</section>
+<section class="section" style="padding-top:0">
+<div class="wrap">
+<div class="section-head"><h2>You might also build</h2><a href="plans.html#catalogue">All plans</a></div>
+<div class="grid" data-more></div>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p class="foot-title">Get a free plan</p>
+<p style="margin:0 0 14px">New pieces, new plans and a free plan when you join.</p>
+<form class="newsletter-form" data-form="newsletter" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#">
+<input type="hidden" name="form-name" value="newsletter">
+<input type="hidden" name="language" value="en">
+<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<div class="newsletter">
+<label for="nl-foot-email" class="sr-only">Email address</label>
+<input id="nl-foot-email" name="email" type="email" placeholder="Email address" autocomplete="email" required>
+<button class="btn btn-accent" type="submit">Join</button>
+</div>
+<label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree to receive emails with new pieces, plans and offers. Unsubscribe any time.</span></label>
+<p data-status></p>
+</form>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<nav aria-label="Footer">
+<a href="collection.html">Shop</a><a href="plans.html">Plans</a><a href="studio.html">Studio</a><a href="studio.html#faq">FAQ</a><a href="#">Instagram</a>
+</nav>
+<nav aria-label="Legal" class="legal-links">
+<a href="../terms.html" lang="he">תקנון</a><a href="../terms.html#cancel" lang="he"><strong>ביטול עסקה</strong></a><a href="../privacy.html" lang="he">מדיניות פרטיות</a><a href="../accessibility.html" lang="he">הצהרת נגישות</a>
+</nav>
+<span>© <span data-year></span> shoresh · Handmade in Israel · <a data-email href="#">email</a></span>
+</div>
+</div>
+</footer>
+<a class="wa-float" data-wa aria-label="Chat on WhatsApp"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg></a>
+<script src="../assets/site-data.js"></script>
+<script src="../assets/checkout.js"></script>
+<script src="../assets/model3d.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/order.js"></script>
+<script src="../assets/forms.js"></script>
+<script src="../assets/a11y.js"></script>
+</body>
+</html>

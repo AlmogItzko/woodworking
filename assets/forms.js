@@ -1,0 +1,104 @@
+/* Accessible forms with pluggable delivery (Formspree, Web3Forms or Netlify Forms).
+   Mark a form with data-form="order" or data-form="newsletter". Settings: SITE.forms in site-data.js. */
+(function () {
+  'use strict';
+  var HE = (document.documentElement.lang || '').indexOf('he') === 0;
+  var SITE = window.SITE || {}, CFG = SITE.forms || { provider: 'none' };
+  var T = HE ? {
+    required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין.',
+    consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…',
+    ok_order: 'תודה! ההודעה התקבלה ונחזור אליכם תוך יום עבודה.', ok_newsletter: 'נרשמתם! תוכנית הבנייה בדרך אליכם במייל.',
+    fail: 'השליחה לא הצליחה. נסו שוב, או כתבו לנו בוואטסאפ.', notConnected: 'הטופס תקין, אבל עדיין לא מחובר לשירות שליחה (הגדרה ב-site-data.js). לבינתיים אפשר לכתוב לנו בוואטסאפ.'
+  } : {
+    required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number.',
+    consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…',
+    ok_order: 'Thank you! We got your message and will reply within a working day.', ok_newsletter: 'You’re in! The free plan is on its way to your inbox.',
+    fail: 'Sending failed. Please try again, or message us on WhatsApp.', notConnected: 'The form is valid but not connected to a sending service yet (set it in site-data.js). Meanwhile, message us on WhatsApp.'
+  };
+
+  function errId(f) { return (f.id || f.name) + '-err'; }
+  function setError(f, msg) {
+    var id = errId(f), el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement('p'); el.id = id; el.className = 'field-error';
+      (f.type === 'checkbox' ? f.closest('label') || f : f).insertAdjacentElement('afterend', el);
+    }
+    var desc = (f.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== id; });
+    if (msg) { el.textContent = msg; el.hidden = false; f.setAttribute('aria-invalid', 'true'); desc.push(id); }
+    else { el.textContent = ''; el.hidden = true; f.removeAttribute('aria-invalid'); }
+    if (desc.length) f.setAttribute('aria-describedby', desc.join(' ')); else f.removeAttribute('aria-describedby');
+  }
+  function check(f) {
+    var v = (f.value || '').trim();
+    if (f.type === 'checkbox') return f.required && !f.checked ? T.consent : '';
+    if (f.required && !v) return T.required;
+    if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return T.email;
+    if (v && f.type === 'tel' && !/^[+()\d\s-]{7,}$/.test(v)) return T.tel;
+    if (v && f.type === 'number' && !(parseFloat(v) > 0)) return T.num;
+    return '';
+  }
+
+  function send(form, kind, data) {
+    var p = CFG.provider || 'none';
+    if (p === 'formspree') {
+      var id = (CFG.formspree || {})[kind];
+      if (!id) return Promise.reject('nocfg');
+      return fetch('https://formspree.io/f/' + id, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
+        .then(function (r) { if (!r.ok) throw r; });
+    }
+    if (p === 'web3forms') {
+      var key = (CFG.web3forms || {}).accessKey;
+      if (!key) return Promise.reject('nocfg');
+      var obj = { access_key: key, subject: (SITE.brand || 'Website') + ' — ' + kind, from_name: SITE.brand || 'Website' };
+      data.forEach(function (v, k) { if (k !== 'bot-field') obj[k] = v; });
+      if (data.get('bot-field')) obj.botcheck = true;
+      return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(obj) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.success) throw j; });
+    }
+    if (p === 'sheets') {
+      var url = (CFG.sheets || {}).url;
+      if (!url) return Promise.reject('nocfg');
+      data.set('form-name', form.getAttribute('name'));
+      data.set('page', location.pathname + location.hash);
+      return fetch(url, { method: 'POST', body: new URLSearchParams(data) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw j; return j; });
+    }
+    if (p === 'netlify') {
+      data.set('form-name', form.getAttribute('name'));
+      return fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(data).toString() })
+        .then(function (r) { if (!r.ok) throw r; });
+    }
+    return Promise.reject('nocfg');
+  }
+
+  document.querySelectorAll('form[data-form]').forEach(function (form) {
+    var kind = form.getAttribute('data-form');
+    var status = form.querySelector('[data-status]');
+    if (!status) { status = document.createElement('p'); status.setAttribute('data-status', ''); form.appendChild(status); }
+    status.setAttribute('role', 'status'); status.className = 'form-status';
+    var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([type=hidden]):not([name="bot-field"]),select,textarea'));
+    form.noValidate = true;
+    fields.forEach(function (f) {
+      // re-check while typing (not on blur), so the layout doesn't shift under the user's click on Send
+      f.addEventListener(f.type === 'checkbox' || f.tagName === 'SELECT' ? 'change' : 'input', function () { if (f.getAttribute('aria-invalid')) setError(f, check(f)); });
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var first = null;
+      fields.forEach(function (f) { var m = check(f); setError(f, m); if (m && !first) first = f; });
+      if (first) { status.textContent = T.fix; status.dataset.state = 'error'; first.focus(); return; }
+      var btn = form.querySelector('[type=submit]');
+      var data = new FormData(form);
+      if (data.get('bot-field')) return; // spam
+      status.textContent = T.sending; status.dataset.state = '';
+      if (btn) btn.disabled = true;
+      send(form, kind, data).then(function (res) {
+        status.textContent = (kind === 'newsletter' ? T.ok_newsletter : T.ok_order) + (kind === 'order' && res && res.id ? (HE ? ' מספר הזמנה: ' : ' Order number: ') + res.id : ''); status.dataset.state = 'ok';
+        form.reset();
+        document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
+      }).catch(function (err) {
+        status.textContent = err === 'nocfg' ? T.notConnected : T.fail; status.dataset.state = 'error';
+      }).then(function () { if (btn) btn.disabled = false; });
+    });
+  });
+})();

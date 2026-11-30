@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product | shoresh</title>
+<meta name="description" content="Handmade solid-wood furniture, built to order in Israel.">
+<link rel="alternate" hreflang="he" href="../product.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
+</head>
+<body class="theme-light">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap">
+<a href="index.html" class="logo" aria-label="shoresh home"><span class="logo-mark" aria-hidden="true"></span><span>shoresh<span class="dot">.</span></span></a>
+<button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" class="nav" aria-label="Main">
+<a href="collection.html" aria-current="page">Shop by room</a>
+<a href="collection.html#outdoor">Outdoor</a>
+<a href="collection.html#gifts">Gifts</a>
+<a href="plans.html">Plans</a>
+<a href="studio.html">Studio</a>
+<a href="studio.html#contact" class="nav-mobile-only">Contact</a>
+<a href="../product.html" class="nav-mobile-only" data-lang-switch lang="he">עברית</a>
+</nav>
+<div class="header-actions">
+<a href="../product.html" class="btn btn-ghost lang-btn" data-lang-switch lang="he">עברית</a>
+<a href="studio.html#contact" class="btn btn-ghost">Contact</a>
+</div>
+</div>
+</header>
+<main id="main">
+
+<div data-product-page>
+<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="collection.html">Shop</a> / <a href="collection.html" data-p-room-link data-p="room"></a> / <span data-p="name" aria-current="page"></span></nav>
+<section class="l-section" style="padding-top:28px">
+<div class="wrap product-layout">
+<div class="gallery" data-gallery>
+<div class="gallery-main" data-gallery-main></div>
+<div class="gallery-thumbs" data-gallery-thumbs role="group" aria-label="Photos"></div>
+</div>
+<div class="product-info">
+<h1 class="page-title" data-p="name"></h1>
+<p class="muted" style="font-size:19px;margin:12px 0 0" data-p="meta"></p>
+<p class="p-big-price" data-p="price"></p>
+<p data-p="desc" style="font-size:18px"></p>
+<dl class="specs light">
+<dt>Wood</dt><dd data-p="wood"></dd>
+<dt>Size</dt><dd data-p="dims"></dd>
+<dt>Made in</dt><dd data-p="lead"></dd>
+<dt>Delivery</dt><dd>Delivery and assembly in the centre; elsewhere by arrangement.</dd>
+</dl>
+<div class="btn-row">
+<a class="btn btn-accent" data-pay hidden></a>
+<a class="btn btn-accent" href="#order">Order this piece</a>
+<a class="btn btn-ghost" data-order-wa><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>Ask on WhatsApp</a>
+</div>
+<p class="notice">Each piece is made to order. We confirm details and send a payment link before we start. <a href="../terms.html#cancel" lang="he">Cancellation policy (Hebrew)</a></p>
+<details class="care"><summary>Care instructions</summary><p data-p="care"></p></details>
+<p class="plan-teaser" data-plan-teaser hidden><a href="#">Prefer to build it yourself? Get the plan with a 3D build guide</a></p>
+</div>
+</div>
+</section>
+<section class="l-section" id="order" style="scroll-margin-top:90px">
+<div class="wrap split white-box" style="align-items:flex-start">
+<div><p class="eyebrow">ORDER</p><h2 style="font-size:clamp(30px,4vw,44px)">Order <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">Leave your details and we’ll call to confirm size, wood and delivery.</p></div>
+<form class="form" data-form="order" name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#" aria-label="Order enquiry">
+<input type="hidden" name="form-name" value="order">
+<input type="hidden" name="language" value="en">
+<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<p class="notice" style="margin:0;grid-column:1/-1">Fields marked <span aria-hidden="true" class="req">*</span> are required.</p>
+<div class="field"><label for="po-name">Full name <span aria-hidden="true" class="req">*</span></label><input id="po-name" name="name" autocomplete="name" required></div>
+<div class="field"><label for="po-phone">Phone <span aria-hidden="true" class="req">*</span></label><input id="po-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr"></div>
+<div class="field"><label for="po-email">Email</label><input id="po-email" name="email" type="email" autocomplete="email" dir="ltr"></div>
+<div class="field"><label for="po-city">City</label><input id="po-city" name="city" autocomplete="address-level2"></div>
+<input type="hidden" name="product" value=""><input type="hidden" name="product_id" value="">
+<fieldset class="field full dims"><legend>Size you need (cm) — leave empty for the standard size</legend>
+<div class="dims-row">
+<div class="field"><label for="po-len">Length</label><input id="po-len" name="length" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
+<div class="field"><label for="po-wid">Depth</label><input id="po-wid" name="width" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
+<div class="field"><label for="po-hei">Height</label><input id="po-hei" name="height" type="number" inputmode="decimal" min="1" step="0.5" dir="ltr"></div>
+</div></fieldset>
+<div data-order-extras></div>
+<div class="field full"><label for="po-msg">Wood, finish or anything else we should know</label><textarea id="po-msg" name="message" rows="4"></textarea></div>
+<div class="field full">
+<button class="btn btn-accent" type="submit">Send</button>
+<p class="notice">We use these details only to handle your request. <a href="../privacy.html" lang="he">Privacy policy (Hebrew)</a></p>
+<p data-status></p>
+</div>
+</form>
+</div>
+</section>
+<section class="l-section" style="padding-bottom:40px">
+<div class="wrap">
+<div class="l-head"><h2 style="font-size:clamp(30px,4vw,44px)">You might also like</h2><a href="collection.html" style="font-weight:600">See everything</a></div>
+<div class="products" data-related></div>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p class="foot-title">Get a free plan</p>
+<p style="margin:0 0 14px">New pieces, new plans and a free plan when you join.</p>
+<form class="newsletter-form" data-form="newsletter" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#">
+<input type="hidden" name="form-name" value="newsletter">
+<input type="hidden" name="language" value="en">
+<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<div class="newsletter">
+<label for="nl-foot-email" class="sr-only">Email address</label>
+<input id="nl-foot-email" name="email" type="email" placeholder="Email address" autocomplete="email" required>
+<button class="btn btn-accent" type="submit">Join</button>
+</div>
+<label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree to receive emails with new pieces, plans and offers. Unsubscribe any time.</span></label>
+<p data-status></p>
+</form>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<nav aria-label="Footer">
+<a href="collection.html">Shop</a><a href="plans.html">Plans</a><a href="studio.html">Studio</a><a href="studio.html#faq">FAQ</a><a href="#">Instagram</a>
+</nav>
+<nav aria-label="Legal" class="legal-links">
+<a href="../terms.html" lang="he">תקנון</a><a href="../terms.html#cancel" lang="he"><strong>ביטול עסקה</strong></a><a href="../privacy.html" lang="he">מדיניות פרטיות</a><a href="../accessibility.html" lang="he">הצהרת נגישות</a>
+</nav>
+<span>© <span data-year></span> shoresh · Handmade in Israel · <a data-email href="#">email</a></span>
+</div>
+</div>
+</footer>
+<a class="wa-float" data-wa aria-label="Chat on WhatsApp"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg></a>
+<script src="../assets/site-data.js"></script>
+<script src="../assets/checkout.js"></script>
+<script src="../assets/model3d.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/order.js"></script>
+<script src="../assets/forms.js"></script>
+<script src="../assets/a11y.js"></script>
+</body>
+</html>

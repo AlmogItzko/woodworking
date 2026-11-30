@@ -1,48 +1,82 @@
 # shoresh — website
 
-A static website (plain HTML, CSS and JavaScript, no build step) for selling woodworking plans,
-with CSS-3D models and a step-by-step build simulation for every plan.
+A static website (plain HTML, CSS and JavaScript, no build step needed to host it). Hebrew is the main site; English is under `/en/`.
 
-## Pages
+## Structure
 
-| File | What it is |
+| Path | What it is |
 | --- | --- |
-| `index.html` | Home (light): big lifestyle photo, shop by room, shop-the-room photo with product points, new pieces, studio, link to plans |
-| `collection.html` | Finished pieces by room, ordered on WhatsApp. Room links: `collection.html#bedroom`, `#outdoor`, `#kitchen`, `#living`, `#dining`, `#gifts` |
-| `plans.html` | Plans section (dark): 3D build simulation, catalogue with filters and search (`plans.html#garden`, `#beginner`), exploded view, pricing |
-| `plan.html#plan-id` | One template for every plan page: build simulation, specs (mm / inches), buy box, steps, related plans |
-| `studio.html` | Your story, order-a-finished-piece form for Israel, FAQ and licence |
+| `index.html`, `collection.html`, `product.html`, `plans.html`, `plan.html`, `studio.html` | Hebrew site (root) |
+| `en/…` | The same pages in English |
+| `terms.html`, `privacy.html`, `accessibility.html` | Legal pages (Hebrew), linked from every page |
+| `404.html` | "Page not found" |
+| `assets/site-data.js` | **All settings and content: products, plans, prices, photos, forms, payments** |
+| `assets/forms.js` | Form validation and sending |
+| `assets/checkout.js` | Payments connection point |
+| `assets/site.js`, `assets/model3d.js`, `assets/a11y.js`, `assets/style.css` | Page logic, 3D models, accessibility menu, styles |
+| `photos/` | Your photos (see `photos/README.md`) |
+| `tools/photo-tool.html` | Offline tool that resizes and names photos and writes the code for you |
+| `google-sheets/` | Order system for Google Sheets: `Code.gs` + Hebrew setup guide |
+| `netlify.toml`, `.nojekyll` | Hosting settings for Netlify / GitHub Pages |
 
-## Before going live — edit `assets/site-data.js`
+Product and plan pages are one template each: `product.html#oak-bed`, `plan.html#pergola-kit`.
+Shop links by room: `collection.html#bedroom`, `#outdoor`, `#kitchen`, `#living`, `#dining`, `#gifts`.
+Plan filters: `plans.html#garden`, `#beginner`, `#afternoon`, `#drill`.
 
-0. Finished pieces live in `PRODUCTS` (name, room, price in ₪, matching plan). Rooms and their photos are in `SHOP.rooms`; the shop-the-room photo and its points are in `SHOP_THE_ROOM`.
-   To use a real photo, put it in a `photos/` folder and set `photo: 'photos/your-file.jpg'`. Hero and studio photos: replace the `.ph` placeholder blocks in `index.html` / `studio.html` with an `<img>`.
+## 1. Forms (order + newsletter)
 
-1. `whatsapp` and `email`.
-2. For each plan: `price` and `url` (the checkout link from your payment platform). While `url` is `'#'` the button shows "Coming soon".
-3. `bundles.outdoor` and `bundles.allAccess` prices and links.
-4. To add a plan, add an entry to `PLANS`. To give it its own 3D model, add a model to `MODELS` in `assets/model3d.js` (each part is a box: position, size, wood tone, build step).
+Forms validate on their own; to actually receive submissions, choose one provider in `SITE.forms` (`assets/site-data.js`):
 
-Replace the `[Your name]`, `[city]` and `[Photo: …]` placeholders in `studio.html`.
+| Provider | Works on | Setup |
+| --- | --- | --- |
+| `formspree` | GitHub Pages + Netlify | Create two forms at formspree.io ("order", "newsletter"), paste each form ID |
+| `web3forms` | GitHub Pages + Netlify | Get a free access key at web3forms.com (sent to your email), paste it |
+| `sheets` (**recommended**) | GitHub Pages + Netlify | Your own Google Sheet with orders, newsletter, email alerts and work-order PDFs with cut lists. Follow `google-sheets/SETUP-he.md` and paste the Web app URL |
+| `netlify` | Netlify only | Nothing to paste: the forms are already marked for Netlify. Submissions appear in Netlify → Forms; turn on email notifications there |
 
-## Payments and file delivery
+Both forms include a hidden spam trap. The newsletter requires an explicit consent tick (Israeli anti-spam law).
+After connecting, send a test from each form.
 
-This site does not take payments itself. Each "Buy" button links to a hosted checkout that
-takes the payment and emails the PDF automatically, for example a Payhip, Lemon Squeezy or Gumroad product link.
-For finished furniture in Israel (with instalments), use an Israeli payment page link, or keep the WhatsApp / form enquiry flow.
+### Orders, coupons and shipping (`SITE.orders`, `SITE.coupons`, `SITE.shipping`)
 
-## Forms
+- `orders.open: false` closes ordering site-wide (banner + WhatsApp waitlist instead of forms). `closedFrom`/`closedUntil` (YYYY-MM-DD, inclusive) schedule a closure. `approval: 'manual'` keeps every order waiting for your approval (status **אושר** in the Sheet emails the customer the total and payment link); `'auto'` shows a pay button on products that have a payment link.
+- Coupon **codes live in the Google Sheet** (tab "קופונים": type, value, dates, max uses, minimum, applies-to), never in the public site. The site checks a code via the Web app (`?action=coupon`), and the Sheet re-checks and counts it on submit. Needs the `sheets` provider; `coupons.enabled: false` hides the field.
+- `shipping.zones[].price`: number in ₪, `0` = free, `null` = "confirmed with you" (current default). Also `freeAbove`, `pickup`, `note`.
+- Full Hebrew guide: `google-sheets/SETUP-he.md`.
 
-The newsletter and enquiry forms are front-end only. Point them at a form or email-list
-service (for example Formspree, Netlify Forms, or your mailing-list provider's embed code) before launch.
+## 2. Payments (prepared, not connected)
 
-## Hosting
+`SITE.payments` in `assets/site-data.js` decides what every Buy / Order button does. No page changes are needed to connect a provider.
 
-Upload the whole folder to any static host. GitHub Pages' usage policy does not allow sites that are
-primarily for running an online business or e-commerce, so use it only for previews; for the live shop use a
-static host that allows commercial sites (for example Cloudflare Pages or Netlify — check their current terms),
-then connect your own domain.
+**Plans (digital):** set `payments.digital.provider` and fill each plan's `checkout`:
+- `payhip` → `checkout.payhipId` (the code at the end of the Payhip product link)
+- `link` / `stripe-link` / `lemonsqueezy` → `checkout.url` (the product's checkout link)
+- `none` → buttons show "Coming soon"
 
-## Fonts
+**Finished furniture (Israel):** `payments.physical.provider`
+- `enquiry` (default) → order form + WhatsApp; you confirm details and send a payment link
+- `link` → each product's `checkout.url` (a payment page from an Israeli provider such as Grow, PayPlus or Cardcom) adds a "Pay now" button
 
-Inter Tight and JetBrains Mono load from Google Fonts; without internet the site falls back to system fonts.
+Prices: set `price` on each plan/product (number, no currency sign). Empty = "Price soon" / "Price on request".
+Every purchase click fires a `checkout:start` browser event, ready for analytics later.
+
+Card details never touch this site: they are entered on the provider's secure page.
+
+## 3. Photos
+
+1. Open `tools/photo-tool.html` in your browser (double-click the file).
+2. Choose the product, drop the photos, write a description for each in Hebrew and English.
+3. Download the resized photos into `photos/products/` and paste the generated code into that product's `photos: []` in `site-data.js`.
+
+Room photos: `SHOP.rooms[].photo`. Hero, studio and maker photos: `SITE.photos`. Missing or broken files fall back to the labelled placeholder.
+
+## 4. Hosting
+
+**GitHub Pages (now):** upload everything in this folder (including `en/`, `assets/`, `photos/`, `tools/`) to the repository root → Settings → Pages → `main` / `(root)`.
+GitHub Pages' policy does not allow sites that are primarily for e-commerce, so move before selling.
+
+**Netlify (before selling):** Add new project → Deploy manually → drag this folder. Then connect your domain.
+
+## Before going live
+
+See the checklist document "רשימת בדיקות לפני עלייה לאוויר": manual accessibility tests, legal details, lawyer review, test purchase.

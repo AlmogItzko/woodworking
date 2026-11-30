@@ -18,6 +18,7 @@
 
   var MODELS = {
     bench: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מציבים את הרגליים", "חותכים ארבע רגליים לאורך ומסמנים את החיבורים."], ["מחברים את הדפנות", "מדביקים ומבריגים כל דופן בין זוג רגליים."], ["מוסיפים חזית וגב", "סוגרים את הארגז בלוחות הארוכים ובודקים שהוא ישר."], ["מתקינים את רצפת האחסון", "מניחים את לוח הרצפה על הסרגלים הפנימיים."], ["מניחים את דקי המכסה", "מרווחים את הדקים באופן שווה ומחברים לפס הציר."], ["שימון וגימור", "שתי שכבות שמן לחוץ, והספסל מוכן למרפסת."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Set out the legs', 'Cut the four legs to length and mark the joints.'],
@@ -37,6 +38,7 @@
       ]
     },
     table: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["תולים את הווים", "תולים את ווי הפלדה על המעקה ומפלסים אותם."], ["מתקינים את הזרועות המתקפלות", "מבריגים את שתי הזרועות לווים ובודקים שהן נעות בחופשיות."], ["מוסיפים את הסינר הקדמי", "הסינר מחזק את המשטח ומסתיר את הצירים."], ["מחברים את המשטח", "ממרכזים, קודחים מראש ומבריגים מלמטה."], ["שימון וגימור", "אוטמים את קצוות העץ פעמיים. סיימנו."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Mount the rail hooks', 'Hang the steel hooks on the railing and level them.'],
@@ -53,6 +55,7 @@
       ]
     },
     planter: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["חותכים את הרגליים", "ארבע רגליים באותו אורך. מהדקים יחד וחותכים פעם אחת."], ["לוחות חזית וגב", "מבריגים את הלוחות הארוכים לרגליים, בקו אחד עם החלק העליון."], ["סוגרים את הצדדים", "מוסיפים את הלוחות הקצרים ובודקים שהארגז ישר."], ["ריפוד ומילוי", "מרפדים ביריעה גינונית וממלאים באדמה."], ["שימון וגימור", "משמנים רק מבחוץ, ושותלים."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Cut the legs', 'Four legs, all the same length. Clamp them together and cut once.'],
@@ -69,6 +72,7 @@
       ]
     },
     pergola: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מעמידים את העמודים", "מציבים ארבעה עמודים בבסיסים ומקבעים אותם בפלס."], ["מרימים את הקורות", "שתי קורות מעל העמודים, מוברגות לכל העובי."], ["מניחים את הרעפים", "מרווחים את הקורות הרוחביות באופן שווה."], ["שימון וגימור", "משמנים הכול, ומוסיפים רשת צל או צמחייה."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Stand the posts', 'Set the four posts in post bases and brace them plumb.'],
@@ -86,6 +90,7 @@
       })()
     },
     stool: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["חותכים את הרגליים", "ארבע רגליים בזווית קלה, חתוכות יחד."], ["מוסיפים חיזוקים", "החיזוקים נועלים את הרגליים כך שהשרפרף לא מתנדנד."], ["מחברים את המושב", "מעגלים את הקצוות ומבריגים את המושב מלמטה."], ["שימון וגימור", "שמן־שעווה קשה שעומד בחיי המטבח."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Cut the legs', 'Four legs with a small splay, cut as a set.'],
@@ -101,6 +106,7 @@
       ]
     },
     shelf: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מתקינים את הסרגל הנסתר", "מפלסים את הסרגל ומבריגים לדיבלים בקיר."], ["משחילים את המדף", "המדף המנוסר מחליק על הסרגל ומסתיר אותו."], ["שימון וגימור", "משמנים, נותנים לייבוש, ומעצבים."]],
       steps: [
         ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
         ['Fix the hidden cleat', 'Level the cleat and screw it into wall plugs.'],
@@ -191,7 +197,9 @@
       parts.push({ q: q, box: box, faces: addFaces(box, q, 'face') });
     });
 
-    var steps = model.steps.length - 1;
+    var HE = (document.documentElement.lang || '').indexOf('he') === 0;
+    var STEPS = HE && model.steps_he ? model.steps_he : model.steps;
+    var steps = STEPS.length - 1;
     function setStep(n) {
       parts.forEach(function (p) {
         var q = p.q, on = q.s <= n;
@@ -205,7 +213,7 @@
     if (opts.mode === 'sim') setStep(0);
 
     return {
-      model: model, steps: steps, setStep: setStep, rig: rig,
+      model: model, steps: steps, stepText: STEPS, setStep: setStep, rig: rig,
       partCount: model.parts.filter(function (q) { return q.s > 0; }).length,
       builtAt: function (n) { return model.parts.filter(function (q) { return q.s > 0 && q.s <= n; }).length; }
     };
@@ -215,6 +223,7 @@
      [data-prev], [data-play], [data-next], [data-restart], [data-segs], [data-parts], [data-done] */
   function simulator(root, modelName, opts) {
     opts = opts || {};
+    var HE = (document.documentElement.lang || '').indexOf('he') === 0;
     var q = function (s) { return root.querySelector(s); };
     var scene = mount(q('[data-stage]'), modelName, { mode: 'sim', rig: 'rig-hero moving', scale: opts.scale || 1.2, grid: true });
     if (!scene) return;
@@ -226,7 +235,7 @@
       (function (i) {
         var b = el('button', '', segs);
         b.type = 'button';
-        b.setAttribute('aria-label', 'Go to step ' + i + ': ' + scene.model.steps[i][0]);
+        b.setAttribute('aria-label', (HE ? 'מעבר לשלב ' : 'Go to step ') + i + ': ' + scene.stepText[i][0]);
         el('span', '', b);
         b.addEventListener('click', function () { playing = false; go(i); });
         segBtns.push(b);
@@ -234,11 +243,11 @@
     }
     function render() {
       scene.setStep(step);
-      q('[data-step-label]').textContent = 'STEP ' + step + ' / ' + N + (step === 0 ? ' · BLUEPRINT' : '');
-      q('[data-step-title]').textContent = scene.model.steps[step][0];
-      q('[data-step-text]').textContent = scene.model.steps[step][1];
-      q('[data-parts]').textContent = scene.builtAt(step) + ' / ' + scene.partCount + ' parts';
-      q('[data-play]').textContent = playing ? 'Pause' : 'Play';
+      q('[data-step-label]').textContent = (HE ? 'שלב ' : 'STEP ') + step + ' / ' + N + (step === 0 ? (HE ? ' · שרטוט' : ' · BLUEPRINT') : '');
+      q('[data-step-title]').textContent = scene.stepText[step][0];
+      q('[data-step-text]').textContent = scene.stepText[step][1];
+      q('[data-parts]').textContent = scene.builtAt(step) + ' / ' + scene.partCount + (HE ? ' חלקים' : ' parts');
+      q('[data-play]').textContent = playing ? (HE ? 'השהיה' : 'Pause') : (HE ? 'הפעלה' : 'Play');
       segBtns.forEach(function (b, i) { b.classList.toggle('on', i + 1 <= step); });
       var d = q('[data-done]'); if (d) d.classList.toggle('show', step === N);
     }
@@ -248,7 +257,7 @@
     q('[data-restart]').addEventListener('click', function () { playing = true; go(0); });
     q('[data-play]').addEventListener('click', function () { playing = !playing; if (playing && step === N) step = 0; render(); });
     setInterval(function () {
-      if (!playing || document.hidden) return;
+      if (!playing || document.hidden || document.documentElement.classList.contains('a11y-motion')) return;
       if (step < N) go(step + 1);
       else if (hold < 2) hold++;
       else go(0);

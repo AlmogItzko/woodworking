@@ -1,0 +1,8 @@
+# Used only when the site is hosted on Netlify (ignored by GitHub Pages).
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

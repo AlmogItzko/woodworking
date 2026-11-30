@@ -1,108 +1,276 @@
-/* ------------------------------------------------------------------
-   EDIT THIS FILE to change prices, checkout links and contact details.
-   Everything marked TODO must be filled in before going live.
-------------------------------------------------------------------- */
+/* ==================================================================
+   SITE SETTINGS — the only file you normally need to edit.
+   Text fields come in pairs: `name` (English) and `name_he` (Hebrew).
+   Anything marked TODO must be filled in before going live.
+================================================================== */
 window.SITE = {
-  brand: 'shoresh.plans',
-  whatsapp: '9725XXXXXXXX',            // TODO: your number, international format, no + or spaces
-  email: 'hello@example.com',          // TODO
-  currency: '$',
-  // Checkout: paste the product links from Payhip / Lemon Squeezy / Gumroad / Shopify.
-  // A link left as '#' shows the button as "Coming soon".
-  bundles: {
-    outdoor: { price: 'TODO', url: '#' },
-    allAccess: { price: 'TODO', url: '#' }
+  brand: 'shoresh',
+  whatsapp: '9725XXXXXXXX',          // TODO: international format, no + or spaces
+  email: 'hello@example.com',        // TODO
+  phone: '05X-XXXXXXX',              // TODO
+
+  /* ---------- SITE PHOTOS (files in photos/site/) ----------
+     Leave '' to show the labelled placeholder. alt / alt_he = description for screen readers. */
+  photos: {
+    hero:   { src: '', alt: '', alt_he: '' },   // e.g. 'photos/site/hero.jpg'
+    maker:  { src: '', alt: '', alt_he: '' },   // home page, "The studio"
+    studio: { src: '', alt: '', alt_he: '' }    // studio page
+  },
+
+  /* ---------- FORMS ----------
+     provider:
+       'none'      – forms validate but show "not connected yet" (default while building)
+       'formspree' – works on GitHub Pages and Netlify. Create forms at formspree.io and paste the IDs.
+       'web3forms' – works on GitHub Pages and Netlify. Get a free access key at web3forms.com.
+       'netlify'   – only after moving to Netlify. Submissions appear under Netlify → Forms.
+       'sheets'    – RECOMMENDED. Your own Google Sheet: orders + newsletter, email alert, work-order PDFs.
+                     Setup: google-sheets/SETUP-he.md, then paste the Web app URL below. */
+  forms: {
+    provider: 'none',
+    sheets: { url: '' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
+    formspree: { order: '', newsletter: '' },   // e.g. 'xyzabcd' from https://formspree.io/f/xyzabcd
+    web3forms: { accessKey: '' }
+  },
+
+  /* ---------- ORDERS: open / closed / approval ----------
+     open:        true = taking orders, false = closed (forms are replaced by a message; WhatsApp stays available)
+     closedFrom / closedUntil: optional automatic closing window, 'YYYY-MM-DD' (e.g. holidays). Both dates inclusive.
+     banner:      true = show a notice strip at the top of every page while closed
+     approval:    'manual' = every order is reviewed by you; the customer gets a confirmation email when you mark it "אושר"
+                  in the sheet, and pays after that (recommended for made-to-order furniture)
+                  'auto'   = if a product has a payment link (payments.physical = 'link'), "Pay now" is shown right away */
+  orders: {
+    open: true,
+    closedFrom: '',
+    closedUntil: '',
+    banner: true,
+    approval: 'manual',
+    closedMessage: 'We’re not taking new orders right now. Message us on WhatsApp and we’ll let you know when we reopen.',
+    closedMessage_he: 'כרגע איננו מקבלים הזמנות חדשות. כתבו לנו בוואטסאפ ונעדכן כשנחזור.'
+  },
+
+  /* ---------- COUPONS ----------
+     enabled: true shows a coupon field on order forms. Needs forms.provider = 'sheets'.
+     The coupon codes themselves are kept in your Google Sheet (tab "קופונים") — NOT here,
+     because this file is public and usage limits can only be counted on the server. */
+  coupons: { enabled: true },
+
+  /* ---------- SHIPPING (finished furniture, Israel) ----------
+     price: number in ₪, or null = "price confirmed with you" (until you decide on prices).
+     freeAbove: order subtotal in ₪ from which delivery is free (null = never).
+     Add, remove or rename zones freely; `id` must stay unique. */
+  shipping: {
+    enabled: true,
+    freeAbove: null,
+    zones: [
+      { id: 'center',    name: 'Center (Gush Dan)',         name_he: 'מרכז וגוש דן',      price: null, days: '' },
+      { id: 'sharon',    name: 'Sharon',                    name_he: 'השרון',             price: null, days: '' },
+      { id: 'shfela',    name: 'Shfela',                    name_he: 'השפלה',             price: null, days: '' },
+      { id: 'jerusalem', name: 'Jerusalem area',            name_he: 'ירושלים והסביבה',   price: null, days: '' },
+      { id: 'north',     name: 'North and Haifa',           name_he: 'חיפה והצפון',       price: null, days: '' },
+      { id: 'south',     name: 'South',                     name_he: 'הדרום',             price: null, days: '' },
+      { id: 'eilat',     name: 'Eilat and the Arava',       name_he: 'אילת והערבה',       price: null, days: '' }
+    ],
+    pickup: { enabled: true, name: 'Pickup from the workshop', name_he: 'איסוף עצמי מהסדנה', price: 0 },
+    note: 'Assembly included in the Center; other areas by arrangement.',
+    note_he: 'הרכבה כלולה באזור המרכז; בשאר האזורים בתיאום.'
+  },
+
+  /* ---------- PAYMENTS (infrastructure only — not connected yet) ----------
+     digital  = the PDF plans. provider: 'none' | 'link' | 'payhip' | 'lemonsqueezy' | 'stripe-link'
+                'link'/'stripe-link' use each plan's `checkout.url`;
+                'payhip' uses each plan's `checkout.payhipId`;
+                'lemonsqueezy' uses each plan's `checkout.url` and opens it as an overlay once their script is added.
+     physical = finished furniture in Israel. provider: 'enquiry' | 'link'
+                'enquiry' (default) = order form / WhatsApp, you send a payment link after confirming details;
+                'link' = each product's `checkout.url` (e.g. a Grow / PayPlus / Cardcom payment page). */
+  payments: {
+    digital: { provider: 'none', currency: 'USD', symbol: '$' },
+    physical: { provider: 'enquiry', currency: 'ILS', symbol: '₪' },
+    bundles: {
+      outdoor: { price: null, checkout: { url: '', payhipId: '' } },
+      allAccess: { price: null, checkout: { url: '', payhipId: '' } }
+    }
   }
 };
 
+/* ---------- PLANS (digital, sold worldwide) ---------- */
 window.PLANS = [
-  {
-    id: 'balcony-bench', model: 'bench', name: 'Balcony bench with storage',
-    category: 'balcony', level: 'Beginner', time: 'weekend', tools: 'power',
+  { id: 'balcony-bench', model: 'bench', category: 'balcony', level: 'beginner', time: 'weekend', tools: 'power',
+    name: 'Balcony bench with storage', name_he: 'ספסל מרפסת עם אחסון',
     size: '1200 × 450 × 460 mm', sizeImperial: '47¼ × 17¾ × 18⅛ in', parts: 12,
-    price: 'TODO', url: '#', featured: true,
-    blurb: 'A lidded bench that hides cushions, tools or kids’ toys and seats two on the smallest balcony.'
-  },
-  {
-    id: 'rail-table', model: 'table', name: 'Fold-down rail table',
-    category: 'balcony', level: 'Beginner', time: 'afternoon', tools: 'drill',
+    blurb: 'A lidded bench that hides cushions, tools or toys and seats two on the smallest balcony.',
+    blurb_he: 'ספסל עם מכסה שמסתיר כריות, כלים או צעצועים, ומושיב שניים גם במרפסת הקטנה ביותר.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: true },
+  { id: 'rail-table', model: 'table', category: 'balcony', level: 'beginner', time: 'afternoon', tools: 'drill',
+    name: 'Fold-down rail table', name_he: 'שולחן מעקה מתקפל',
     size: '900 × 400 mm top', sizeImperial: '35½ × 15¾ in top', parts: 7,
-    price: 'TODO', url: '#', featured: true,
-    blurb: 'Hangs on the balcony railing, folds flat when you need the space back.'
-  },
-  {
-    id: 'raised-planter', model: 'planter', name: 'Raised planter, 3 sizes',
-    category: 'garden', level: 'Beginner', time: 'afternoon', tools: 'power',
+    blurb: 'Hangs on the balcony railing and folds flat when you need the space back.',
+    blurb_he: 'נתלה על מעקה המרפסת ומתקפל כשצריך את המקום בחזרה.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: true },
+  { id: 'raised-planter', model: 'planter', category: 'garden', level: 'beginner', time: 'afternoon', tools: 'power',
+    name: 'Raised planter, 3 sizes', name_he: 'אדנית מוגבהת, 3 גדלים',
     size: '800 × 400 × 700 mm', sizeImperial: '31½ × 15¾ × 27½ in', parts: 9,
-    price: 'TODO', url: '#', featured: true,
-    blurb: 'Waist-height herb garden. One plan, three sizes, all from standard boards.'
-  },
-  {
-    id: 'pergola-kit', model: 'pergola', name: 'Pergola, 3 × 3 m',
-    category: 'garden', level: 'Intermediate', time: 'longer', tools: 'power',
-    size: '3000 × 3000 × 2400 mm', sizeImperial: '9 10 × 9 10 × 7 10 ft', parts: 13,
-    price: 'TODO', url: '#', featured: true,
-    blurb: 'Freestanding shade for a yard or roof terrace, with an optional sukkah conversion.'
-  },
-  {
-    id: 'step-stool', model: 'stool', name: 'Kitchen step stool',
-    category: 'indoor', level: 'Beginner', time: 'afternoon', tools: 'drill',
+    blurb: 'A waist-height herb garden. One plan, three sizes, all from standard boards.',
+    blurb_he: 'גינת תבלינים בגובה המותניים. תוכנית אחת, שלושה גדלים, הכול מקרשים סטנדרטיים.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: true },
+  { id: 'pergola-kit', model: 'pergola', category: 'garden', level: 'intermediate', time: 'longer', tools: 'power',
+    name: 'Pergola, 3 × 3 m', name_he: 'פרגולה 3×3 מ\'',
+    size: '3000 × 3000 × 2400 mm', sizeImperial: '9′10″ × 9′10″ × 7′10″', parts: 13,
+    blurb: 'Freestanding shade for a yard or roof terrace, with an optional sukkah conversion.',
+    blurb_he: 'צל עצמאי לחצר או למרפסת גג, עם אפשרות להסבה לסוכה.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: true },
+  { id: 'step-stool', model: 'stool', category: 'indoor', level: 'beginner', time: 'afternoon', tools: 'drill',
+    name: 'Kitchen step stool', name_he: 'שרפרף מדרגה למטבח',
     size: '420 × 300 × 450 mm', sizeImperial: '16½ × 11¾ × 17¾ in', parts: 9,
-    price: 'TODO', url: '#', featured: false,
-    blurb: 'Sturdy enough to stand on, good-looking enough to leave out.'
-  },
-  {
-    id: 'wall-shelf', model: 'shelf', name: 'Floating wall shelf',
-    category: 'indoor', level: 'Beginner', time: 'afternoon', tools: 'drill',
-    size: '900 × 220 mm', sizeImperial: '35½ × 8¾ in', parts: 4,
-    price: 'TODO', url: '#', featured: false,
-    blurb: 'A hidden-bracket shelf for kitchens and living rooms.'
-  }
+    blurb: 'Sturdy enough to stand on, good-looking enough to leave out.',
+    blurb_he: 'יציב מספיק כדי לעמוד עליו, ויפה מספיק כדי להשאיר אותו בחוץ.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: false },
+  { id: 'wall-shelf', model: 'shelf', category: 'indoor', level: 'beginner', time: 'afternoon', tools: 'drill',
+    name: 'Floating wall shelf', name_he: 'מדף קיר צף',
+    size: '900 × 220 mm', sizeImperial: '35½ × 8¾ in', parts: 2,
+    blurb: 'A hidden-bracket shelf for kitchens and living rooms.',
+    blurb_he: 'מדף עם תושבת נסתרת למטבח ולסלון.',
+    price: null, checkout: { url: '', payhipId: '' }, featured: false }
 ];
 
-window.PLAN_LABELS = {
-  category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
-  time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
-  tools: { drill: 'Drill only', power: 'Basic power tools', workshop: 'Full workshop' }
-};
-
-/* Finished pieces sold in Israel (shop by room).
-   price: shekels, or 'TODO'. plan: id of the matching plan above, or null.
-   photo: path to a real photo, e.g. 'photos/oak-bed.jpg' (leave '' to show the placeholder). */
+/* ---------- ROOMS ---------- */
 window.SHOP = {
-  currency: '₪',
   rooms: [
-    { id: 'bedroom', name: 'Bedroom', line: 'Beds, nightstands, benches', note: 'Bedroom, oak bed and nightstand, morning light' },
-    { id: 'outdoor', name: 'Balcony and garden', line: 'Benches, tables, planters, pergolas', note: 'Balcony at sunset, bench, planters, city view' },
-    { id: 'kitchen', name: 'Kitchen', line: 'Boards, shelves, step stools', note: 'Kitchen counter with boards and a shelf' },
-    { id: 'living', name: 'Living room', line: 'Coffee tables, shelving', note: 'Living room, coffee table and shelving' },
-    { id: 'dining', name: 'Dining and Shabbat', line: 'Tables, challah boards, Judaica', note: 'Shabbat table, challah board and candles' },
-    { id: 'gifts', name: 'Gifts', line: 'Engraved and personal', note: 'Gift-wrapped engraved board' }
+    { id: 'bedroom', name: 'Bedroom', name_he: 'חדר שינה', line: 'Beds, nightstands, benches', line_he: 'מיטות, שידות לילה, ספסלים',
+      photo: '', note: 'Bedroom, oak bed and nightstand, morning light', note_he: 'חדר שינה, מיטת אלון ושידה, אור בוקר' },
+    { id: 'outdoor', name: 'Balcony and garden', name_he: 'מרפסת וגינה', line: 'Benches, tables, planters, pergolas', line_he: 'ספסלים, שולחנות, אדניות, פרגולות',
+      photo: '', note: 'Balcony at sunset, bench, planters, city view', note_he: 'מרפסת בשקיעה, ספסל, אדניות ונוף עירוני' },
+    { id: 'kitchen', name: 'Kitchen', name_he: 'מטבח', line: 'Boards, shelves, step stools', line_he: 'קרשים, מדפים, שרפרפים',
+      photo: '', note: 'Kitchen counter with boards and a shelf', note_he: 'שיש במטבח עם קרשים ומדף' },
+    { id: 'living', name: 'Living room', name_he: 'סלון', line: 'Coffee tables, shelving', line_he: 'שולחנות קפה, מדפים',
+      photo: '', note: 'Living room, coffee table and shelving', note_he: 'סלון, שולחן קפה ומדפים' },
+    { id: 'dining', name: 'Dining and Shabbat', name_he: 'פינת אוכל ושבת', line: 'Tables, challah boards, Judaica', line_he: 'שולחנות, קרשי חלה, יודאיקה',
+      photo: '', note: 'Shabbat table, challah board and candles', note_he: 'שולחן שבת, קרש חלה ונרות' },
+    { id: 'gifts', name: 'Gifts', name_he: 'מתנות', line: 'Engraved and personal', line_he: 'חריטה אישית',
+      photo: '', note: 'Gift-wrapped engraved board', note_he: 'קרש חרוט עטוף למתנה' }
   ]
 };
 
+/* ---------- FINISHED PIECES (sold in Israel) ----------
+   photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
+   Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */
 window.PRODUCTS = [
-  { id: 'oak-bed', name: 'Oak bed frame', room: 'bedroom', meta: 'Solid oak · double or queen', price: 'TODO', plan: null, isNew: true, photo: '' },
-  { id: 'oak-nightstand', name: 'Oak nightstand', room: 'bedroom', meta: 'One drawer, open shelf', price: 'TODO', plan: null, isNew: true, photo: '' },
-  { id: 'balcony-bench', name: 'Balcony bench with storage', room: 'outdoor', meta: 'Iroko · 120 cm', price: 'TODO', plan: 'balcony-bench', isNew: true, photo: '' },
-  { id: 'rail-table', name: 'Fold-down rail table', room: 'outdoor', meta: 'Teak · hangs on any railing', price: 'TODO', plan: 'rail-table', isNew: false, photo: '' },
-  { id: 'raised-planter', name: 'Raised planter', room: 'outdoor', meta: 'Cedar · 3 sizes', price: 'TODO', plan: 'raised-planter', isNew: false, photo: '' },
-  { id: 'privacy-screen', name: 'Slatted privacy screen', room: 'outdoor', meta: 'Oiled pine · modular', price: 'TODO', plan: null, isNew: false, photo: '' },
-  { id: 'pergola', name: 'Pergola, built and installed', room: 'outdoor', meta: '3 × 3 m · made to measure', price: 'TODO', plan: 'pergola-kit', isNew: false, photo: '' },
-  { id: 'step-stool', name: 'Kitchen step stool', room: 'kitchen', meta: 'Oak · hard-wax oil', price: 'TODO', plan: 'step-stool', isNew: false, photo: '' },
-  { id: 'wall-shelf', name: 'Floating wall shelf', room: 'kitchen', meta: '90 cm · hidden bracket', price: 'TODO', plan: 'wall-shelf', isNew: true, photo: '' },
-  { id: 'olive-board', name: 'Olive wood serving board', room: 'kitchen', meta: 'Each one unique', price: 'TODO', plan: null, isNew: false, photo: '' },
-  { id: 'coffee-table', name: 'Low coffee table', room: 'living', meta: 'Oak · 110 × 60 cm', price: 'TODO', plan: null, isNew: false, photo: '' },
-  { id: 'dining-table', name: 'Dining table', room: 'dining', meta: 'Made to measure · 6 to 10 seats', price: 'TODO', plan: null, isNew: false, photo: '' },
-  { id: 'challah-board', name: 'Challah board', room: 'dining', meta: 'Olive or oak · engraving', price: 'TODO', plan: null, isNew: false, photo: '' },
-  { id: 'engraved-board', name: 'Engraved gift board', room: 'gifts', meta: 'Your names, laser engraved', price: 'TODO', plan: null, isNew: false, photo: '' }
+  { id: 'oak-bed', room: 'bedroom', isNew: true, plan: null,
+    name: 'Oak bed frame', name_he: 'מסגרת מיטה מאלון',
+    meta: 'Solid oak · double or queen', meta_he: 'אלון מלא · זוגית או קווין',
+    desc: 'A low, quiet bed frame in solid oak with a slatted base. No metal brackets, no squeaks.',
+    desc_he: 'מסגרת מיטה נמוכה ושקטה מאלון מלא, עם בסיס דקים. בלי תושבות מתכת ובלי חריקות.',
+    wood: 'Oak', wood_he: 'אלון', dims: '160 × 200 cm mattress', dims_he: 'למזרן 160×200 ס"מ', leadWeeks: '4–6', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'oak-nightstand', room: 'bedroom', isNew: true, plan: null,
+    name: 'Oak nightstand', name_he: 'שידת לילה מאלון',
+    meta: 'One drawer, open shelf', meta_he: 'מגירה אחת ומדף פתוח',
+    desc: 'A small nightstand with a soft-close drawer and an open shelf for books.',
+    desc_he: 'שידת לילה קטנה עם מגירה בטריקה שקטה ומדף פתוח לספרים.',
+    wood: 'Oak', wood_he: 'אלון', dims: '45 × 35 × 55 cm', dims_he: '45×35×55 ס"מ', leadWeeks: '3–4', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'balcony-bench', room: 'outdoor', isNew: true, plan: 'balcony-bench',
+    name: 'Balcony bench with storage', name_he: 'ספסל מרפסת עם אחסון',
+    meta: 'Iroko · 120 cm', meta_he: 'איורוקו · 120 ס"מ',
+    desc: 'Seats two, hides the cushions inside, and shrugs off sun and sea air.',
+    desc_he: 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
+    wood: 'Iroko', wood_he: 'איורוקו', dims: '120 × 45 × 46 cm', dims_he: '120×45×46 ס"מ', leadWeeks: '3–4', care: 'outdoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'rail-table', room: 'outdoor', isNew: false, plan: 'rail-table',
+    name: 'Fold-down rail table', name_he: 'שולחן מעקה מתקפל',
+    meta: 'Teak · hangs on any railing', meta_he: 'טיק · נתלה על כל מעקה',
+    desc: 'A breakfast table that hangs on the railing and folds away in a second.',
+    desc_he: 'שולחן ארוחת בוקר שנתלה על המעקה ומתקפל בשנייה.',
+    wood: 'Teak', wood_he: 'טיק', dims: '90 × 40 cm top', dims_he: 'משטח 90×40 ס"מ', leadWeeks: '2–3', care: 'outdoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'raised-planter', room: 'outdoor', isNew: false, plan: 'raised-planter',
+    name: 'Raised planter', name_he: 'אדנית מוגבהת',
+    meta: 'Cedar · 3 sizes', meta_he: 'ארז · 3 גדלים',
+    desc: 'Grow herbs at waist height. Lined, drained and ready to plant.',
+    desc_he: 'מגדלים תבלינים בגובה המותניים. מרופדת, עם ניקוז ומוכנה לשתילה.',
+    wood: 'Cedar', wood_he: 'ארז', dims: '80 × 40 × 70 cm (M)', dims_he: '80×40×70 ס"מ (בינונית)', leadWeeks: '2–3', care: 'outdoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'privacy-screen', room: 'outdoor', isNew: false, plan: null,
+    name: 'Slatted privacy screen', name_he: 'מחיצת פרטיות מרושתת',
+    meta: 'Oiled pine · modular', meta_he: 'אורן משומן · מודולרית',
+    desc: 'Modular panels that block the neighbours’ view but let the breeze through.',
+    desc_he: 'פאנלים מודולריים שחוסמים את המבט מהשכנים אבל נותנים לרוח לעבור.',
+    wood: 'Pine', wood_he: 'אורן', dims: '90 × 180 cm per panel', dims_he: '90×180 ס"מ לפאנל', leadWeeks: '2–3', care: 'outdoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'pergola', room: 'outdoor', isNew: false, plan: 'pergola-kit',
+    name: 'Pergola, built and installed', name_he: 'פרגולה כולל התקנה',
+    meta: '3 × 3 m · made to measure', meta_he: '3×3 מ\' · לפי מידה',
+    desc: 'Measured, built and installed by us. Ready for shade cloth or vines.',
+    desc_he: 'נמדדת, נבנית ומותקנת על ידינו. מוכנה לרשת צל או לצמחייה.',
+    wood: 'Pine or iroko', wood_he: 'אורן או איורוקו', dims: 'Made to measure', dims_he: 'לפי מידה', leadWeeks: '4–6', care: 'outdoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'step-stool', room: 'kitchen', isNew: false, plan: 'step-stool',
+    name: 'Kitchen step stool', name_he: 'שרפרף מדרגה למטבח',
+    meta: 'Oak · hard-wax oil', meta_he: 'אלון · שמן־שעווה קשה',
+    desc: 'For the top shelf, for the kids at the counter, or as an extra seat.',
+    desc_he: 'למדף העליון, לילדים ליד השיש, או ככיסא נוסף.',
+    wood: 'Oak', wood_he: 'אלון', dims: '42 × 30 × 45 cm', dims_he: '42×30×45 ס"מ', leadWeeks: '2', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'wall-shelf', room: 'kitchen', isNew: true, plan: 'wall-shelf',
+    name: 'Floating wall shelf', name_he: 'מדף קיר צף',
+    meta: '90 cm · hidden bracket', meta_he: '90 ס"מ · תושבת נסתרת',
+    desc: 'A thick shelf with no visible brackets. Installed by us in the centre.',
+    desc_he: 'מדף עבה בלי תושבות גלויות. התקנה על ידינו באזור המרכז.',
+    wood: 'Oak or walnut', wood_he: 'אלון או אגוז', dims: '90 × 22 × 4 cm', dims_he: '90×22×4 ס"מ', leadWeeks: '2', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'olive-board', room: 'kitchen', isNew: false, plan: null,
+    name: 'Olive wood serving board', name_he: 'קרש הגשה מעץ זית',
+    meta: 'Each one unique', meta_he: 'כל אחד שונה',
+    desc: 'Cut from local olive wood. Every board has its own grain and shape.',
+    desc_he: 'נחתך מעץ זית מקומי. לכל קרש עורקים וצורה משלו.',
+    wood: 'Olive', wood_he: 'זית', dims: 'about 40 × 20 cm', dims_he: 'כ-40×20 ס"מ', leadWeeks: '1', care: 'board',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'coffee-table', room: 'living', isNew: false, plan: null,
+    name: 'Low coffee table', name_he: 'שולחן קפה נמוך',
+    meta: 'Oak · 110 × 60 cm', meta_he: 'אלון · 110×60 ס"מ',
+    desc: 'A low table with a shelf underneath for books and blankets.',
+    desc_he: 'שולחן נמוך עם מדף מתחת לספרים ולשמיכות.',
+    wood: 'Oak', wood_he: 'אלון', dims: '110 × 60 × 40 cm', dims_he: '110×60×40 ס"מ', leadWeeks: '3–4', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'dining-table', room: 'dining', isNew: false, plan: null,
+    name: 'Dining table', name_he: 'שולחן אוכל',
+    meta: 'Made to measure · 6 to 10 seats', meta_he: 'לפי מידה · 6 עד 10 סועדים',
+    desc: 'Built to fit your room and your family, with a top that gets better with every dinner.',
+    desc_he: 'נבנה לפי החדר והמשפחה שלכם, עם משטח שרק משתבח מכל ארוחה.',
+    wood: 'Oak or walnut', wood_he: 'אלון או אגוז', dims: 'Made to measure', dims_he: 'לפי מידה', leadWeeks: '5–7', care: 'indoor',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'challah-board', room: 'dining', isNew: false, plan: null,
+    name: 'Challah board', name_he: 'קרש חלה',
+    meta: 'Olive or oak · engraving', meta_he: 'זית או אלון · חריטה',
+    desc: 'For Shabbat and holidays, with optional engraving in Hebrew.',
+    desc_he: 'לשבת ולחגים, עם אפשרות לחריטה אישית.',
+    wood: 'Olive or oak', wood_he: 'זית או אלון', dims: '45 × 28 cm', dims_he: '45×28 ס"מ', leadWeeks: '1–2', care: 'board',
+    price: null, checkout: { url: '' }, photos: [] },
+  { id: 'engraved-board', room: 'gifts', isNew: false, plan: null,
+    name: 'Engraved gift board', name_he: 'קרש מתנה עם חריטה',
+    meta: 'Your names, laser engraved', meta_he: 'השמות שלכם, בחריטת לייזר',
+    desc: 'A personal gift for weddings, housewarmings and holidays.',
+    desc_he: 'מתנה אישית לחתונה, לחנוכת בית ולחגים.',
+    wood: 'Oak', wood_he: 'אלון', dims: '40 × 25 cm', dims_he: '40×25 ס"מ', leadWeeks: '1', care: 'board',
+    price: null, checkout: { url: '' }, photos: [] }
 ];
+
+/* Care instructions shown on product pages, by `care` key. */
+window.CARE = {
+  indoor: { en: 'Wipe with a dry or slightly damp cloth. Re-oil once a year with the oil we provide.',
+            he: 'לנגב במטלית יבשה או לחה מעט. לשמן פעם בשנה בשמן שמצורף.' },
+  outdoor: { en: 'Re-oil twice a year (spring and autumn). Keep feet off standing water. Grey patina is natural and can be oiled back.',
+             he: 'לשמן פעמיים בשנה (אביב וסתיו). לא להשאיר רגליים במים עומדים. הגוון האפרפר טבעי וניתן להחזיר אותו בשימון.' },
+  board: { en: 'Hand wash only, dry upright. Rub with food-safe oil when it looks dry.',
+           he: 'שטיפה ביד בלבד, לייבש בעמידה. למרוח שמן מאכל ייעודי כשהקרש נראה יבש.' }
+};
 
 /* Shop the room: points on the big photo (x, y in % of the photo). */
 window.SHOP_THE_ROOM = {
-  title: 'A balcony in Tel Aviv',
-  note: 'Styled balcony, wide shot, golden hour',
-  photo: '',
+  title: 'A balcony in Tel Aviv', title_he: 'מרפסת בתל אביב',
+  note: 'Styled balcony, wide shot, golden hour', note_he: 'מרפסת מעוצבת, צילום רחב, שעת זהב',
+  photo: '', alt: '', alt_he: '',
   spots: [
     { product: 'balcony-bench', x: 34, y: 66 },
     { product: 'rail-table', x: 66, y: 48 },
