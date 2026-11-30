@@ -472,3 +472,13 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .summary dd{margin:0;font-weight:600}
 .summary .summary-total{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:18px}
 .summary .summary-total dt{color:var(--ink);font-weight:700}
+
+/* order sent confirmation */
+.sent-box{background:#EEF6F0;border:1px solid #9CC9A9;border-radius:18px;padding:28px;color:#14181D}
+.sent-box .muted{color:#4E5660}
+.sent-box .btn-ghost{color:#14181D;border-color:#14181D}
+.sent-box h3{font-size:clamp(24px,3vw,32px);margin:0 0 10px;outline:none}
+.sent-box p{margin:0 0 10px;font-size:16px;line-height:1.55}
+.sent-box .sent-check{width:44px;height:44px;border-radius:50%;background:#1E6B3A;color:#fff;display:grid;place-items:center;font-size:24px;margin:0 0 12px}
+.sent-box .sent-id{font-size:18px}
+.sent-box .btn{margin-top:8px}

@@ -20,6 +20,7 @@ const CONFIG = {
   NOTIFY_NEWSLETTER: false,             // true = מייל גם על כל הרשמה לניוזלטר
   APPROVED_STATUS: 'אושר',              // הסטטוס ששולח ללקוח מייל אישור עם הסכום הסופי
   CANCELLED_STATUS: 'בוטל',             // הסטטוס שמחזיר את הקופון למלאי
+  SEND_ORDER_RECEIPT: true,             // מייל ללקוח מיד כשההזמנה מתקבלת, עם כל הפרטים. false = לא לשלוח
   SEND_CUSTOMER_CONFIRMATION: true,     // false = לא לשלוח ללקוח מייל אישור
   CUSTOMER_PAYMENT_NOTE: 'קישור לתשלום יישלח בנפרד אם לא מופיע כאן.',
   CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
@@ -207,7 +208,9 @@ function saveOrder_(p) {
   row[COL['הערות פנימיות'] - 1] = notes.join(' · ');
   for (let i = 0; i < ORDER_HEADERS.length; i++) if (row[i] === undefined) row[i] = '';
   sh.appendRow(row);
-  notifyNewOrder_(id, p, sh.getLastRow());
+  const newRow = sh.getLastRow();
+  try { notifyNewOrder_(id, p, newRow); } catch (e) { console.error(e); }
+  try { sendReceipt_(newRow); } catch (e) { console.error(e); }
   return { ok: true, id: id };
 }
 
@@ -273,7 +276,7 @@ function readOrder_(row) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const v = sh.getRange(row, 1, 1, ORDER_HEADERS.length).getValues()[0];
   const g = function (h) { return v[COL[h] - 1]; };
-  return { row: row, id: g('מספר הזמנה'), date: g('תאריך'), name: g('שם'), phone: String(g('טלפון')), email: g('אימייל'), city: g('עיר'),
+  return { row: row, id: g('מספר הזמנה'), date: g('תאריך'), name: g('שם'), phone: String(g('טלפון')).replace(/^'/, ''), email: g('אימייל'), city: g('עיר'),
     product: g('מוצר'), productId: String(g('מזהה מוצר')), L: Number(g('אורך (ס"מ)')) || 0, W: Number(g('עומק (ס"מ)')) || 0, H: Number(g('גובה (ס"מ)')) || 0,
     wood: g('עץ'), finish: g('גימור'), notes: g('הערות לקוח'), price: g('מחיר (₪)'), due: g('תאריך אספקה'), internal: g('הערות פנימיות'),
     language: g('שפה'), coupon: g('קופון'), discount: g('הנחה'), zone: g('אזור משלוח'), shipping: g('דמי משלוח (₪)'), total: g('סה"כ לתשלום (₪)'),
@@ -428,6 +431,43 @@ function releaseCoupon_(row) {
   if (found) found.sheet.getRange(found.row, 8).setValue(Math.max(0, (Number(found.c.used) || 0) - 1));
   SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS).getRange(row, COL['קופון שוחרר']).setValue(new Date());
 }
+/** מייל ללקוח מיד עם קבלת ההזמנה: כל הפרטים + מה קורה עכשיו. נשלח רק אם הלקוח מילא מייל. */
+function sendReceipt_(row) {
+  if (!CONFIG.SEND_ORDER_RECEIPT) return;
+  const o = readOrder_(row);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(o.email || ''))) return;
+  const he = String(o.language || 'he') !== 'en';
+  const money = function (n) { return '₪' + Number(n).toLocaleString('he-IL'); };
+  const hasPrice = Number(o.price) > 0, hasShip = o.shipping !== '' && o.shipping !== null && o.shipping !== undefined;
+  const t = computeTotal(o.price, o.discount, o.shipping);
+  const size = [o.L, o.W, o.H].filter(function (x) { return x > 0; }).join(' × ');
+  const zone = String(o.zone || '').split(' · ')[0];
+  const tbd = he ? 'יאושר מולך' : 'to be confirmed';
+  const lines = (he ? [
+    ['מספר הזמנה', o.id], ['מוצר', o.product], size ? ['מידות', size + ' ס"מ'] : null,
+    ['מחיר', hasPrice ? money(t.price) : tbd], o.coupon ? ['קופון', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
+    ['משלוח', (zone ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'חינם') : tbd)],
+    ['סה"כ משוער', hasPrice && hasShip ? money(t.total) : tbd],
+    ['שם', o.name], ['טלפון', o.phone], o.city ? ['עיר', o.city] : null, o.notes ? ['הערות', o.notes] : null
+  ] : [
+    ['Order number', o.id], ['Item', o.product], size ? ['Size', size + ' cm'] : null,
+    ['Price', hasPrice ? money(t.price) : tbd], o.coupon ? ['Coupon', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
+    ['Delivery', (zone ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'free') : tbd)],
+    ['Estimated total', hasPrice && hasShip ? money(t.total) : tbd],
+    ['Name', o.name], ['Phone', o.phone], o.city ? ['City', o.city] : null, o.notes ? ['Notes', o.notes] : null
+  ]).filter(Boolean);
+  const next = he
+    ? 'מה עכשיו? נבדוק את ההזמנה ונחזור אליך תוך יום עבודה. אחרי האישור יישלח אליך מייל עם הסכום הסופי וקישור לתשלום. עדיין לא חויבת בשום תשלום.'
+    : 'What happens next? We’ll review your order and get back to you within one working day. Once confirmed, you’ll get an email with the final amount and a payment link. You have not been charged.';
+  const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
+    '<h2 style="margin:0 0 12px">' + esc_(he ? 'קיבלנו את ההזמנה שלך, תודה!' : 'We’ve received your order, thank you!') + '</h2>' +
+    '<table cellpadding="6" style="border-collapse:collapse">' +
+    lines.map(function (l) { return '<tr><td style="color:#555;vertical-align:top">' + esc_(l[0]) + '</td><td>' + esc_(l[1]) + '</td></tr>'; }).join('') +
+    '</table><p style="margin:16px 0 0">' + esc_(next) + '</p>' +
+    '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות או לשינויים אפשר פשוט להשיב למייל הזה.' : 'Questions or changes? Just reply to this email.') + '</p></div>';
+  MailApp.sendEmail(o.email, (he ? 'קיבלנו את ההזמנה ' : 'Order received ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+}
+
 function approveOrder_(row) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const o = readOrder_(row);

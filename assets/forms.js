@@ -6,12 +6,12 @@
   var SITE = window.SITE || {}, CFG = SITE.forms || { provider: 'none' };
   var T = HE ? {
     required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין.',
-    consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…',
+    consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…', sentTitle: 'ההזמנה התקבלה!', sentId: 'מספר הזמנה: ', sentMail: 'שלחנו אישור עם כל הפרטים לכתובת ', sentNext: 'נבדוק את ההזמנה ונחזור אליכם תוך יום עבודה עם אישור סופי וקישור לתשלום. עדיין לא חויבתם.', sentSpam: 'לא רואים את המייל? כדאי לבדוק בתיקיית הספאם.', backShop: 'חזרה לחנות',
     ok_order: 'תודה! ההודעה התקבלה ונחזור אליכם תוך יום עבודה.', ok_newsletter: 'נרשמתם! תוכנית הבנייה בדרך אליכם במייל.',
     fail: 'השליחה לא הצליחה. נסו שוב, או כתבו לנו בוואטסאפ.', notConnected: 'הטופס תקין, אבל עדיין לא מחובר לשירות שליחה (הגדרה ב-site-data.js). לבינתיים אפשר לכתוב לנו בוואטסאפ.'
   } : {
     required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number.',
-    consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…',
+    consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…', sentTitle: 'Order received!', sentId: 'Order number: ', sentMail: 'We’ve emailed a confirmation with all the details to ', sentNext: 'We’ll review your order and get back to you within one working day with a final confirmation and a payment link. You have not been charged.', sentSpam: 'Can’t see the email? Check your spam folder.', backShop: 'Back to the shop',
     ok_order: 'Thank you! We got your message and will reply within a working day.', ok_newsletter: 'You’re in! The free plan is on its way to your inbox.',
     fail: 'Sending failed. Please try again, or message us on WhatsApp.', notConnected: 'The form is valid but not connected to a sending service yet (set it in site-data.js). Meanwhile, message us on WhatsApp.'
   };
@@ -71,6 +71,8 @@
     return Promise.reject('nocfg');
   }
 
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
   document.querySelectorAll('form[data-form]').forEach(function (form) {
     var kind = form.getAttribute('data-form');
     var status = form.querySelector('[data-status]');
@@ -91,14 +93,30 @@
       var data = new FormData(form);
       if (data.get('bot-field')) return; // spam
       status.textContent = T.sending; status.dataset.state = '';
-      if (btn) btn.disabled = true;
+      var btnText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = T.sending; btn.setAttribute('aria-busy', 'true'); }
       send(form, kind, data).then(function (res) {
+        if (kind === 'order') {
+          var email = String(data.get('email') || '').trim();
+          var box = document.createElement('div');
+          box.className = 'sent-box'; box.setAttribute('role', 'status');
+          box.innerHTML = '<p class="sent-check" aria-hidden="true">✓</p><h3 tabindex="-1">' + esc(T.sentTitle) + '</h3>' +
+            (res && res.id ? '<p class="sent-id">' + esc(T.sentId) + '<strong dir="ltr">' + esc(res.id) + '</strong></p>' : '') +
+            (email ? '<p>' + esc(T.sentMail) + '<strong dir="ltr">' + esc(email) + '</strong>.</p>' : '') +
+            '<p>' + esc(T.sentNext) + '</p>' + (email ? '<p class="muted">' + esc(T.sentSpam) + '</p>' : '') +
+            '<p><a class="btn btn-ghost" href="collection.html">' + esc(T.backShop) + '</a></p>';
+          form.hidden = true; form.parentNode.insertBefore(box, form);
+          box.scrollIntoView({ block: 'center' }); box.querySelector('h3').focus({ preventScroll: true });
+          form.reset(); status.textContent = '';
+          document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
+          return;
+        }
         status.textContent = (kind === 'newsletter' ? T.ok_newsletter : T.ok_order) + (kind === 'order' && res && res.id ? (HE ? ' מספר הזמנה: ' : ' Order number: ') + res.id : ''); status.dataset.state = 'ok';
         form.reset();
         document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
       }).catch(function (err) {
         status.textContent = err === 'nocfg' ? T.notConnected : T.fail; status.dataset.state = 'error';
-      }).then(function () { if (btn) btn.disabled = false; });
+      }).then(function () { if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
     });
   });
 })();
