@@ -38,6 +38,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
   function wa(text) { return 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(text); }
+  // the address bar encodes Hebrew and spaces (%D7%9E…), so decode before comparing ids
+  function hashId() { var h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ } return h.trim(); }
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
   function room(id) { return byId(SHOP.rooms, id) || {}; }
   function src(p) { return /^(https?:)?\/\//.test(p) ? p : ROOT + p; }
@@ -151,7 +153,7 @@
       chips.appendChild(b);
     });
     var apply = function () {
-      var cur = location.hash.replace('#', ''); if (!room(cur).id) cur = 'all';
+      var cur = hashId(); if (!room(cur).id) cur = 'all';
       var r = room(cur), n = 0;
       items.forEach(function (it) { var ok = cur === 'all' || it.p.room === cur; it.el.hidden = !ok; if (ok) n++; });
       $$('[data-room-chip]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room-chip') === cur ? 'true' : 'false'); });
@@ -175,7 +177,7 @@
   /* ---------- product page ---------- */
   var pp = $('[data-product-page]');
   if (pp) {
-    var pid = location.hash.replace('#', '');
+    var pid = hashId();
     if (pid && document.getElementById(pid)) pid = '';   // e.g. #order from an old link
     var prod = byId(PRODUCTS, pid) || (pid ? null : PRODUCTS[0]);
     if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
@@ -247,7 +249,7 @@
       var f = t.querySelector('input[name="name"]') || t; if (f === t) t.setAttribute('tabindex', '-1');
       f.focus({ preventScroll: true });
     });
-    window.addEventListener('hashchange', function () { if (!document.getElementById(location.hash.slice(1))) location.reload(); });
+    window.addEventListener('hashchange', function () { if (!document.getElementById(hashId())) location.reload(); });
   }
   }
 
@@ -271,7 +273,7 @@
       afternoon: ['time', 'afternoon'], weekend: ['time', 'weekend'], longer: ['time', 'longer'],
       drill: ['tools', 'drill'], power: ['tools', 'power'] };
     var fromHash = function () {
-      var t = TOKENS[location.hash.replace('#', '')];
+      var t = TOKENS[hashId()];
       state = { category: 'all', level: 'all', time: 'all', tools: 'all', q: state.q };
       if (t) state[t[0]] = t[1];
     };
@@ -303,7 +305,7 @@
   var planRoot = $('[data-plan-page]');
   if (planRoot) {
     window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') location.reload(); });
-    var id = location.hash.replace('#', '') || 'balcony-bench';
+    var id = hashId() || 'balcony-bench';
     var plan = byId(PLANS, id) || PLANS[0];
     document.title = L(plan, 'name') + ' | ' + (SITE.brand || '');
     $$('[data-plan]').forEach(function (e) {
