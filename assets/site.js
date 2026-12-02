@@ -114,6 +114,11 @@
       mosaic.appendChild(a);
     });
   }
+  var all = $('[data-all]');
+  if (all) {
+    PRODUCTS.forEach(function (p) { all.appendChild(productCard(p)); });
+    if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+  }
   var fresh = $('[data-new]');
   if (fresh) PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
 
