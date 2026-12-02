@@ -12,7 +12,7 @@ window.SITE = {
   /* ---------- SITE PHOTOS (files in photos/site/) ----------
      Leave '' to show the labelled placeholder. alt / alt_he = description for screen readers. */
   photos: {
-    hero:   { src: '', alt: '', alt_he: '' },   // e.g. 'photos/site/hero.jpg'
+    hero:   { src: 'photos/products/oak-bed-1.jpg', alt: "Doing sanding", alt_he: "איש משייף" }  // e.g. 'photos/site/hero.jpg'
     maker:  { src: '', alt: '', alt_he: '' },   // home page, "The studio"
     studio: { src: '', alt: '', alt_he: '' }    // studio page
   },
