@@ -14,28 +14,41 @@
       var s = document.createElement('script'); s.src = base + f; s.async = false; document.body.appendChild(s);
     });
   }
-  function useList(list) { window.PRODUCTS = list || []; window.PRODUCTS_FROM_SHEET = true; start(); }
+  // the "הגדרות" (settings) tab in the Sheet can close ordering; its messages replace the ones in site-data.js
+  function applySettings(st) {
+    if (!st) return;
+    var O = SITE.orders = SITE.orders || {};
+    if (st.closedMessage_he) O.closedMessage_he = st.closedMessage_he;
+    if (st.closedMessage) O.closedMessage = st.closedMessage;
+    if (st.ordersOpen === false) {
+      O.open = false;
+      // the Sheet gives the reopening day; site-data's closedUntil is the last closed day
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.closedUntil || '');
+      if (m) { var d = new Date(+m[1], +m[2] - 1, +m[3] - 1); O.closedUntil = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    }
+  }
+  function useList(list, settings) { applySettings(settings); window.PRODUCTS = list || []; window.PRODUCTS_FROM_SHEET = true; start(); }
   function readCache() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
-  function writeCache(list) { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (e) { /* storage off */ } }
+  function writeCache(list, settings) { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), list: list, settings: settings })); } catch (e) { /* storage off */ } }
 
   if (!useSheet) { start(); return; }
   var cached = readCache();
-  if (cached && Date.now() - cached.t < FRESH) { useList(cached.list); return; }
+  if (cached && Date.now() - cached.t < FRESH) { useList(cached.list, cached.settings); return; }
 
   document.documentElement.classList.add('products-loading');
   var done = false;
-  function finish(list) {
+  function finish(list, settings) {
     if (done) return; done = true;
     document.documentElement.classList.remove('products-loading');
-    useList(list);
+    useList(list, settings);
   }
-  var timer = setTimeout(function () { finish(cached ? cached.list : []); }, 10000);
+  var timer = setTimeout(function () { finish(cached ? cached.list : [], cached && cached.settings); }, 10000);
   fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=products')
     .then(function (r) { return r.json(); })
     .then(function (d) {
       clearTimeout(timer);
-      if (d && d.ok && Array.isArray(d.products)) { writeCache(d.products); finish(d.products); }
-      else finish(cached ? cached.list : []);
+      if (d && d.ok && Array.isArray(d.products)) { writeCache(d.products, d.settings); finish(d.products, d.settings); }
+      else finish(cached ? cached.list : [], cached && cached.settings);
     })
-    .catch(function () { clearTimeout(timer); finish(cached ? cached.list : []); });
+    .catch(function () { clearTimeout(timer); finish(cached ? cached.list : [], cached && cached.settings); });
 })();

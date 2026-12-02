@@ -115,7 +115,13 @@
         form.reset();
         document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
       }).catch(function (err) {
-        status.textContent = err === 'nocfg' ? T.notConnected : T.fail; status.dataset.state = 'error';
+        if (err && err.closed) {
+          // ordering was closed in the Sheet after this page loaded
+          try { localStorage.removeItem('shoresh-products'); } catch (e) { /* storage off */ }
+          var O = (window.SITE || {}).orders || {};
+          status.textContent = (document.documentElement.lang === 'he' ? O.closedMessage_he : O.closedMessage) || T.fail;
+        } else status.textContent = err === 'nocfg' ? T.notConnected : T.fail;
+        status.dataset.state = 'error';
       }).then(function () { if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
     });
   });
