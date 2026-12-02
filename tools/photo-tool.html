@@ -34,11 +34,12 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
 <body>
 <main>
 <h1>כלי הכנת תמונות לאתר</h1>
-<p class="muted">הכלי עובד במחשב שלך בלבד: התמונות לא עולות לשום מקום. הוא מקטין כל תמונה לגודל שמתאים לאתר, נותן לה שם מסודר, ומכין את השורות שמדביקים בקובץ <code>assets/site-data.js</code>.</p>
+<p class="muted">הכלי עובד במחשב שלך בלבד: התמונות לא עולות לשום מקום. הוא מקטין כל תמונה לגודל שמתאים לאתר, נותן לה שם מסודר, ומכין את השורה שמדביקים בגיליון.</p>
 
-<h2>1. לאיזה מוצר התמונות?</h2>
+<h2>1. מה מכינים?</h2>
 <div class="row">
-<label>מוצר<select id="product"></select></label>
+<label>סוג<select id="kind"><option value="product">תמונת מוצר</option><option value="site">תמונת אתר (רקע / סטודיו / חדר)</option></select></label>
+<label>שם הקובץ (באנגלית, בלי רווחים)<input id="name" type="text" dir="ltr" placeholder="oak-shelf" pattern="[a-z0-9-]+"></label>
 <label>גודל מקסימלי (פיקסלים)<input id="max" type="number" value="1600" min="600" max="3000" step="100"></label>
 <label>איכות (60–95)<input id="quality" type="number" value="82" min="60" max="95"></label>
 </div>
@@ -48,7 +49,7 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
 <p><strong>גררו תמונות לכאן</strong> או</p>
 <label class="btn" style="display:inline-flex;flex-direction:row" for="files">בחירת קבצים</label>
 <input id="files" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
-<p class="meta" style="margin-top:12px">התמונה הראשונה תהיה התמונה הראשית של המוצר. כדאי לצלם לרוחב, באור יום.</p>
+<p class="meta" style="margin-top:12px">בתמונת מוצר: התמונה הראשונה היא הראשית. בתמונת רקע: עדיף צילום לרוחב, עם הנושא במרכז. כדאי לצלם באור יום.</p>
 </div>
 
 <h2>3. תיאור לכל תמונה (חובה לנגישות)</h2>
@@ -58,25 +59,25 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
 <h2>4. הורדה והדבקה</h2>
 <div class="row"><button id="download" type="button">הורדת כל התמונות המוקטנות</button><button id="copy" type="button" class="ghost">העתקת הקוד</button></div>
 <p class="meta" id="status" role="status" style="margin-top:10px"></p>
-<p>שמרו את הקבצים בתיקייה <code>photos/products/</code> של האתר, והדביקו את הקוד במקום <code>photos: []</code> של המוצר בקובץ <code>assets/site-data.js</code>:</p>
-<pre id="code">photos: []</pre>
+<p class="muted" id="where"></p>
+<pre id="code"></pre>
 </main>
-<script src="../assets/site-data.js"></script>
 <script>
 {
-  const products = window.PRODUCTS || [];
-  const sel = document.getElementById('product');
-  products.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = (p.name_he || p.name) + ' (' + p.id + ')'; sel.appendChild(o); });
+  const kindSel = document.getElementById('kind'), nameIn = document.getElementById('name'), maxIn = document.getElementById('max');
   const list = [];
-  const $items = document.getElementById('items'), $code = document.getElementById('code'), $status = document.getElementById('status');
+  const $items = document.getElementById('items'), $code = document.getElementById('code'), $status = document.getElementById('status'), $where = document.getElementById('where');
 
-  function slug() { return sel.value || 'photo'; }
+  function isSite() { return kindSel.value === 'site'; }
+  function folder() { return isSite() ? 'photos/site/' : 'photos/products/'; }
+  function slug() { return (nameIn.value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || (isSite() ? 'background' : 'product'); }
+  function fileName(i) { return list.length === 1 && isSite() ? slug() + '.jpg' : slug() + '-' + (i + 1) + '.jpg'; }
   function render() {
     $items.innerHTML = '';
     list.forEach((it, i) => {
       const d = document.createElement('div'); d.className = 'item';
       d.innerHTML = `<img src="${it.url}" alt=""><div class="fields">
-        <p class="meta">${slug()}-${i + 1}.jpg · ${it.w}×${it.h} · ${(it.blob.size / 1024).toFixed(0)} KB</p>
+        <p class="meta">${fileName(i)} · ${it.w}×${it.h} · ${(it.blob.size / 1024).toFixed(0)} KB</p>
         <label>תיאור בעברית<input type="text" data-i="${i}" data-k="alt_he" value="${it.alt_he || ''}"></label>
         <label>Description in English<input type="text" dir="ltr" data-i="${i}" data-k="alt" value="${it.alt || ''}"></label>
         <div><button type="button" class="ghost" data-remove="${i}">הסרה</button></div></div>`;
@@ -85,12 +86,18 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
     code();
   }
   function code() {
-    const rows = list.map((it, i) => `  { src: 'photos/products/${slug()}-${i + 1}.jpg', alt: ${JSON.stringify(it.alt || '')}, alt_he: ${JSON.stringify(it.alt_he || '')} }`);
-    $code.textContent = 'photos: [\n' + rows.join(',\n') + '\n]';
+    if (isSite()) {
+      $where.textContent = 'מעלים את הקבצים ל-GitHub לתיקייה photos/site/, ושולחים לי את השם ואיפה התמונה צריכה להופיע.';
+      $code.textContent = list.map((it, i) => folder() + fileName(i) + (it.alt_he ? '   (' + it.alt_he + ')' : '')).join('\n');
+    } else {
+      $where.textContent = 'מעלים את הקבצים ל-GitHub לתיקייה photos/products/, ומדביקים את השורה הזו בגיליון, לשונית "מוצרים", עמודה "תמונות":';
+      $code.textContent = list.map((it, i) => folder() + fileName(i)).join(', ');
+    }
   }
+  kindSel.addEventListener('change', () => { maxIn.value = isSite() ? 2400 : 1600; render(); });
+  nameIn.addEventListener('input', render);
   $items.addEventListener('input', e => { const t = e.target; if (t.dataset.k) { list[+t.dataset.i][t.dataset.k] = t.value; code(); } });
   $items.addEventListener('click', e => { const r = e.target.dataset.remove; if (r !== undefined) { list.splice(+r, 1); render(); } });
-  sel.addEventListener('change', render);
 
   async function add(files) {
     const max = +document.getElementById('max').value || 1600, q = (+document.getElementById('quality').value || 82) / 100;
@@ -117,7 +124,7 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
   document.getElementById('download').addEventListener('click', () => {
     const missing = list.filter(it => !it.alt_he).length;
     if (missing) $status.textContent = 'שימו לב: ל-' + missing + ' תמונות אין עדיין תיאור בעברית.';
-    list.forEach((it, i) => { const a = document.createElement('a'); a.href = it.url; a.download = `${slug()}-${i + 1}.jpg`; document.body.appendChild(a); a.click(); a.remove(); });
+    list.forEach((it, i) => { const a = document.createElement('a'); a.href = it.url; a.download = fileName(i); document.body.appendChild(a); a.click(); a.remove(); });
   });
   document.getElementById('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($code.textContent); $status.textContent = 'הקוד הועתק.'; }
