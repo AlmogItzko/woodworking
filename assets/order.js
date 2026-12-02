@@ -6,14 +6,14 @@
   var HE = (document.documentElement.lang || '').indexOf('he') === 0;
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
-    closedTitle: 'ההזמנות סגורות כרגע', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
+    closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
     zone: 'אזור משלוח', choose: 'בחרו אזור', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה'
   } : {
-    closedTitle: 'Orders are closed right now', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
+    closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
     zone: 'Delivery area', choose: 'Choose an area', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
@@ -62,7 +62,14 @@
     buildExtras(form);
   });
   // hide order buttons that lead to a closed form
-  if (st.closed) document.querySelectorAll('a[href="#order"], [data-pay]').forEach(function (a) { a.hidden = true; });
+  if (st.closed) {
+    // order buttons stay in place but greyed out and inactive
+    document.querySelectorAll('a[href="#order"]').forEach(function (a) {
+      a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('role', 'link');
+      a.classList.add('is-disabled'); a.textContent = T.unavailable;
+    });
+    document.querySelectorAll('[data-pay]').forEach(function (a) { a.hidden = true; });
+  }
 
   /* ---------- shipping, coupon, summary ---------- */
   function buildExtras(form) {
