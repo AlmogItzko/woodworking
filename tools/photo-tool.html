@@ -57,7 +57,7 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
 <div class="items" id="items"></div>
 
 <h2>4. הורדה והדבקה</h2>
-<div class="row"><button id="download" type="button">הורדת כל התמונות המוקטנות</button><button id="copy" type="button" class="ghost">העתקת הקוד</button></div>
+<div class="row"><button id="download" type="button">הורדת כל התמונות המוקטנות</button><button id="copy" type="button" class="ghost">העתקת הקוד</button><button id="clear" type="button" class="ghost">מחיקת כל התמונות</button></div>
 <p class="meta" id="status" role="status" style="margin-top:10px"></p>
 <p class="muted" id="where"></p>
 <pre id="code"></pre>
@@ -80,7 +80,7 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
         <p class="meta">${fileName(i)} · ${it.w}×${it.h} · ${(it.blob.size / 1024).toFixed(0)} KB</p>
         <label>תיאור בעברית<input type="text" data-i="${i}" data-k="alt_he" value="${it.alt_he || ''}"></label>
         <label>Description in English<input type="text" dir="ltr" data-i="${i}" data-k="alt" value="${it.alt || ''}"></label>
-        <div><button type="button" class="ghost" data-remove="${i}">הסרה</button></div></div>`;
+        <div><button type="button" class="ghost" data-remove="${i}">מחיקה</button></div></div>`;
       $items.appendChild(d);
     });
     code();
@@ -97,7 +97,7 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
   kindSel.addEventListener('change', () => { maxIn.value = isSite() ? 2400 : 1600; render(); });
   nameIn.addEventListener('input', render);
   $items.addEventListener('input', e => { const t = e.target; if (t.dataset.k) { list[+t.dataset.i][t.dataset.k] = t.value; code(); } });
-  $items.addEventListener('click', e => { const r = e.target.dataset.remove; if (r !== undefined) { list.splice(+r, 1); render(); } });
+  $items.addEventListener('click', e => { const r = e.target.dataset.remove; if (r !== undefined) { URL.revokeObjectURL(list[+r].url); list.splice(+r, 1); document.getElementById('files').value = ''; render(); $status.textContent = 'התמונה נמחקה. נשארו ' + list.length + '.'; } });
 
   async function add(files) {
     const max = +document.getElementById('max').value || 1600, q = (+document.getElementById('quality').value || 82) / 100;
@@ -125,6 +125,12 @@ pre{background:#14181D;color:#EEF3F8;padding:16px;border-radius:14px;overflow:au
     const missing = list.filter(it => !it.alt_he).length;
     if (missing) $status.textContent = 'שימו לב: ל-' + missing + ' תמונות אין עדיין תיאור בעברית.';
     list.forEach((it, i) => { const a = document.createElement('a'); a.href = it.url; a.download = fileName(i); document.body.appendChild(a); a.click(); a.remove(); });
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    if (!list.length) return;
+    list.forEach(it => URL.revokeObjectURL(it.url));
+    list.length = 0; document.getElementById('files').value = '';
+    render(); $status.textContent = 'כל התמונות נמחקו מהכלי. אפשר להתחיל מחדש.';
   });
   document.getElementById('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($code.textContent); $status.textContent = 'הקוד הועתק.'; }
