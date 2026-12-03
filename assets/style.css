@@ -408,7 +408,7 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .product .p-name a::after{content:"";position:absolute;inset:0;z-index:1}
 .product .p-name a:focus-visible{outline:none}
 .product:focus-within{outline:2px solid var(--accent);outline-offset:6px;border-radius:24px}
-.product .p-price{margin:4px 0 0;font-weight:600}
+.product .p-price{margin:4px 0 0;font-weight:400}
 .product .plan-link{position:relative;z-index:2}
 .ph img + .ph-fallback{display:none}
 
@@ -481,9 +481,9 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .summary dl{margin:0;display:flex;flex-direction:column;gap:4px}
 .summary dl div{display:flex;justify-content:space-between;gap:12px}
 .summary dt{color:var(--muted)}
-.summary dd{margin:0;font-weight:600}
+.summary dd{margin:0;font-weight:400}
 .summary .summary-total{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:18px}
-.summary .summary-total dt{color:var(--ink);font-weight:700}
+.summary .summary-total dt,.summary .summary-total dd{color:var(--ink);font-weight:700}
 
 /* order sent confirmation */
 .sent-box{background:#EEF6F0;border:1px solid #9CC9A9;border-radius:18px;padding:28px;color:#14181D}

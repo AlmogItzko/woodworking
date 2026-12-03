@@ -209,7 +209,7 @@ def home():
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#" style="font-weight:600">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
+<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
 <div class="ig"><div class="ph" style="background:#55606A"></div><div class="ph" style="background:#4E5A52"></div><div class="ph" style="background:#5B5F66"></div><div class="ph" style="background:#3F4A44"></div><div class="ph" style="background:#606A62"></div><div class="ph" style="background:#4A5560"></div></div>
 <p class="muted small" style="margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
 </div>
@@ -271,7 +271,7 @@ def product():
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html" style="font-weight:600">{tr('See everything', 'לכל המוצרים')}</a></div>
+<div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></div>
 <div class="products" data-related></div>
 </div>
 </section>
