@@ -79,9 +79,16 @@ window.SITE = {
       { id: 'eilat',     name: 'Eilat and the Arava',       name_he: 'אילת והערבה',       price: null, days: '' }
     ],
     pickup: { enabled: true, name: 'Pickup from the workshop', name_he: 'איסוף עצמי מהסדנה', price: 0 },
-    note: 'Assembly included in the Center; other areas by arrangement.',
-    note_he: 'הרכבה כלולה באזור המרכז; בשאר האזורים בתיאום.'
+    note: '',
+    note_he: ''
   },
+
+  /* ---------- ASSEMBLY (optional, paid) ----------
+     Products are sold as kits for self-assembly at the price shown. Customers can add assembly
+     for the price in the Sheet's "מוצרים" tab, column "מחיר הרכבה (₪)" (empty = no assembly offered, 0 = free).
+     zones: null = assembly available in every delivery area. To limit it later, list zone ids, e.g. ['center', 'sharon'].
+     Not available with pickup. */
+  assembly: { enabled: true, zones: null },
 
   /* ---------- PAYMENTS (infrastructure only — not connected yet) ----------
      digital  = the PDF plans. provider: 'none' | 'link' | 'payhip' | 'lemonsqueezy' | 'stripe-link'
@@ -200,7 +207,8 @@ window.SHOP = {
    With the Sheet connected, edit products in the Sheet's "מוצרים" tab instead.
    size: [length, depth, height] in cm. Fixed: the customer cannot change it. Use null for a size that does not apply.
    sizeNote / sizeNote_he: optional short note shown after the size (e.g. "per panel").
-   price: fixed price in ₪ (number). null = shown as "price on request" until you set it.
+   price: fixed kit price in ₪ (number). null = shown as "price on request" until you set it.
+   assemblyPrice: optional assembly price in ₪ (null/missing = no assembly option, 0 = free).
    photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
    Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */
 window.PRODUCTS = [
@@ -210,63 +218,63 @@ window.PRODUCTS = [
     desc: 'A low, quiet bed frame in solid oak with a slatted base. No metal brackets, no squeaks.',
     desc_he: 'מסגרת מיטה נמוכה ושקטה מאלון מלא, עם בסיס דקים. בלי תושבות מתכת ובלי חריקות.',
     wood: 'Oak', wood_he: 'אלון', size: [210, 170, 35], sizeNote: 'for a 160 × 200 mattress', sizeNote_he: 'למזרן 160×200', leadWeeks: '4–6', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 450, price: null, checkout: { url: '' }, photos: [] },
   { id: 'oak-nightstand', room: 'bedroom', isNew: true, plan: 'oak-nightstand',
     name: 'Oak nightstand', name_he: 'שידת לילה מאלון',
     meta: 'One drawer, open shelf', meta_he: 'מגירה אחת ומדף פתוח',
     desc: 'A small nightstand with a soft-close drawer and an open shelf for books.',
     desc_he: 'שידת לילה קטנה עם מגירה בטריקה שקטה ומדף פתוח לספרים.',
     wood: 'Oak', wood_he: 'אלון', size: [45, 35, 55], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'balcony-bench', room: 'outdoor', isNew: true, plan: 'balcony-bench',
     name: 'Balcony bench with storage', name_he: 'ספסל מרפסת עם אחסון',
     meta: 'Iroko · 120 cm', meta_he: 'איורוקו · 120 ס"מ',
     desc: 'Seats two, hides the cushions inside, and shrugs off sun and sea air.',
     desc_he: 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
     wood: 'Iroko', wood_he: 'איורוקו', size: [120, 45, 46], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'outdoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 200, price: null, checkout: { url: '' }, photos: [] },
   { id: 'rail-table', room: 'outdoor', isNew: false, plan: 'rail-table',
     name: 'Fold-down rail table', name_he: 'שולחן מעקה מתקפל',
     meta: 'Teak · hangs on any railing', meta_he: 'טיק · נתלה על כל מעקה',
     desc: 'A breakfast table that hangs on the railing and folds away in a second.',
     desc_he: 'שולחן ארוחת בוקר שנתלה על המעקה ומתקפל בשנייה.',
     wood: 'Teak', wood_he: 'טיק', size: [90, 40, null], sizeNote: 'tabletop', sizeNote_he: 'משטח', leadWeeks: '2–3', care: 'outdoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 120, price: null, checkout: { url: '' }, photos: [] },
   { id: 'raised-planter', room: 'outdoor', isNew: false, plan: 'raised-planter',
     name: 'Raised planter', name_he: 'אדנית מוגבהת',
     meta: 'Cedar · 3 sizes', meta_he: 'ארז · 3 גדלים',
     desc: 'Grow herbs at waist height. Lined, drained and ready to plant.',
     desc_he: 'מגדלים תבלינים בגובה המותניים. מרופדת, עם ניקוז ומוכנה לשתילה.',
     wood: 'Cedar', wood_he: 'ארז', size: [80, 40, 70], sizeNote: '', sizeNote_he: '', leadWeeks: '2–3', care: 'outdoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'privacy-screen', room: 'outdoor', isNew: false, plan: 'privacy-screen',
     name: 'Slatted privacy screen', name_he: 'מחיצת פרטיות מרושתת',
     meta: 'Oiled pine · modular', meta_he: 'אורן משומן · מודולרית',
     desc: 'Modular panels that block the neighbours’ view but let the breeze through.',
     desc_he: 'פאנלים מודולריים שחוסמים את המבט מהשכנים אבל נותנים לרוח לעבור.',
     wood: 'Pine', wood_he: 'אורן', size: [90, 4, 180], sizeNote: 'per panel', sizeNote_he: 'לפאנל', leadWeeks: '2–3', care: 'outdoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'pergola', room: 'outdoor', isNew: false, plan: 'pergola-kit',
     name: 'Pergola, built and installed', name_he: 'פרגולה כולל התקנה',
     meta: '3 × 3 m · built and installed', meta_he: '3×3 מ\' · כולל התקנה',
     desc: 'Built and installed by us. Ready for shade cloth or vines.',
     desc_he: 'נבנית ומותקנת על ידינו. מוכנה לרשת צל או לצמחייה.',
     wood: 'Iroko', wood_he: 'איורוקו', size: [300, 300, 240], sizeNote: '', sizeNote_he: '', leadWeeks: '4–6', care: 'outdoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 900, price: null, checkout: { url: '' }, photos: [] },
   { id: 'step-stool', room: 'kitchen', isNew: false, plan: 'step-stool',
     name: 'Kitchen step stool', name_he: 'שרפרף מדרגה למטבח',
     meta: 'Oak · hard-wax oil', meta_he: 'אלון · שמן־שעווה קשה',
     desc: 'For the top shelf, for the kids at the counter, or as an extra seat.',
     desc_he: 'למדף העליון, לילדים ליד השיש, או ככיסא נוסף.',
     wood: 'Oak', wood_he: 'אלון', size: [42, 30, 45], sizeNote: '', sizeNote_he: '', leadWeeks: '2', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 80, price: null, checkout: { url: '' }, photos: [] },
   { id: 'wall-shelf', room: 'kitchen', isNew: true, plan: 'wall-shelf',
     name: 'Floating wall shelf', name_he: 'מדף קיר צף',
     meta: '90 cm · hidden bracket', meta_he: '90 ס"מ · תושבת נסתרת',
     desc: 'A thick shelf with no visible brackets. Installed by us in the centre.',
     desc_he: 'מדף עבה בלי תושבות גלויות. התקנה על ידינו באזור המרכז.',
     wood: 'Oak', wood_he: 'אלון', size: [90, 22, 4], sizeNote: '', sizeNote_he: '', leadWeeks: '2', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 120, price: null, checkout: { url: '' }, photos: [] },
   { id: 'olive-board', room: 'kitchen', isNew: false, plan: 'serving-board',
     name: 'Olive wood serving board', name_he: 'קרש הגשה מעץ זית',
     meta: 'Each one unique', meta_he: 'כל אחד שונה',
@@ -280,14 +288,14 @@ window.PRODUCTS = [
     desc: 'A low table with a shelf underneath for books and blankets.',
     desc_he: 'שולחן נמוך עם מדף מתחת לספרים ולשמיכות.',
     wood: 'Oak', wood_he: 'אלון', size: [110, 60, 40], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'dining-table', room: 'dining', isNew: false, plan: 'dining-table',
     name: 'Dining table', name_he: 'שולחן אוכל',
     meta: 'Solid oak · seats 8', meta_he: 'אלון מלא · 8 סועדים',
     desc: 'Built to fit your room and your family, with a top that gets better with every dinner.',
     desc_he: 'נבנה לפי החדר והמשפחה שלכם, עם משטח שרק משתבח מכל ארוחה.',
     wood: 'Oak', wood_he: 'אלון', size: [200, 95, 75], sizeNote: 'seats 8', sizeNote_he: '8 סועדים', leadWeeks: '5–7', care: 'indoor',
-    price: null, checkout: { url: '' }, photos: [] },
+    assemblyPrice: 350, price: null, checkout: { url: '' }, photos: [] },
   { id: 'challah-board', room: 'dining', isNew: false, plan: 'serving-board',
     name: 'Challah board', name_he: 'קרש חלה',
     meta: 'Olive or oak · engraving', meta_he: 'זית או אלון · חריטה',

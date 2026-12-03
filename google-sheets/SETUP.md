@@ -59,7 +59,7 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 | גימור (finish) | Work sheet only |
 | ימי עבודה משוערים (estimated work days) | Private, for your planning |
 | הערות לייצור (production notes) | **Private.** Work sheet only, never sent to the website |
-| מחיר (₪) (price) | Fixed price. Empty = "price on request". This is also the price written into each order |
+| מחיר (₪) (price) | Fixed **kit** price (self-assembly). Empty = "price on request". This is also the price written into each order |
 | הצג באתר (show on site) | `כן` (yes) or `לא` (no). Empty = shown. Use `לא` to hide a product without deleting it |
 | חדר (room) | Dropdown: which shop section it appears in |
 | חדש (new) | `כן` (yes) puts it in "New" on the home page (first 4) |
@@ -71,6 +71,7 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 | סוג טיפול (care type) | Dropdown: `פנים` (indoor), `חוץ` (outdoor) or `קרש` (board). Picks the care text |
 | תמונות (photos) | Photo paths in the website folder, e.g. `photos/products/oak-shelf-1.jpg`. Several = separate with commas. First = main photo. Upload the photo files to GitHub |
 | תוכנית בנייה (build plan) | Optional: the ID of a matching plan, e.g. `wall-shelf`, to show a "Get the plan" link |
+| מחיר הרכבה (₪) (assembly price) | Optional assembly add-on. Empty = no assembly offered for this product. `0` = assembly included free. A number = extra charge. This price (not the website's) is written into the order |
 
 - Anything sent from a browser can be altered, so each order takes its size and price from this tab, not from the website.
 - If you change a price, an order placed in the next few minutes may show the old price on the site. The Sheet still records the new price and adds an internal note.
@@ -123,6 +124,12 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
 4. **סה"כ לתשלום (₪)** (total to pay) fills itself in, and **מייל אישור נשלח** (confirmation sent) is ticked so the email is never sent twice.
 - If the price is empty, the customer is **not** emailed and you get a reminder instead. Fill in the price and set "אושר" (approved) again.
 - To stop customer emails entirely, set `SEND_CUSTOMER_CONFIRMATION` to `false` in `CONFIG`.
+
+### Delivery, pickup and assembly
+- Customers choose **משלוח עד הבית** (delivery) or **איסוף עצמי מהסדנה** (pickup). The order shows this in **אופן קבלה** (how received).
+- Products are priced as **kits for self-assembly**. If the product has an assembly price, customers can tick **הרכבה** (assembly) for that extra amount. Not available with pickup.
+- The order shows **הרכבה** (yes/no) and **מחיר הרכבה (₪)**. The total, the emails and the work sheet include it.
+- To offer assembly only in some areas later: in `site-data.js`, `assembly: { zones: ['center', 'sharon'] }` (zone ids from `shipping.zones`).
 
 ### Cancelling
 Status **"בוטל"** (cancelled) returns the coupon use (if any) to the coupon's count. This happens once only, even if you switch statuses back and forth.

@@ -2,19 +2,19 @@
    Settings: SITE.orders, SITE.shipping, SITE.coupons in site-data.js. Runs after site.js, before forms.js. */
 (function () {
   'use strict';
-  var SITE = window.SITE || {}, O = SITE.orders || {}, SH = SITE.shipping || {}, CP = SITE.coupons || {};
+  var SITE = window.SITE || {}, O = SITE.orders || {}, SH = SITE.shipping || {}, CP = SITE.coupons || {}, AS = SITE.assembly || {};
   var HE = (document.documentElement.lang || '').indexOf('he') === 0;
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
     closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
-    zone: 'אזור משלוח', choose: 'בחרו אזור', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
+    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר (קיט)', asmRow: 'הרכבה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה'
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
-    zone: 'Delivery area', choose: 'Choose an area', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
+    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price (kit)', asmRow: 'Assembly', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
@@ -77,16 +77,26 @@
     if (!slot) return;
     var price = parseFloat(form.getAttribute('data-price')); if (!(price > 0)) price = null;
     var html = '';
+    var idp = form.querySelector('[name="name"]').id.split('-')[0];
+    var asmPrice = form.hasAttribute('data-assembly') && AS.enabled !== false ? Number(form.getAttribute('data-assembly')) : null;
     if (SH.enabled) {
+      var pick = SH.pickup && SH.pickup.enabled;
       var opts = (SH.zones || []).map(function (z) {
         return '<option value="' + esc(z.id) + '">' + esc(L(z, 'name')) + ' · ' + esc(z.price === null || z.price === undefined ? T.tbd : (z.price === 0 ? T.free : money(z.price))) + '</option>';
       });
-      if (SH.pickup && SH.pickup.enabled) opts.push('<option value="pickup">' + esc(L(SH.pickup, 'name')) + ' · ' + esc(SH.pickup.price ? money(SH.pickup.price) : T.free) + '</option>');
-      var sid = form.querySelector('[name="name"]').id.split('-')[0] + '-zone';
-      html += '<div class="field full"><label for="' + sid + '">' + esc(T.zone) + ' <span aria-hidden="true" class="req">*</span></label>' +
-        '<select id="' + sid + '" name="shipping_zone" required><option value="">' + esc(T.choose) + '</option>' + opts.join('') + '</select>' +
+      if (pick) html += '<fieldset class="field full choice"><legend>' + esc(T.how) + '</legend>' +
+        '<label><input type="radio" name="delivery" value="delivery" checked> ' + esc(T.deliver) + '</label>' +
+        '<label><input type="radio" name="delivery" value="pickup"> ' + esc(T.pickup) + ' · ' + esc(SH.pickup.price ? money(SH.pickup.price) : T.free) + '</label></fieldset>';
+      else html += '<input type="hidden" name="delivery" value="delivery">';
+      html += '<div class="field full" data-zone-field><label for="' + idp + '-zone">' + esc(T.zone) + ' <span aria-hidden="true" class="req">*</span></label>' +
+        '<select id="' + idp + '-zone" data-zone required><option value="">' + esc(T.choose) + '</option>' + opts.join('') + '</select>' +
         (L(SH, 'note') || SH.freeAbove ? '<p class="notice" style="margin:6px 0 0">' + esc([L(SH, 'note'), SH.freeAbove ? T.freeAbove + money(SH.freeAbove) + '.' : ''].filter(Boolean).join(' ')) + '</p>' : '') +
-        '</div><input type="hidden" name="shipping_price" value=""><input type="hidden" name="shipping_name" value="">';
+        '</div><input type="hidden" name="shipping_zone" value=""><input type="hidden" name="shipping_price" value=""><input type="hidden" name="shipping_name" value="">';
+    }
+    if (asmPrice !== null && !isNaN(asmPrice)) {
+      html += '<div class="field full check-field" data-asm-field><label><input type="checkbox" id="' + idp + '-asm" name="assembly" value="yes" aria-describedby="' + idp + '-asm-msg"> ' +
+        esc(T.asm) + ' · ' + esc(asmPrice ? '+' + money(asmPrice) : T.asmFree) + '</label><p class="notice" id="' + idp + '-asm-msg" style="margin:4px 0 0" hidden></p></div>' +
+        '<input type="hidden" name="assembly_price" value="">';
     }
     var cpUrl = ((SITE.forms || {}).provider === 'sheets') && (SITE.forms.sheets || {}).url;
     if (CP.enabled && cpUrl) {
@@ -100,37 +110,61 @@
     if (O.approval !== 'auto') html += '<p class="notice field full" style="margin:0;display:block">' + esc(T.manual) + '</p>';
     slot.outerHTML = html;
 
-    var zoneSel = form.querySelector('[name="shipping_zone"]'), shipIn = form.querySelector('[name="shipping_price"]');
+    var zoneSel = form.querySelector('[data-zone]'), zoneField = form.querySelector('[data-zone-field]'), zoneIn = form.querySelector('[name="shipping_zone"]');
+    var shipIn = form.querySelector('[name="shipping_price"]'), asmBox = form.querySelector('[name="assembly"]'), asmIn = form.querySelector('[name="assembly_price"]');
+    var asmMsg = asmBox && document.getElementById(asmBox.getAttribute('aria-describedby'));
+    function isPickup() { var r = form.querySelector('[name="delivery"]:checked'); return !!r && r.value === 'pickup'; }
+    function zoneId() { return isPickup() ? 'pickup' : (zoneSel ? zoneSel.value : ''); }
+    function asmAllowed() {
+      if (isPickup()) return T.asmNoPickup;
+      var z = AS.zones; if (z && z.length && zoneSel && zoneSel.value && z.indexOf(zoneSel.value) === -1) return T.asmNoZone;
+      return '';
+    }
     var cpIn = form.querySelector('[name="coupon"]'), cpMsg = cpIn && document.getElementById(cpIn.getAttribute('aria-describedby'));
     var applied = null;
 
     function shipCost() {
-      if (!zoneSel || !zoneSel.value) return undefined;
-      var z = zoneSel.value === 'pickup' ? SH.pickup : (SH.zones || []).filter(function (x) { return x.id === zoneSel.value; })[0];
+      var id = zoneId();
+      if (!id) return undefined;
+      var z = id === 'pickup' ? SH.pickup : (SH.zones || []).filter(function (x) { return x.id === id; })[0];
       if (!z || z.price === null || z.price === undefined) return null;
       if (SH.freeAbove && price && price >= SH.freeAbove) return 0;
       if (applied && applied.type === 'shipping') return 0;
       return Number(z.price);
     }
     function render() {
+      var pk = isPickup();
+      if (zoneField) { zoneField.hidden = pk; if (pk) zoneSel.removeAttribute('required'); else zoneSel.setAttribute('required', ''); }
+      if (zoneIn) zoneIn.value = zoneId();
       var box = form.querySelector('[data-summary]'), ship = shipCost();
       if (shipIn) shipIn.value = ship === undefined || ship === null ? '' : ship;
       var shipName = form.querySelector('[name="shipping_name"]');
-      if (shipName && zoneSel) shipName.value = zoneSel.value ? zoneSel.options[zoneSel.selectedIndex].text : '';
+      if (shipName) shipName.value = pk ? L(SH.pickup, 'name') : (zoneSel && zoneSel.value ? L((SH.zones || []).filter(function (x) { return x.id === zoneSel.value; })[0], 'name') : '');
+      var asm = 0;
+      if (asmBox) {
+        var why = asmAllowed();
+        asmBox.disabled = !!why; if (why) asmBox.checked = false;
+        asmMsg.textContent = why; asmMsg.hidden = !why;
+        asm = asmBox.checked ? asmPrice : 0;
+        asmIn.value = asmBox.checked ? asmPrice : '';
+      }
       var disc = 0;
       if (applied && price) disc = applied.type === 'percent' ? Math.round(price * applied.value / 100) : (applied.type === 'amount' ? Math.min(applied.value, price) : 0);
       var rows = [];
       if (form.getAttribute('data-size')) rows.push([T.size, form.getAttribute('data-size')]);
-      rows.push([T.item, price ? money(price) : T.priceTbd]);
-      if (zoneSel) rows.push([T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
+      rows.push([asmBox ? T.kit : T.item, price ? money(price) : T.priceTbd]);
+      if (asmBox && asmBox.checked) rows.push([T.asmRow, asm ? money(asm) : T.asmFree]);
+      if (zoneSel) rows.push([pk ? T.pickupRow : T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
       if (applied) rows.push([T.disc, applied.type === 'shipping' ? T.free : (price ? '−' + money(disc) : applied.label)]);
       var known = price && (ship === 0 || ship > 0 || !zoneSel);
-      rows.push([T.total, known ? money(price - disc + (ship || 0)) : '—']);
+      rows.push([T.total, known ? money(price - disc + asm + (ship || 0)) : '—']);
       box.innerHTML = '<p class="summary-title">' + esc(T.summary) + '</p><dl>' + rows.map(function (r, i) {
         return '<div' + (i === rows.length - 1 ? ' class="summary-total"' : '') + '><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
       }).join('') + '</dl><p class="notice" style="margin:6px 0 0">' + esc(T.confirm) + '</p>';
     }
     if (zoneSel) zoneSel.addEventListener('change', render);
+    form.querySelectorAll('[name="delivery"]').forEach(function (r) { r.addEventListener('change', render); });
+    if (asmBox) asmBox.addEventListener('change', render);
 
     if (cpIn) {
       var btn = form.querySelector('[data-apply]');

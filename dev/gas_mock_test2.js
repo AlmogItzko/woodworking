@@ -49,8 +49,10 @@ ctx.onStatusEdit({ range: O.getRange(2, 3), value: 'בוטל' });
 console.log('after cancel, used =', C.rows[2][7]);
 assert.strictEqual(C.rows[2][7], 0);
 // totals helper
-assert.strictEqual(JSON.stringify(ctx.computeTotal(1000, '10%', 100)), JSON.stringify({ price: 1000, discount: 100, shipping: 100, total: 1000 }));
-assert.strictEqual(JSON.stringify(ctx.computeTotal(1000, 'משלוח חינם', 100)), JSON.stringify({ price: 1000, discount: 0, shipping: 0, total: 1000 }));
-assert.strictEqual(JSON.stringify(ctx.computeTotal(150, '₪200', 0)), JSON.stringify({ price: 150, discount: 150, shipping: 0, total: 0 }));
+assert.strictEqual(JSON.stringify(ctx.computeTotal(1000, '10%', 100)), JSON.stringify({ price: 1000, discount: 100, shipping: 100, assembly: 0, total: 1000 }));
+assert.strictEqual(JSON.stringify(ctx.computeTotal(1000, 'משלוח חינם', 100)), JSON.stringify({ price: 1000, discount: 0, shipping: 0, assembly: 0, total: 1000 }));
+assert.strictEqual(JSON.stringify(ctx.computeTotal(150, '₪200', 0)), JSON.stringify({ price: 150, discount: 150, shipping: 0, assembly: 0, total: 0 }));
+// assembly is added after the discount (coupon applies to the product price only)
+assert.strictEqual(JSON.stringify(ctx.computeTotal(1000, '10%', 100, 250)), JSON.stringify({ price: 1000, discount: 100, shipping: 100, assembly: 250, total: 1250 }));
 console.log('ALL COUPON/APPROVAL TESTS PASSED');
 `);

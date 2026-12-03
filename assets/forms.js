@@ -78,7 +78,7 @@
     var status = form.querySelector('[data-status]');
     if (!status) { status = document.createElement('p'); status.setAttribute('data-status', ''); form.appendChild(status); }
     status.setAttribute('role', 'status'); status.className = 'form-status';
-    var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([type=hidden]):not([name="bot-field"]),select,textarea'));
+    var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([name="bot-field"]),select,textarea'));
     form.noValidate = true;
     fields.forEach(function (f) {
       // re-check while typing (not on blur), so the layout doesn't shift under the user's click on Send

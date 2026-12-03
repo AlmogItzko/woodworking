@@ -252,12 +252,14 @@ def product():
 <h1 class="page-title" data-p="name"></h1>
 <p class="muted subtitle" style="margin:12px 0 0" data-p="meta"></p>
 <p class="p-big-price" data-p="price"></p>
+<p class="muted small p-price-note" data-p="priceNote" hidden></p>
 <p class="body-text" data-p="desc"></p>
 <dl class="specs light">
 <dt>{tr('Wood', 'עץ')}</dt><dd data-p="wood"></dd>
 <dt>{tr('Size', 'מידות')}</dt><dd data-p="dims"></dd>
 <dt>{tr('Made in', 'זמן ייצור')}</dt><dd data-p="lead"></dd>
-<dt>{tr('Delivery', 'משלוח')}</dt><dd>{tr('Delivery and assembly in the centre; elsewhere by arrangement.', 'משלוח והרכבה באזור המרכז, ולשאר הארץ בתיאום.')}</dd>
+<dt data-p-row="assembly">{tr('Assembly', 'הרכבה')}</dt><dd data-p="assembly"></dd>
+<dt>{tr('Delivery', 'משלוח')}</dt><dd>{tr('Delivery anywhere in Israel, or pickup from the workshop.', 'משלוח לכל הארץ, או איסוף עצמי מהסדנה.')}</dd>
 </dl>
 <div class="btn-row">
 <a class="btn btn-accent" data-pay hidden></a>

@@ -17,7 +17,7 @@ async def main():
                 await pg.goto('file:///home/claude/site/' + pre + 'product.html#wall-shelf'); await pg.wait_for_timeout(700)
                 await pg.click('a[href="#order"]'); await pg.wait_for_timeout(400)
                 await pg.fill('#po-name', 'Dana'); await pg.fill('#po-phone', '0501234567'); await pg.fill('#po-email', 'dana@example.com')
-                await pg.select_option('#po-zone', 'pickup')
+                await pg.check('#order [name="delivery"][value="pickup"]')
                 await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(500)
                 st = await pg.evaluate("""() => { const b = document.querySelector('#order button[type=submit]'), s = document.querySelector('#order [data-status]');
                   const bs = getComputedStyle(b, '::before'), ss = getComputedStyle(s, '::after');
@@ -42,7 +42,7 @@ async def main():
         await pg.route('https://script.google.com/**', slow)
         await pg.goto('file:///home/claude/site/product.html#wall-shelf'); await pg.wait_for_timeout(700)
         await pg.click('a[href="#order"]'); await pg.wait_for_timeout(300)
-        await pg.fill('#po-name', 'Dana'); await pg.fill('#po-phone', '0501234567'); await pg.fill('#po-email', 'dana@example.com'); await pg.select_option('#po-zone', 'pickup')
+        await pg.fill('#po-name', 'Dana'); await pg.fill('#po-phone', '0501234567'); await pg.fill('#po-email', 'dana@example.com'); await pg.check('#order [name="delivery"][value="pickup"]')
         await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)
         rm = await pg.evaluate("getComputedStyle(document.querySelector('#order button[type=submit]'),'::before').animationName")
         print('reduced motion spinner animation:', rm)

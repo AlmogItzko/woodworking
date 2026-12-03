@@ -537,3 +537,11 @@ h3{font-size:var(--t-h3);line-height:1.3;letter-spacing:-0.01em}
 .lang-he h1,.lang-he h2,.lang-he h3,.lang-he .l-hero h1,.lang-he .hero-copy h1,.lang-he .page-title,.lang-he .band-title,.lang-he .l-head h2,.lang-he .cta h2{letter-spacing:-0.005em}
 .lang-he .eyebrow,.lang-he .step-label{letter-spacing:.02em}
 .card h3 a,.p-name a{display:inline-flex;align-items:center;min-height:24px}  /* 2.5.8 target size */
+
+/* delivery / pickup choice and assembly add-on */
+.choice{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 20px}
+.choice legend{font-size:var(--t-xs);font-weight:600;margin-bottom:8px;padding:0}
+.choice label,.check-field label{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:var(--t-small);font-weight:400;cursor:pointer}
+.choice input,.check-field input{width:24px;height:24px;margin:0;accent-color:var(--accent)}
+.check-field input:disabled+*,.check-field input:disabled{cursor:not-allowed}
+.p-price-note{margin:6px 0 0}

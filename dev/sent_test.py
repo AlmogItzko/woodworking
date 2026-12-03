@@ -16,7 +16,7 @@ async def main():
             fail['v'] = fl
             await pg.goto('about:blank'); await pg.goto('file:///home/claude/site/'+u); await pg.wait_for_timeout(500)
             await pg.click('a[href="#order"]'); await pg.wait_for_timeout(500)
-            await pg.fill('#po-name','דנה כהן'); await pg.fill('#po-phone','0501234567'); await pg.select_option('#po-zone','pickup')
+            await pg.fill('#po-name','דנה כהן'); await pg.fill('#po-phone','0501234567'); await pg.check('#order [name="delivery"][value="pickup"]')
             await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)
             print(u, '| no email ->', await pg.evaluate("[...document.querySelectorAll('#order .field-error:not([hidden])')].map(e=>e.textContent)"))
             await pg.fill('#po-email','dana@example.com'); await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)

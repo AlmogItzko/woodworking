@@ -1,8 +1,8 @@
 import asyncio, urllib.parse, re
 from playwright.async_api import async_playwright
-s = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read()
+s = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }")
 s = s.replace("provider: 'none',\n    sheets: { url: '' }", "provider: 'sheets',\n    sheets: { url: 'https://script.google.com/macros/s/TEST/exec' }")
-i = s.index('window.PRODUCTS'); s = s[:i] + re.sub(r"(id: 'balcony-bench',[\s\S]*?price: )null", r"\g<1>2400", s[i:], count=1)
+i = s.index('window.PRODUCTS'); s = s[:i] + re.sub(r"(id: 'balcony-bench',[\s\S]*?, price: )null", r"\g<1>2400", s[i:], count=1)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -20,7 +20,7 @@ async def main():
             print('  spec size:', await pg.inner_text('[data-p="dims"]'), '| price:', await pg.inner_text('[data-p="price"]'))
             print('  summary:', ' | '.join(x for x in (await pg.inner_text('#order [data-summary]')).split('\n') if x))
         await pg.goto('about:blank'); await pg.goto('file:///home/claude/site/product.html#balcony-bench'); await pg.wait_for_timeout(600)
-        await pg.fill('#po-name','דנה'); await pg.fill('#po-phone','0501234567'); await pg.select_option('#po-zone','pickup')
+        await pg.fill('#po-name','דנה'); await pg.fill('#po-phone','0501234567'); await pg.fill('#po-email','d@x.co'); await pg.check('#order [name="delivery"][value="pickup"]')
         await pg.evaluate("document.querySelector('#order form').requestSubmit()"); await pg.wait_for_timeout(400)
         print('posted:', {k: posted[-1].get(k) for k in ['product_id','length','width','height','subtotal']})
         el = await pg.query_selector('#order'); await el.screenshot(path='/home/claude/shots/order-fixed.png')

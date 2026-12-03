@@ -23,7 +23,7 @@ async def main():
         await pg.route('https://script.google.com/**', gas)
         await pg.goto('file:///home/claude/site/product.html#oak-shelf'); await pg.wait_for_timeout(900)
         print('open -> closed box:', await pg.evaluate("!!document.querySelector('.closed-box')"))
-        await pg.fill('#po-name','דנה'); await pg.fill('#po-phone','0501234567'); await pg.fill('#po-email','d@x.co'); await pg.select_option('#po-zone','pickup')
+        await pg.fill('#po-name','דנה'); await pg.fill('#po-phone','0501234567'); await pg.fill('#po-email','d@x.co'); await pg.check('#order [name="delivery"][value="pickup"]')
         await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(800)
         print('closed during visit ->', await pg.inner_text('#order [data-status]'), '| cache cleared:', await pg.evaluate("localStorage.getItem('shoresh-products') === null"))
         await b.close()
