@@ -300,7 +300,7 @@ a:hover .ph .zoom,a:focus-visible .ph .zoom{transform:scale(1.04)}
 .quote{font-family:var(--serif);font-style:italic;font-size:clamp(28px,3vw,38px);line-height:1.25;margin:0 0 24px}
 .plans-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding:48px 52px;border-radius:28px;background:#08111C;color:#EEF3F8;text-decoration:none}
 .plans-band:hover{color:#EEF3F8}
-.plans-band .eyebrow{color:#FF9F43}
+.plans-band .eyebrow,.theme-light .plans-band .eyebrow{color:#FF9F43}
 .plans-band .pb-cta{padding:15px 28px;border-radius:999px;background:#FF9F43;color:#08111C;font-weight:700}
 .ig{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .ig .ph{aspect-ratio:1;border-radius:16px}
@@ -348,6 +348,8 @@ html.a11y-spacing body *:not(.a11y-panel *){line-height:1.9 !important;letter-sp
 html.a11y-motion *,html.a11y-motion *::before,html.a11y-motion *::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 html.a11y-cursor,html.a11y-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-7 1 4 7-3 1.5-4-7-5 5z' fill='%23000' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") 4 2,auto !important}
 html.a11y-headings h1,html.a11y-headings h2,html.a11y-headings h3{outline:3px solid #1F4FA8;outline-offset:4px}
+html.a11y-focus :focus{outline:4px solid #FFEB3B !important;outline-offset:2px !important;box-shadow:0 0 0 8px #14181D !important}
+.a11y-panel button[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 
 /* legal pages */
 .legal{padding:64px 0 40px;font-family:'Assistant','Inter Tight',system-ui,sans-serif}
@@ -406,7 +408,7 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .product .p-name a::after{content:"";position:absolute;inset:0;z-index:1}
 .product .p-name a:focus-visible{outline:none}
 .product:focus-within{outline:2px solid var(--accent);outline-offset:6px;border-radius:24px}
-.product .p-price{margin:4px 0 0;font-weight:600}
+.product .p-price{margin:4px 0 0;font-weight:400}
 .product .plan-link{position:relative;z-index:2}
 .ph img + .ph-fallback{display:none}
 
@@ -443,6 +445,16 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .theme-dark .check input{accent-color:#FF9F43}
 .theme-dark [aria-invalid="true"]{border-color:#FFB4AB !important;box-shadow:0 0 0 1px #FFB4AB}
 .newsletter-form{max-width:460px}
+/* sending animation: spinner in the button + moving bar under it */
+.btn[aria-busy="true"]{cursor:progress;transform:none}
+.btn[aria-busy="true"]::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:send-spin .8s linear infinite}
+.form-status[data-state="sending"]::after{content:"";display:block;height:4px;margin-top:8px;max-width:320px;border-radius:4px;background:linear-gradient(90deg,transparent 0,var(--accent) 40%,var(--accent) 60%,transparent 100%) 0 0/40% 100% no-repeat,var(--line-2);animation:send-bar 1.2s ease-in-out infinite}
+@keyframes send-spin{to{transform:rotate(360deg)}}
+@keyframes send-bar{from{background-position:-60% 0,0 0}to{background-position:160% 0,0 0}}
+@media (prefers-reduced-motion:reduce){
+  .btn[aria-busy="true"]::before{animation:none;border-top-color:currentColor;border-style:dotted}
+  .form-status[data-state="sending"]::after{animation:none;background-position:50% 0,0 0}
+}
 .check input{width:24px;height:24px;margin-top:0}
 .crumbs a{min-height:32px}
 .lang-he .mono,.lang-he .tag,.lang-he .step-label,.lang-he .pill,.lang-he .card-meta,.lang-he .card .level,.lang-he .specs dt,.lang-he .eyebrow{font-family:var(--sans)}
@@ -469,9 +481,9 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .summary dl{margin:0;display:flex;flex-direction:column;gap:4px}
 .summary dl div{display:flex;justify-content:space-between;gap:12px}
 .summary dt{color:var(--muted)}
-.summary dd{margin:0;font-weight:600}
+.summary dd{margin:0;font-weight:400}
 .summary .summary-total{border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:18px}
-.summary .summary-total dt{color:var(--ink);font-weight:700}
+.summary .summary-total dt,.summary .summary-total dd{color:var(--ink);font-weight:700}
 
 /* order sent confirmation */
 .sent-box{background:#EEF6F0;border:1px solid #9CC9A9;border-radius:18px;padding:28px;color:#14181D}

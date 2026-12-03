@@ -92,7 +92,7 @@
       var btn = form.querySelector('[type=submit]');
       var data = new FormData(form);
       if (data.get('bot-field')) return; // spam
-      status.textContent = T.sending; status.dataset.state = '';
+      status.textContent = T.sending; status.dataset.state = 'sending';
       var btnText = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = T.sending; btn.setAttribute('aria-busy', 'true'); }
       send(form, kind, data).then(function (res) {
@@ -107,7 +107,7 @@
             '<p><a class="btn btn-ghost" href="collection.html">' + esc(T.backShop) + '</a></p>';
           form.hidden = true; form.parentNode.insertBefore(box, form);
           box.scrollIntoView({ block: 'center' }); box.querySelector('h3').focus({ preventScroll: true });
-          form.reset(); status.textContent = '';
+          form.reset(); status.textContent = ''; status.dataset.state = '';
           document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
           return;
         }

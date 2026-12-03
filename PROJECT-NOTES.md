@@ -60,9 +60,11 @@ The test scripts in `dev/` expect the site at `/home/claude/site` and screenshot
 mkdir -p /home/claude/shots
 ln -sfn "$(pwd)" /home/claude/site      # run from the repo root if it is cloned elsewhere
 python3 dev/build2.py                   # regenerate pages
-node dev/gas_mock_test.js && node dev/gas_mock_test2.js   # Apps Script logic (mocked)
+node dev/gas_mock_test.js && node dev/gas_mock_test2.js && node dev/gas_mock_test3.js   # Apps Script logic (mocked)
 python3 dev/audit.py                    # accessibility/contrast/overflow audit (Playwright + /usr/bin/google-chrome)
 python3 dev/ftest.py                    # forms
+python3 dev/sending_test.py             # "sending" animation on forms
+python3 dev/a11y_panel_test.py          # accessibility menu (keyboard, every option, limits)
 python3 dev/zoom_over.py                # overflow at 150% text size
 python3 dev/type_audit.py               # text styles per role (consistency)
 ```
@@ -107,3 +109,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-03: Unified text styles across the site (one type scale, no monospace, consistent headings, buttons and labels).
 - 2026-12-03 07:26: Scheduled run test: pipeline works (clone, branch, test, merge).
 - 2026-12-03: To-do Sheet connected (statuses BACKLOG / IN PROGRESS / DONE / NEEDS OWNER / SUGGESTION). Daily scheduled runs created.
+- 2026-12-03 12:40 (scheduled run, branch auto/2026-12-03-1240-sheet-tasks): orders summary menu item in Code.gs (needs owner deploy); sending animation on forms; accessibility menu reachable first by keyboard + 'highlight focus' option; less bold body text; fixed 'English' link on Hebrew-only pages, plans-band label contrast, build script path; dropped unused monospace font; new tests dev/sending_test.py, dev/a11y_panel_test.py, dev/gas_mock_test3.js; 7 suggestions added to the to-do Sheet.

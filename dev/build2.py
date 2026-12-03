@@ -11,8 +11,13 @@ ICON_RE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'
 HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
 
+HE_ONLY = {'404.html', 'accessibility.html', 'privacy.html', 'terms.html'}
+
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
+    # Hebrew-only pages (no English version yet): the language switch goes to the English home page
+    he_only = LANG == 'he' and name in HE_ONLY
+    if he_only: other = 'en/index.html'
     ac = ' aria-current="page"'
     c = lambda k: ac if cur == k else ''
     return f'''<!doctype html>
@@ -22,10 +27,9 @@ def head(name, title, desc, theme, cur, over):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="alternate" hreflang="{'en' if LANG == 'he' else 'he'}" href="{other}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+{'' if he_only else f'<link rel="alternate" hreflang="{"en" if LANG == "he" else "he"}" href="{other}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{R()}assets/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
 </head>
@@ -209,7 +213,7 @@ def home():
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#" style="font-weight:600">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
+<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
 <div class="ig"><div class="ph" style="background:#55606A"></div><div class="ph" style="background:#4E5A52"></div><div class="ph" style="background:#5B5F66"></div><div class="ph" style="background:#3F4A44"></div><div class="ph" style="background:#606A62"></div><div class="ph" style="background:#4A5560"></div></div>
 <p class="muted small" style="margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
 </div>
@@ -271,7 +275,7 @@ def product():
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html" style="font-weight:600">{tr('See everything', 'לכל המוצרים')}</a></div>
+<div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></div>
 <div class="products" data-related></div>
 </div>
 </section>
@@ -478,7 +482,7 @@ for LANG in ('he', 'en'):
         page('404.html', 'העמוד לא נמצא | שורש', 'העמוד לא נמצא.', notfound())
 
 LANG = 'he'
-spec = importlib.util.spec_from_file_location('legal', '/home/claude/build/legal.py'); legal = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal)
+spec = importlib.util.spec_from_file_location('legal', str(pathlib.Path(__file__).resolve().parent / 'legal.py')); legal = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal)
 page('accessibility.html', 'הצהרת נגישות | שורש', 'הצהרת הנגישות של האתר ופרטי רכז הנגישות.', legal.ACCESSIBILITY)
 page('privacy.html', 'מדיניות פרטיות | שורש', 'איזה מידע נאסף באתר, למה, ומה הזכויות שלכם.', legal.PRIVACY)
 page('terms.html', 'תקנון האתר וביטול עסקה | שורש', 'תנאי השימוש, ההזמנה, הביטול וההחזרות באתר.', legal.TERMS)

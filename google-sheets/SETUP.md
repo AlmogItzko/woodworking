@@ -110,6 +110,7 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
 - **The "שורש" menu:**
   - *יצירת דף עבודה לשורה המסומנת* (create a work sheet for the selected row): creates the work sheet again.
   - *בדיקת תבנית חיתוך* (check cut template): shows the cut list without creating a file. Useful when building a new template.
+  - *סיכום כל ההזמנות* (summary of all orders): counts orders by status, paid revenue, open (unpaid) amount, coupon discounts, shipping, and totals per product and per month. The full table is written to a tab called **סיכום הזמנות** (created on first use, refreshed every time); cancelled orders are not counted in the sums.
   - *התקנה מחדש* (re-run setup): adds new tabs and columns after a code update. It does not delete data.
 - Work sheets are saved in Drive in the folder **"שורש — דפי עבודה"**: a Google Doc to edit and a PDF to print.
 

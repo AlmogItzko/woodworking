@@ -139,7 +139,7 @@
       btns.forEach(function (b, j) { if (b) b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
       card.innerHTML = photoHTML(p.photos[0], TONES[p.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '') +
         '<div style="min-width:0"><p style="font-weight:700;font-size:19px">' + esc(L(p, 'name')) + '</p><p class="muted" style="font-size:15px;margin-bottom:6px">' + esc(L(p, 'meta')) + '</p>' +
-        '<a href="product.html#' + esc(p.id) + '" style="font-weight:600">' + esc(CO.priceText(p, 'physical')) + ' · ' + esc(T.view) + '</a></div>';
+        '<a href="product.html#' + esc(p.id) + '">' + esc(CO.priceText(p, 'physical')) + ' · ' + esc(T.view) + '</a></div>';
     };
     var first = btns.findIndex(function (b) { return b; });
     if (first === -1) strRoot.hidden = true; else show(first);
