@@ -1,0 +1,96 @@
+# Shoresh (שורש): project notes
+
+Read this file first in every session, manual or scheduled. It replaces memory between sessions.
+Add a line to **Change log** at the bottom whenever you change something.
+
+---
+
+## 1. The business
+- Boutique woodworking studio in Israel. Sells **finished furniture at fixed sizes and fixed prices** (no custom sizes), plus **paid digital build plans** worldwide.
+- "שורש / shoresh" is a placeholder brand name.
+- Owner's language: Hebrew. The site is Hebrew-first (root, RTL) with English in `/en/`.
+
+## 2. Rules for working with the owner (must follow)
+1. **Answers short.** No long explanations unless asked.
+2. **File changes:** say exactly which file changed and what. The owner never edits code by hand unless asked.
+3. **Every `.md` file with instructions is written in English.**
+4. **Never reset `assets/site-data.js` settings.** Keep `forms.provider: 'sheets'`, the Sheets URL, `products: { source: 'sheet' }`, photos and any value the owner set. Tell the owner whenever this file changes.
+5. **Do not do:** SEO/social sharing work, or connecting a real payment provider. Payments are infrastructure only, until the owner says otherwise.
+6. Products come from the Google Sheet, **not** from `site-data.js` (the list there is examples only).
+7. Commit messages: short, concise, easy for a non-developer to read. Format: `Area: what changed (why, if not obvious)`, e.g. `Product page: order button greys out when ordering is closed`.
+8. **Only ever read or change the `AlmogItzko/woodworking` repository.** The GitHub connection can reach the owner's other repositories; never touch them.
+
+## 3. Hosting and deploy
+- GitHub repo `AlmogItzko/woodworking` (default branch `main`), served by **GitHub Pages**: https://almogitzko.github.io/woodworking/
+- A push to the default branch goes live in 1–2 minutes. Netlify is a possible future option (`netlify.toml` is ready).
+- `google-sheets/Code.gs` is **not** deployed by GitHub. The owner pastes it into Apps Script and publishes a **new version** (Deploy → Manage deployments → pencil → New version). Tell the owner when `Code.gs` changes, and whether `setup` must be run again (only when tabs/columns are added).
+
+## 4. How the site is built
+- Static HTML/CSS/vanilla JS. No framework, no build step on GitHub.
+- Pages are **generated** by `dev/build2.py` (+ `dev/legal.py` for terms/privacy/accessibility). Edit the generator, not the `.html` files, then run `python3 dev/build2.py`.
+- Main files:
+  - `assets/site-data.js`: settings (brand, contact, forms, orders, coupons, shipping, payments, plans, rooms, example products, care texts).
+  - `assets/products.js`: loads products + settings from the Sheet (`?action=products`), caches 5 min in the browser, then loads `site.js`, `order.js`, `forms.js`.
+  - `assets/site.js`: all page rendering (home, collection, product, plans, plan).
+  - `assets/order.js`: closed state/banner, shipping zones, coupon check, order summary.
+  - `assets/forms.js`: validation and sending (provider `sheets`), sent confirmation panel.
+  - `assets/checkout.js`: payment adapters (not connected).
+  - `assets/model3d.js`: CSS-3D models and the build-by-piece simulator (plans section).
+  - `assets/a11y.js`: accessibility menu (text size uses `zoom`).
+  - `assets/style.css`
+  - `tools/photo-tool.html`: owner's photo resize tool (product or site photos).
+- Hash routing: `product.html#<id>`, `plan.html#<id>`, `collection.html#<room>`. IDs may be Hebrew (decoded).
+
+## 5. Google Sheet (orders system)
+- Apps Script web app: URL is in `site-data.js` (`forms.sheets.url`).
+- Tabs: הזמנות (orders), ניוזלטר (newsletter), מוצרים (products, the source of the shop), תבניות חיתוך (cut templates), קופונים (coupons), הגדרות (settings: orders on/off switch and closed message).
+- Prices and sizes in orders come from the מוצרים tab (trusted), not from the browser.
+- Emails: owner notification + customer receipt on order; confirmation with payment link on status אושר; work-order PDF on status שולם.
+- Full guide: `google-sheets/SETUP.md`.
+
+## 6. Quality bar
+- Accessibility: WCAG 2.2 AA + Israeli standard IS 5568. Keyboard, focus visible, contrast ≥ 4.5:1, target size ≥ 24px, reflow at 320px, no horizontal scroll at 150% text size on a 390px phone.
+- Both languages must stay in sync (every visible text has `name` and `name_he` or a `tr(en, he)` pair).
+- Mobile first: check 390px and 1280px.
+
+## 7. Testing (run before every push)
+The test scripts in `dev/` expect the site at `/home/claude/site` and screenshots at `/home/claude/shots`:
+```
+mkdir -p /home/claude/shots
+ln -sfn "$(pwd)" /home/claude/site      # run from the repo root if it is cloned elsewhere
+python3 dev/build2.py                   # regenerate pages
+node dev/gas_mock_test.js && node dev/gas_mock_test2.js   # Apps Script logic (mocked)
+python3 dev/audit.py                    # accessibility/contrast/overflow audit (Playwright + /usr/bin/google-chrome)
+python3 dev/ftest.py                    # forms
+python3 dev/zoom_over.py                # overflow at 150% text size
+```
+- Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
+- Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
+- Look at screenshots, not only numbers.
+
+## 8. Scheduled runs (automatic)
+Each run, in order:
+1. Read this file.
+2. **To-do Sheet** (Google Sheets connector): do open tasks by priority. For each: do it, test, push, then set its status and write a short note of what was done. Tasks that need a design/copy decision or the owner's accounts: set status to "needs owner" with a one-line question.
+3. When no open tasks remain: **review the site** (accessibility, layout at 390/1280, both languages, broken links, console errors, performance, text errors). Fix clear problems; add the rest to the to-do Sheet.
+4. **Compare with similar sites** (Israeli and international woodworking / furniture boutiques, Etsy shops, build-plan sellers). Add concrete improvement ideas to the to-do Sheet, marked as suggestions, for the owner or the next run.
+5. Add a line to the change log below.
+
+**Branches (scheduled runs):** every run works on its own new branch, never directly on the default branch (`main`).
+- Name: `auto/YYYY-MM-DD-HHMM-<short-topic>`, e.g. `auto/2026-12-04-0600-contrast-fixes`. Topic = the main thing the run changed.
+- Multiple commits per run are fine (e.g. one per task or fix), each with a short readable message (see rule 7).
+- Push the branch, run all tests on it, then merge it into the default branch and push. Keep the branch (it is the history of that run).
+- If tests fail and can't be fixed in the run: do not merge. Leave the branch pushed and add a to-do item "needs owner" naming the branch and the failing test.
+
+Safe to change alone: bugs, accessibility, broken links, layout fixes, test fixes.
+Ask first (as a to-do item marked "needs owner"): new sections, visual redesign, wording of marketing copy, anything in `site-data.js` settings, anything touching orders/emails/prices.
+
+## 9. Pending / deferred
+- Manual pre-launch checks list (in the owner's docs).
+- English versions of the legal pages.
+- Real payment provider (not now). SEO/sharing (not now).
+
+---
+
+## Change log
+- 2026-12-03: Notes file created. Build and test tools moved into `dev/`.

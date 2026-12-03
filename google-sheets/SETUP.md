@@ -24,7 +24,7 @@ Time needed: about 15 minutes. You need a Google account (ideally the business a
 2. Google asks for permissions: **Review permissions** → choose your account.
 3. You'll see "Google hasn't verified this app". That is expected, because this is your own code running in your own account: **Advanced → Go to … (unsafe) → Allow**.
    - Permissions used: the Sheet (to save orders), Gmail (to email you and customers), Drive and Docs (to create work sheets).
-4. Back in the Sheet you now have 5 tabs: **הזמנות** (orders), **ניוזלטר** (newsletter), **מוצרים** (products), **תבניות חיתוך** (cut templates), **קופונים** (coupons), plus a new menu called **"שורש"**.
+4. Back in the Sheet you now have 6 tabs: **הזמנות** (orders), **ניוזלטר** (newsletter), **מוצרים** (products), **תבניות חיתוך** (cut templates), **קופונים** (coupons), **הגדרות** (settings), plus a new menu called **"שורש"**.
 
 ## Step 3: Publish as a Web app
 1. In the code editor: **Deploy → New deployment**.
@@ -86,6 +86,24 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 
 ---
 
+## Opening and closing orders (the "הגדרות" tab)
+| Setting | What it does |
+|---|---|
+| הזמנות פתוחות (orders open) | `כן` (yes) = customers can order. `לא` (no) = ordering is off across the whole site. The cell turns green or red |
+| הודעה כשסגור (closed message) | The Hebrew text shown on the site while ordering is off |
+| הודעה כשסגור (אנגלית) (closed message, English) | The same text for the English site |
+| חוזרים בתאריך (back on) | Optional. The day you start taking orders again, shown in the message. Format: a date, e.g. `2027-01-05` |
+
+While ordering is off:
+- A banner with your message appears at the top of every page.
+- Order forms are replaced by your message and a "Notify me on WhatsApp" button. Order buttons are hidden.
+- Product pages, prices and the newsletter keep working.
+- The Sheet also refuses any order sent while it is off, so an order from a page opened before you switched it off is blocked too. The customer sees your message.
+
+Changes appear on the site within about 5 minutes (visitors' browsers keep a copy for a few minutes). Orders are blocked immediately.
+
+The `orders` settings in `site-data.js` still work, but the Sheet switch is the easier one to use.
+
 ## Daily use
 - **Statuses:** חדש (new) → בבירור (checking) → **אושר** (approved: confirmation email sent) → ממתין לתשלום (awaiting payment) → **שולם** (paid: work sheet created) → בייצור (in production) → מוכן למשלוח (ready to ship) → נמסר (delivered) → נסגר (closed). You can set **בוטל** (cancelled) at any point.
 - Fill in **תאריך אספקה** (delivery date) and **הערות פנימיות** (internal notes) before marking "שולם" (paid) so they appear on the work sheet.
@@ -128,7 +146,7 @@ Each row is a code. Codes are checked **in the Sheet**, not on the website, so n
 
 ## Website settings (`assets/site-data.js`)
 - **`products.source`**: `'sheet'` (default) shows only the products from the מוצרים (products) tab. `'file'` uses the `PRODUCTS` list in `site-data.js` instead. The products in `site-data.js` are only examples, shown while no Sheet URL is set.
-- **`orders.open`**: `false` closes ordering immediately. A banner appears on the site and order forms are replaced with a "Notify me on WhatsApp" button.
+- **`orders.open`**: `false` closes ordering (the "הגדרות" tab in the Sheet does the same without editing files). A banner appears on the site and order forms are replaced with a "Notify me on WhatsApp" button.
 - **`orders.closedFrom` / `orders.closedUntil`**: a scheduled closure, e.g. a holiday from `'2026-12-20'` to `'2027-01-05'`. The site closes and reopens by itself. Both dates are included.
 - **`orders.closedMessage_he`**: the text shown while closed. `banner: false` hides the top banner.
 - **`orders.approval`**: `'manual'` (recommended): every order waits for your approval, and payment is requested only in the approval email. `'auto'`: if a product has a payment link, a "Pay" button appears on its page.

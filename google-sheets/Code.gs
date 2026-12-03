@@ -26,7 +26,14 @@ const CONFIG = {
   CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
 };
 
-const SHEETS = { ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים' };
+const SHEETS = { ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
+// לשונית "הגדרות": [שם ההגדרה, ערך ברירת מחדל, הסבר]. הערכים נקראים לפי השם בעמודה A.
+const SETTINGS_ROWS = [
+  ['הזמנות פתוחות', 'כן', 'לא = אי אפשר להזמין באתר. מופיעה הודעה, וטופסי ההזמנה מוחלפים בכפתור וואטסאפ. גם הזמנה שנשלחת ברגע הסגירה נחסמת.'],
+  ['הודעה כשסגור', 'כרגע איננו מקבלים הזמנות חדשות. כתבו לנו בוואטסאפ ונעדכן כשנחזור.', 'הטקסט שמוצג באתר בעברית כשההזמנות סגורות'],
+  ['הודעה כשסגור (אנגלית)', 'We’re not taking new orders right now. Message us on WhatsApp and we’ll let you know when we reopen.', 'אותו טקסט באתר האנגלי'],
+  ['חוזרים בתאריך', '', 'לא חובה. תאריך שמוצג בהודעה ("נחזור לקבל הזמנות ב-…")']
+];
 const STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר', 'בוטל'];
 const COUPON_HEADERS = ['קוד', 'פעיל', 'סוג', 'ערך', 'תאריך התחלה', 'תאריך סיום', 'כמות מקסימלית', 'נוצלו', 'מינימום הזמנה (₪)', 'חל על', 'הערה'];
 const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם', 'טלפון', 'אימייל', 'עיר', 'מוצר', 'מזהה מוצר',
@@ -114,6 +121,17 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'onStatusEdit') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
 
+  const st = getOrCreate_(ss, SHEETS.SETTINGS, ['הגדרה', 'ערך', 'הסבר']);
+  st.setFrozenRows(1); st.setColumnWidth(1, 190); st.setColumnWidth(2, 420); st.setColumnWidth(3, 520);
+  const haveSettings = st.getLastRow() > 1 ? st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+  SETTINGS_ROWS.forEach(function (r) { if (haveSettings.indexOf(r[0]) === -1) st.appendRow(r); });   // מוסיף רק הגדרות חסרות, לא דורס ערכים
+  const openCell = st.getRange(settingRow_(st, 'הזמנות פתוחות'), 2);
+  openCell.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build()).setFontWeight('bold').setHorizontalAlignment('center');
+  st.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('כן').setBackground('#D7EFDD').setFontColor('#1E6B3A').setRanges([openCell]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('לא').setBackground('#F8D7D3').setFontColor('#9B1C12').setRanges([openCell]).build()
+  ]);
+  st.getRange(2, 3, st.getLastRow() - 1, 1).setWrap(true).setFontColor('#555555');
   getFolder_();
   clearProductsCache_();
   // הודעה שלא חוסמת: חלון alert היה ממתין ללחיצה בלשונית הגיליון, וכשמריצים מהעורך זה נתקע עד מגבלת 6 הדקות.
@@ -139,6 +157,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       if (p['form-name'] === 'newsletter') return json_(saveNewsletter_(p));
+      if (!getSettings_().ordersOpen) return json_({ ok: false, closed: true });   // נסגר בלשונית "הגדרות"
       return json_(saveOrder_(p));
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -154,7 +173,8 @@ function doGet(e) {
     const r = validateCoupon(found.c, { productId: clean_(p.product), room: clean_(p.room), subtotal: num_(p.subtotal), now: new Date() });
     return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min });
   }
-  if (p.action === 'products') return json_({ ok: true, products: publicProducts_() });
+  if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
+  if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
 }
 
@@ -508,6 +528,26 @@ function loadTemplate_(productId) {
     .filter(function (r) { return String(r[0]).trim() === productId; })
     .map(function (r) { return { type: r[1], name: r[2], qty: r[3], lengthF: r[4], widthF: r[5], thickness: r[6], material: r[7], note: r[8] }; });
 }
+/* ======================= הגדרות ======================= */
+function settingRow_(sh, name) {
+  const v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) return i + 1;
+  return -1;
+}
+/** ההגדרות הציבוריות לאתר. אם הלשונית חסרה: הזמנות פתוחות. */
+function getSettings_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.SETTINGS);
+  const map = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) { map[String(r[0]).trim()] = r[1]; });
+  const until = map['חוזרים בתאריך'];
+  return {
+    ordersOpen: String(map['הזמנות פתוחות'] === undefined ? 'כן' : map['הזמנות פתוחות']).trim() !== 'לא',
+    closedMessage_he: String(map['הודעה כשסגור'] || ''),
+    closedMessage: String(map['הודעה כשסגור (אנגלית)'] || ''),
+    closedUntil: until instanceof Date ? Utilities.formatDate(until, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(until || '').trim()
+  };
+}
+
 /* ======================= מוצרים לאתר ======================= */
 /** רק השדות הציבוריים. שורה בלי מזהה, בלי שם, או עם "הצג באתר" = לא, לא מוצגת. */
 function publicProducts_() {

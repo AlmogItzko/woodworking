@@ -1,0 +1,485 @@
+"""Bilingual static site generator. Hebrew = root, English = /en/."""
+import pathlib, importlib.util, shutil
+OUT = pathlib.Path('/home/claude/site')
+LANG = 'he'
+def tr(en, he): return he if LANG == 'he' else en
+def R(): return '' if LANG == 'he' else '../'
+
+ICON_PREV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
+ICON_NEXT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+ICON_RE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'
+WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'
+HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
+
+def head(name, title, desc, theme, cur, over):
+    other = ('en/' + name) if LANG == 'he' else ('../' + name)
+    ac = ' aria-current="page"'
+    c = lambda k: ac if cur == k else ''
+    return f'''<!doctype html>
+<html lang="{LANG}" dir="{'rtl' if LANG == 'he' else 'ltr'}" data-root="{R()}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="alternate" hreflang="{'en' if LANG == 'he' else 'he'}" href="{other}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{R()}assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
+</head>
+<body class="{theme}">
+<a class="skip" href="#main">{tr('Skip to content', 'דילוג לתוכן')}</a>
+<header class="site-header{' over' if over else ''}">
+<div class="wrap">
+<a href="index.html" class="logo" aria-label="{tr('shoresh home', 'שורש, דף הבית')}"><span class="logo-mark" aria-hidden="true"></span><span>{tr('shoresh', 'שורש')}<span class="dot">.</span></span></a>
+<button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">{tr('Menu', 'תפריט')}</button>
+<nav id="nav" class="nav" aria-label="{tr('Main', 'ראשי')}">
+<a href="collection.html"{c('shop')}>{tr('Shop by room', 'חנות לפי חדר')}</a>
+<a href="collection.html#outdoor">{tr('Outdoor', 'מרפסת וגינה')}</a>
+<a href="collection.html#gifts">{tr('Gifts', 'מתנות')}</a>
+<a href="plans.html"{c('plans')}>{tr('Plans', 'תוכניות בנייה')}</a>
+<a href="studio.html"{c('studio')}>{tr('Studio', 'הסטודיו')}</a>
+<a href="studio.html#contact" class="nav-mobile-only">{tr('Contact', 'צור קשר')}</a>
+<a href="{other}" class="nav-mobile-only" data-lang-switch lang="{'en' if LANG == 'he' else 'he'}">{tr('עברית', 'English')}</a>
+</nav>
+<div class="header-actions">
+<a href="{other}" class="btn btn-ghost lang-btn" data-lang-switch lang="{'en' if LANG == 'he' else 'he'}">{tr('עברית', 'English')}</a>
+<a href="studio.html#contact" class="btn btn-ghost">{tr('Contact', 'צור קשר')}</a>
+</div>
+</div>
+</header>
+<main id="main">
+'''
+
+def newsletter(idp, big=False):
+    return f'''<form class="newsletter-form" data-form="newsletter" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#">
+<input type="hidden" name="form-name" value="newsletter">
+<input type="hidden" name="language" value="{LANG}">
+{HONEY}
+<div class="newsletter">
+<label for="{idp}-email" class="sr-only">{tr('Email address', 'כתובת אימייל')}</label>
+<input id="{idp}-email" name="email" type="email" placeholder="{tr('Email address', 'כתובת אימייל')}" autocomplete="email" required>
+<button class="btn btn-accent" type="submit">{tr('Send me the plan', 'שלחו לי את התוכנית') if big else tr('Join', 'הצטרפות')}</button>
+</div>
+<label class="check"><input type="checkbox" name="consent" value="yes" required> <span>{tr('I agree to receive emails with new pieces, plans and offers. Unsubscribe any time.', 'אני מסכים/ה לקבל מיילים על רהיטים, תוכניות ומבצעים. אפשר להסיר בכל עת.')}</span></label>
+<p data-status></p>
+</form>'''
+
+def foot():
+    legal = f'''<nav aria-label="{tr('Legal', 'מסמכים משפטיים')}" class="legal-links">
+<a href="{R()}terms.html" lang="he">תקנון</a><a href="{R()}terms.html#cancel" lang="he"><strong>ביטול עסקה</strong></a><a href="{R()}privacy.html" lang="he">מדיניות פרטיות</a><a href="{R()}accessibility.html" lang="he">הצהרת נגישות</a>
+</nav>'''
+    return f'''</main>
+<footer class="site-footer">
+<div class="wrap">
+<div>
+<p class="foot-title">{tr('Get a free plan', 'תוכנית בנייה במתנה')}</p>
+<p style="margin:0 0 14px">{tr('New pieces, new plans and a free plan when you join.', 'רהיטים חדשים, תוכניות חדשות, ותוכנית במתנה כשמצטרפים.')}</p>
+{newsletter('nl-foot')}
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<nav aria-label="{tr('Footer', 'תחתון')}">
+<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="#">Instagram</a>
+</nav>
+{legal}
+<span>© <span data-year></span> {tr('shoresh · Handmade in Israel', 'שורש · עבודת יד בישראל')} · <a data-email href="#">email</a></span>
+</div>
+</div>
+</footer>
+<a class="wa-float" data-wa aria-label="{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg></a>
+<script src="{R()}assets/site-data.js"></script>
+<script src="{R()}assets/checkout.js"></script>
+<script src="{R()}assets/model3d.js"></script>
+<script src="{R()}assets/products.js"></script>
+<script src="{R()}assets/a11y.js"></script>
+</body>
+</html>
+'''
+
+def page(name, title, desc, body, cur=None, theme='theme-light', over=False):
+    folder = OUT if LANG == 'he' else OUT / 'en'
+    folder.mkdir(exist_ok=True)
+    (folder / name).write_text(head(name, title, desc, theme + (' lang-he' if LANG == 'he' else ''), cur, over) + body + foot(), encoding='utf-8')
+
+def sim_block(attr, tag_top, tag_title, done_href, done_text):
+    return f'''<div class="sim" {attr}>
+<div class="stage" data-stage dir="ltr">
+<div class="tag" style="top:20px;left:20px" dir="auto"><span class="muted">{tag_top}</span>{tag_title}</div>
+<div class="tag tag-accent" style="top:20px;right:20px" data-parts aria-live="polite" dir="auto"></div>
+<a class="done-badge" data-done href="{done_href}" dir="auto">{done_text}</a>
+</div>
+<div class="controls">
+<div class="controls-top">
+<div style="flex:1 1 260px;min-width:0" aria-live="polite">
+<p class="step-label" data-step-label></p>
+<p class="step-title" data-step-title></p>
+<p class="step-text" data-step-text></p>
+</div>
+<div class="ctl">
+<button type="button" data-prev aria-label="{tr('Previous step', 'השלב הקודם')}">{ICON_PREV if LANG == 'en' else ICON_NEXT}</button>
+<button type="button" class="play" data-play>{tr('Pause', 'השהיה')}</button>
+<button type="button" data-next aria-label="{tr('Next step', 'השלב הבא')}">{ICON_NEXT if LANG == 'en' else ICON_PREV}</button>
+<button type="button" data-restart aria-label="{tr('Restart build', 'התחלה מחדש')}">{ICON_RE}</button>
+</div>
+</div>
+<div class="segs" data-segs></div>
+</div>
+</div>'''
+
+def order_form(idp, product_select=True):
+    opts = ''.join(f'<option>{o}</option>' for o in (tr('Balcony bench', 'ספסל מרפסת'), tr('Rail table', 'שולחן מעקה'), tr('Planter', 'אדנית'), tr('Pergola', 'פרגולה'), tr('Bed or nightstand', 'מיטה או שידה'), tr('Dining or coffee table', 'שולחן אוכל או קפה'), tr('Board or gift', 'קרש או מתנה')))
+    product = (f'<div class="field"><label for="{idp}-piece">{tr("Piece", "רהיט")}</label><select id="{idp}-piece" name="product">{opts}</select></div>'
+               if product_select else '<input type="hidden" name="product" value=""><input type="hidden" name="product_id" value="">')
+
+    star = '<span aria-hidden="true" class="req">*</span>'
+    return f'''<form class="form" data-form="order" name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#" aria-label="{tr('Order enquiry', 'פנייה להזמנה')}">
+<input type="hidden" name="form-name" value="order">
+<input type="hidden" name="language" value="{LANG}">
+{HONEY}
+<p class="notice" style="margin:0;grid-column:1/-1">{tr('Fields marked', 'שדות המסומנים ב-')} {star} {tr('are required.', 'הם שדות חובה.')}</p>
+<div class="field"><label for="{idp}-name">{tr('Full name', 'שם מלא')} {star}</label><input id="{idp}-name" name="name" autocomplete="name" required></div>
+<div class="field"><label for="{idp}-phone">{tr('Phone', 'טלפון')} {star}</label><input id="{idp}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr"></div>
+<div class="field"><label for="{idp}-email">{tr('Email', 'אימייל')} {star}</label><input id="{idp}-email" name="email" type="email" autocomplete="email" required dir="ltr"></div>
+<div class="field"><label for="{idp}-city">{tr('City', 'עיר')}</label><input id="{idp}-city" name="city" autocomplete="address-level2"></div>
+{product}
+<div data-order-extras></div>
+<div class="field full"><label for="{idp}-msg">{tr('Notes (e.g. floor, access, delivery times)', 'הערות (למשל קומה, גישה לבית, זמני משלוח)')}</label><textarea id="{idp}-msg" name="message" rows="4"></textarea></div>
+<div class="field full">
+<button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
+<p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="{R()}privacy.html" lang="he">{tr('Privacy policy (Hebrew)', 'מדיניות פרטיות')}</a></p>
+<p data-status></p>
+</div>
+</form>'''
+
+# ------------------------------------------------------------------ pages
+def home():
+    return f'''
+<section class="l-hero">
+<div class="ph" data-photo="hero"><span class="ph-note">{tr('Photo: oak bed and nightstand, linen, morning light through a window', 'תמונה: מיטת אלון ושידת לילה, מצעי פשתן, אור בוקר מהחלון')}</span></div>
+<div class="wrap">
+<h1>{tr('Wood, made for the way you <span class="serif">live.</span>', 'עץ, בדיוק לאופן שבו <span class="serif">אתם חיים.</span>')}</h1>
+</div>
+</section>
+<section class="l-section" id="products">
+<div class="wrap">
+<div class="l-head"><h2>{tr('All <span class="serif">products</span>', 'כל <span class="serif">המוצרים</span>')}</h2></div>
+<div class="products" data-all></div>
+</div>
+</section>
+<section class="l-section" id="rooms" style="scroll-margin-top:24px">
+<div class="wrap">
+<div class="l-head"><h2>{tr('Shop by <span class="serif">room</span>', 'קנו לפי <span class="serif">חדר</span>')}</h2></div>
+<div class="rooms" data-rooms></div>
+</div>
+</section>
+<section class="l-section" data-str>
+<div class="wrap str">
+<div class="str-copy">
+<p class="eyebrow">{tr('SHOP THE ROOM', 'קנו את החדר')}</p>
+<h2 style="font-size:clamp(36px,4.5vw,54px)">{tr('A balcony in <span class="serif">Tel Aviv</span>', 'מרפסת <span class="serif">בתל אביב</span>')}</h2>
+<p class="muted" style="margin:18px 0 0">{tr('Four pieces that turned a small balcony into the favourite room in the flat. Tap a point to see each one.', 'ארבעה רהיטים שהפכו מרפסת קטנה לחדר האהוב בבית. לחצו על נקודה כדי לראות כל אחד.')}</p>
+<div class="spot-card" data-str-card aria-live="polite"></div>
+</div>
+<div class="str-photo" data-str-photo dir="ltr"></div>
+</div>
+</section>
+<section class="l-section">
+<div class="wrap maker">
+<div class="ph" data-photo="maker"><span class="ph-note">{tr('Photo: you at the workbench, sawdust in the light', 'תמונה: אתה ליד שולחן העבודה, נסורת באור')}</span></div>
+<div>
+<p class="eyebrow">{tr('THE STUDIO', 'הסטודיו')}</p>
+<p class="quote">{tr('“Every piece is made by one pair of hands, from the first cut to the last coat of oil.”', '"כל רהיט נבנה בידיים של אדם אחד, מהחיתוך הראשון ועד שכבת השמן האחרונה."')}</p>
+<p class="muted" style="margin:0 0 28px">{tr('[Your name], founder and maker. A small workshop in [city] building furniture meant to last a lifetime in the Israeli sun.', '[השם שלך], מייסד ונגר. סדנה קטנה ב[עיר] שבונה רהיטים שנועדו להחזיק חיים שלמים בשמש הישראלית.')}</p>
+<a href="studio.html" class="btn btn-ghost">{tr('Visit the studio', 'לסטודיו')}</a>
+</div>
+</div>
+</section>
+<section class="l-section">
+<div class="wrap">
+<a href="plans.html" class="plans-band">
+<div style="flex:1 1 520px">
+<p class="eyebrow" style="font-family:var(--mono);font-weight:500;letter-spacing:0">{tr('PREFER TO BUILD IT YOURSELF?', 'מעדיפים לבנות לבד?')}</p>
+<p style="margin:0;font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-0.02em;line-height:1.15">{tr('Every piece is also a plan, with a 3D build guide.', 'כל רהיט זמין גם כתוכנית בנייה, עם הדמיית הרכבה בתלת־ממד.')}</p>
+</div>
+<span class="pb-cta">{tr('See the plans', 'לתוכניות הבנייה')}</span>
+</a>
+</div>
+</section>
+<section class="l-section" style="padding-bottom:40px">
+<div class="wrap">
+<div class="l-head"><h2 style="font-size:clamp(30px,4vw,44px)">{tr('In your homes', 'אצלכם בבית')}</h2><a href="#" style="font-weight:600">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
+<div class="ig"><div class="ph" style="background:#55606A"></div><div class="ph" style="background:#4E5A52"></div><div class="ph" style="background:#5B5F66"></div><div class="ph" style="background:#3F4A44"></div><div class="ph" style="background:#606A62"></div><div class="ph" style="background:#4A5560"></div></div>
+<p class="muted" style="font-size:14px;margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
+</div>
+</section>
+'''
+
+def collection():
+    return f'''
+<section class="l-section" style="padding-top:64px">
+<div class="wrap">
+<p class="eyebrow">{tr('SHOP BY ROOM', 'חנות לפי חדר')}</p>
+<h1 class="page-title" data-coll-title>{tr('Everything', 'הכול')}</h1>
+<p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
+<div class="chip-row plain" role="group" aria-label="{tr('Rooms', 'חדרים')}" data-room-chips></div>
+<h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
+<p class="muted" style="margin:24px 0 18px;font-size:15px" data-coll-count aria-live="polite"></p>
+<div class="products" data-collection></div>
+</div>
+</section>
+'''
+
+def product():
+    return f'''
+<div data-product-page>
+<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="collection.html">{tr('Shop', 'חנות')}</a> / <a href="collection.html" data-p-room-link data-p="room"></a> / <span data-p="name" aria-current="page"></span></nav>
+<section class="l-section" style="padding-top:28px">
+<div class="wrap product-layout">
+<div class="gallery" data-gallery>
+<div class="gallery-main" data-gallery-main></div>
+<div class="gallery-thumbs" data-gallery-thumbs role="group" aria-label="{tr('Photos', 'תמונות')}"></div>
+</div>
+<div class="product-info">
+<h1 class="page-title" data-p="name"></h1>
+<p class="muted" style="font-size:19px;margin:12px 0 0" data-p="meta"></p>
+<p class="p-big-price" data-p="price"></p>
+<p data-p="desc" style="font-size:18px"></p>
+<dl class="specs light">
+<dt>{tr('Wood', 'עץ')}</dt><dd data-p="wood"></dd>
+<dt>{tr('Size', 'מידות')}</dt><dd data-p="dims"></dd>
+<dt>{tr('Made in', 'זמן ייצור')}</dt><dd data-p="lead"></dd>
+<dt>{tr('Delivery', 'משלוח')}</dt><dd>{tr('Delivery and assembly in the centre; elsewhere by arrangement.', 'משלוח והרכבה באזור המרכז, ולשאר הארץ בתיאום.')}</dd>
+</dl>
+<div class="btn-row">
+<a class="btn btn-accent" data-pay hidden></a>
+<a class="btn btn-accent" href="#order">{tr('Order', 'להזמנה')}</a>
+<a class="btn btn-ghost" data-order-wa>{WA_ICON}{tr('Ask on WhatsApp', 'שאלה בוואטסאפ')}</a>
+</div>
+<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="{R()}terms.html#cancel" lang="he">{tr('Cancellation policy (Hebrew)', 'מדיניות ביטול')}</a></p>
+<details class="care"><summary>{tr('Care instructions', 'הוראות טיפוח')}</summary><p data-p="care"></p></details>
+<p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
+</div>
+</div>
+</section>
+<section class="l-section" id="order" style="scroll-margin-top:90px">
+<div class="wrap split white-box" style="align-items:flex-start">
+<div><p class="eyebrow">{tr('ORDER', 'הזמנה')}</p><h2 style="font-size:clamp(30px,4vw,44px)">{tr('Order', 'הזמנת')} <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">{tr('Leave your details and we’ll confirm the order and delivery date with you.', 'השאירו פרטים ונחזור אליכם לאישור ההזמנה ותיאום מועד המשלוח.')}</p></div>
+{order_form('po', product_select=False)}
+</div>
+</section>
+<section class="l-section" style="padding-bottom:40px">
+<div class="wrap">
+<div class="l-head"><h2 style="font-size:clamp(30px,4vw,44px)">{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html" style="font-weight:600">{tr('See everything', 'לכל המוצרים')}</a></div>
+<div class="products" data-related></div>
+</div>
+</section>
+</div>
+'''
+
+def plans_page():
+    return f'''
+<section class="hero">
+<div class="wrap">
+<div class="hero-copy">
+<p class="pill"><i aria-hidden="true"></i>{tr('Metric + imperial · instant PDF + 3D', 'מ"מ ואינצ\'ים · PDF מיידי + תלת־ממד')}</p>
+<h1>{tr('Watch it come together.<br>Then build it.', 'רואים איך זה נבנה.<br>ואז בונים.')}</h1>
+<p class="lead">{tr('Outdoor and home furniture plans, designed and built in Israel. Watch every part go in, in order, before you cut a single board.', 'תוכניות בנייה לרהיטי בית וחוץ, מתוכננות ונבנות בישראל. רואים כל חלק נכנס למקום, לפי הסדר, עוד לפני שחותכים קרש אחד.')}</p>
+<div class="btn-row"><a href="#catalogue" class="btn btn-accent">{tr('Browse plans', 'לכל התוכניות')}</a><a href="#free-plan" class="btn btn-ghost">{tr('Get a free plan', 'תוכנית במתנה')}</a></div>
+</div>
+{sim_block('data-sim="bench"', tr('PLAN 014 · BUILD SIMULATION', 'תוכנית 014 · הדמיית בנייה'), tr('Balcony bench with storage', 'ספסל מרפסת עם אחסון'), 'plan.html#balcony-bench', tr('Built. Your turn: get the plan', 'נבנה. עכשיו תורכם: לתוכנית'))}
+</div>
+</section>
+<section class="wrap" id="catalogue" style="scroll-margin-top:90px"><h2 style="margin:0 0 20px">{tr('All plans', 'כל התוכניות')}</h2></section>
+<section class="wrap" aria-label="{tr('Filters', 'סינון')}">
+<div class="chip-row" role="group" aria-label="{tr('Filters', 'סינון')}">
+<button type="button" class="chip" data-filter="category:all">{tr('All', 'הכול')}</button>
+<button type="button" class="chip" data-filter="category:balcony">{tr('Balcony', 'מרפסת')}</button>
+<button type="button" class="chip" data-filter="category:garden">{tr('Garden', 'גינה')}</button>
+<button type="button" class="chip" data-filter="category:indoor">{tr('Indoor', 'בית')}</button>
+<label for="f-level" class="sr-only">{tr('Skill level', 'רמת קושי')}</label>
+<select id="f-level" class="chip" data-select="level"><option value="all">{tr('Any skill', 'כל הרמות')}</option><option value="beginner">{tr('Beginner', 'מתחילים')}</option><option value="intermediate">{tr('Intermediate', 'מתקדמים')}</option></select>
+<label for="f-time" class="sr-only">{tr('Build time', 'זמן בנייה')}</label>
+<select id="f-time" class="chip" data-select="time"><option value="all">{tr('Any build time', 'כל זמן בנייה')}</option><option value="afternoon">{tr('One afternoon', 'אחר צהריים אחד')}</option><option value="weekend">{tr('A weekend', 'סוף שבוע')}</option><option value="longer">{tr('Longer project', 'פרויקט ארוך')}</option></select>
+<label for="f-tools" class="sr-only">{tr('Tools', 'כלים')}</label>
+<select id="f-tools" class="chip" data-select="tools"><option value="all">{tr('Any tools', 'כל הכלים')}</option><option value="drill">{tr('Drill only', 'מקדחה בלבד')}</option><option value="power">{tr('Basic power tools', 'כלים חשמליים בסיסיים')}</option></select>
+<label for="f-q" class="sr-only">{tr('Search plans', 'חיפוש תוכניות')}</label>
+<input id="f-q" type="search" class="search" placeholder="{tr('Search plans', 'חיפוש תוכניות')}" data-search>
+</div>
+</section>
+<section class="section" style="padding-top:28px">
+<div class="wrap">
+<div class="section-head"><p class="mono muted" style="margin:0" data-count aria-live="polite"></p><button type="button" class="chip" data-reset>{tr('Clear filters', 'ניקוי סינון')}</button></div>
+<div class="grid" data-catalogue></div>
+<div class="empty" data-empty hidden>{tr('No plans match those filters yet.', 'אין עדיין תוכניות שמתאימות לסינון.')} <button type="button" class="chip" data-reset>{tr('Clear filters', 'ניקוי סינון')}</button></div>
+</div>
+</section>
+<section class="band section">
+<div class="wrap split">
+<div class="stage ex-stage" data-exploded="bench" dir="ltr"></div>
+<div>
+<p class="eyebrow">{tr('INSIDE EVERY PLAN', 'מה יש בכל תוכנית')}</p>
+<h2>{tr('Every part, exploded and measured.', 'כל חלק, מפורק וממודד.')}</h2>
+<ol class="numbered">
+<li><b>01</b>{tr('Interactive 3D build simulation', 'הדמיית בנייה אינטראקטיבית בתלת־ממד')}</li>
+<li><b>02</b>{tr('Metric and imperial dimensions', 'מידות במילימטרים ובאינצ\'ים')}</li>
+<li><b>03</b>{tr('Cut list and board layout', 'רשימת חיתוכים ופריסת קרשים')}</li>
+<li><b>04</b>{tr('Materials for Israeli, European and US lumber', 'רשימת חומרים לפי מידות העץ בישראל, באירופה ובארה"ב')}</li>
+<li><b>05</b>{tr('Step-by-step photos and build video', 'תמונות שלב אחר שלב וסרטון בנייה')}</li>
+<li><b>06</b>{tr('Outdoor finishing guide', 'מדריך גימור לרהיטי חוץ')}</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="section" id="pricing">
+<div class="wrap">
+<h2 style="margin-bottom:32px">{tr('Pick how you build', 'בחרו איך לבנות')}</h2>
+<div class="tiers">
+<div class="tier"><p class="eyebrow" style="color:var(--muted)">{tr('SINGLE PLAN', 'תוכנית בודדת')}</p><p class="amount">{tr('Per plan', 'לפי תוכנית')}</p><p>{tr('One project, yours to keep, with free updates.', 'פרויקט אחד, שלכם לתמיד, עם עדכונים חינם.')}</p><a href="#catalogue" class="btn btn-ghost">{tr('Browse plans', 'לתוכניות')}</a></div>
+<div class="tier featured"><p class="eyebrow">{tr('OUTDOOR BUNDLE · MOST POPULAR', 'חבילת חוץ · הכי פופולרית')}</p><p class="amount" data-bundle-price="outdoor">—</p><p>{tr('Bench, rail table, planter and pergola plans.', 'ספסל, שולחן מעקה, אדנית ופרגולה.')}</p><a class="btn btn-dark" data-bundle="outdoor">{tr('Get the bundle', 'לחבילה')}</a></div>
+<div class="tier"><p class="eyebrow" style="color:var(--muted)">{tr('ALL-ACCESS', 'מנוי מלא')}</p><p class="amount" data-bundle-price="allAccess">—<small>{tr(' / year', ' / שנה')}</small></p><p>{tr('Every plan, a new one each month, live Q&amp;A.', 'כל התוכניות, תוכנית חדשה כל חודש ומפגשי שאלות ותשובות.')}</p><a class="btn btn-ghost" data-bundle="allAccess">{tr('Join', 'להצטרפות')}</a></div>
+</div>
+</div>
+</section>
+<section class="wrap" style="padding-bottom:72px">
+<div class="cta"><div style="flex:1 1 480px"><h2>{tr("In Israel? We'll build it for you.", 'בישראל? נבנה את זה בשבילכם.')}</h2><p>{tr('Every plan is also sold finished, oiled and delivered. Up to 12 payments.', 'כל תוכנית נמכרת גם כרהיט מוגמר, משומן ומסופק עד הבית. עד 12 תשלומים.')}</p></div><a href="collection.html" class="btn btn-dark">{tr('Shop finished pieces', 'לרהיטים המוגמרים')}</a></div>
+</section>
+<section class="wrap" id="free-plan" style="padding-bottom:72px">
+<div class="split free-box">
+<div><p class="eyebrow">{tr('FREE PLAN', 'תוכנית במתנה')}</p><h2>{tr('Build your first one free.', 'את הראשונה בונים בחינם.')}</h2><p class="muted" style="margin:14px 0 0">{tr('Get the serving board plan, with its full build guide, when you join the list.', 'הצטרפו לרשימה וקבלו את תוכנית קרש ההגשה, עם מדריך הבנייה המלא.')}</p></div>
+{newsletter('nl-free', big=True)}
+</div>
+</section>
+'''
+
+def plan_page():
+    return f'''
+<div data-plan-page>
+<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="plans.html#catalogue">{tr('Plans', 'תוכניות')}</a> / <span data-plan="category"></span> / <span data-plan="name" aria-current="page"></span></nav>
+<section class="section" style="padding-top:28px">
+<div class="wrap split" style="align-items:flex-start">
+{sim_block('data-plan-sim', tr('BUILD SIMULATION', 'הדמיית בנייה'), '<span data-plan="name"></span>', '#buy', tr('Built. Get the plan', 'נבנה. לתוכנית'))}
+<div style="flex:1 1 380px;display:flex;flex-direction:column;gap:22px">
+<div><p class="eyebrow" data-plan="level"></p><h1 style="font-size:clamp(36px,4.5vw,56px)" data-plan="name"></h1><p class="muted" style="margin:16px 0 0;font-size:18px" data-plan="blurb"></p></div>
+<div class="buy-box" id="buy">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<span class="price" style="font-size:34px" data-plan="price"></span>
+<div class="units" role="group" aria-label="{tr('Units', 'יחידות מידה')}"><button type="button" class="chip" data-units="metric" aria-pressed="true">{tr('mm', 'מ"מ')}</button><button type="button" class="chip" data-units="imperial" aria-pressed="false">{tr('inches', 'אינצ\'ים')}</button></div>
+</div>
+<dl class="specs">
+<dt>{tr('SIZE', 'מידות')}</dt><dd data-size dir="ltr"></dd>
+<dt>{tr('PARTS', 'חלקים')}</dt><dd data-plan="parts"></dd>
+<dt>{tr('TIME', 'זמן')}</dt><dd data-plan="time"></dd>
+<dt>{tr('TOOLS', 'כלים')}</dt><dd data-plan="tools"></dd>
+<dt>{tr('FORMAT', 'פורמט')}</dt><dd>{tr('PDF + 3D build guide, instant download', 'PDF ומדריך בנייה בתלת־ממד, הורדה מיידית')}</dd>
+</dl>
+<a class="btn btn-accent" data-buy-plan style="width:100%">{tr('Buy the plan', 'לקניית התוכנית')}</a>
+<p class="notice" style="margin:0">{tr('Secure checkout. You may sell what you build; please don’t share the file.', 'תשלום מאובטח. מותר למכור את מה שבניתם, אבל לא לשתף את הקובץ.')} <a href="{R()}terms.html" lang="he">{tr('Licence (Hebrew)', 'רישיון שימוש')}</a></p>
+<a class="btn btn-ghost" data-finished style="width:100%">{tr('In Israel? Order it finished', 'בישראל? להזמנת הרהיט מוגמר')}</a>
+</div>
+</div>
+</div>
+</section>
+<section class="band section">
+<div class="wrap split" style="align-items:flex-start">
+<div><p class="eyebrow">{tr('THE BUILD', 'הבנייה')}</p><h2>{tr('Step by step', 'שלב אחר שלב')}</h2><p class="muted" style="margin:14px 0 0">{tr('The same steps as the simulation above, each with photos, measurements and tips in the PDF.', 'אותם שלבים כמו בהדמיה, ובקובץ ה-PDF כל אחד מהם עם תמונות, מידות וטיפים.')}</p></div>
+<ol class="numbered" data-steps style="margin-top:0"></ol>
+</div>
+</section>
+<section class="section">
+<div class="wrap">
+<h2 style="margin-bottom:24px">{tr("What's in the download", 'מה מקבלים בהורדה')}</h2>
+<div class="tiers">
+<div class="tier"><p class="eyebrow">PDF</p><p style="color:var(--ink)">{tr('Dimensioned drawings, cut list, board layout, materials and hardware list, step-by-step photos.', 'שרטוטים עם מידות, רשימת חיתוכים, פריסת קרשים, רשימת חומרים ופרזול, ותמונות שלב אחר שלב.')}</p></div>
+<div class="tier"><p class="eyebrow">{tr('3D', 'תלת־ממד')}</p><p style="color:var(--ink)">{tr('The interactive build guide on this page, plus an exploded view of every part.', 'מדריך הבנייה האינטראקטיבי שבעמוד הזה, ותצוגה מפורקת של כל חלק.')}</p></div>
+<div class="tier"><p class="eyebrow">{tr('VIDEO', 'וידאו')}</p><p style="color:var(--ink)">{tr('The full build filmed in our workshop, with the finishing routine for outdoor wood.', 'הבנייה המלאה מצולמת בסדנה שלנו, כולל שגרת הגימור לעץ בחוץ.')}</p></div>
+</div>
+</div>
+</section>
+<section class="section" style="padding-top:0">
+<div class="wrap">
+<div class="section-head"><h2>{tr('You might also build', 'אולי תבנו גם')}</h2><a href="plans.html#catalogue">{tr('All plans', 'כל התוכניות')}</a></div>
+<div class="grid" data-more></div>
+</div>
+</section>
+</div>
+'''
+
+def studio():
+    faq = [
+        (tr('How do I get the plan after paying?', 'איך מקבלים את התוכנית אחרי התשלום?'), tr('You get a download link straight away by email, and you can download it again any time.', 'קישור להורדה מגיע מיד למייל, ואפשר להוריד שוב בכל עת.')),
+        (tr('Are the plans in metric?', 'התוכניות במילימטרים?'), tr('Yes. Every plan has millimetres and inches, and lists materials for Israeli, European and US lumber sizes.', 'כן. בכל תוכנית יש מילימטרים ואינצ\'ים, ורשימת חומרים לפי מידות העץ בישראל, באירופה ובארה"ב.')),
+        (tr('Do I need a full workshop?', 'צריך סדנה מלאה?'), tr('No. Each plan lists the exact tools, and many need only a drill and a saw.', 'לא. בכל תוכנית מפורטים הכלים המדויקים, ורבות מהן דורשות רק מקדחה ומסור.')),
+        (tr('Can I sell what I build?', 'מותר למכור את מה שבניתי?'), tr('Yes, you may sell pieces you build from our plans. You may not share, resell or republish the plan files.', 'כן, מותר למכור רהיטים שבניתם לפי התוכניות. אסור לשתף, למכור או לפרסם את הקבצים עצמם.')),
+        (tr('How long does a finished piece take?', 'כמה זמן לוקח לקבל רהיט מוגמר?'), tr('Usually 1 to 6 weeks, depending on the piece. Each product page shows its time.', 'בדרך כלל שבוע עד שישה שבועות, לפי הרהיט. בכל עמוד מוצר מופיע הזמן שלו.')),
+    ]
+    faq_html = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)
+    return f'''
+<section class="section">
+<div class="wrap split">
+<div>
+<p class="eyebrow">{tr('THE STUDIO', 'הסטודיו')}</p>
+<h1 class="page-title">{tr('One workshop. Every piece built here first.', 'סדנה אחת. כל רהיט נבנה כאן קודם.')}</h1>
+<p class="muted" style="font-size:19px;margin:22px 0 0">{tr('[Your name] designs and builds every piece in a small workshop in [city], Israel. Each plan is drawn from a piece that was actually built, oiled and used, so the measurements work.', '[השם שלך] מתכנן ובונה כל רהיט בסדנה קטנה ב[עיר]. כל תוכנית נכתבת מרהיט שנבנה, שומן והיה בשימוש, כך שהמידות באמת עובדות.')}</p>
+</div>
+<div class="ph" data-photo="studio" style="min-height:480px;background:#3D454D"><span class="ph-note">{tr('Photo: you at the workbench', 'תמונה: אתה ליד שולחן העבודה')}</span></div>
+</div>
+</section>
+<section class="band section" id="contact" style="scroll-margin-top:80px">
+<div class="wrap split" style="align-items:flex-start">
+<div>
+<p class="eyebrow">{tr('ORDER · CONTACT', 'הזמנה · יצירת קשר')}</p>
+<h2>{tr('Want it built for you?', 'רוצים שנבנה בשבילכם?')}</h2>
+<p class="muted" style="margin:14px 0 22px">{tr("Every plan can be ordered finished, oiled and delivered in Israel. Tell us what you need and we'll reply within a working day.", 'כל רהיט אפשר להזמין מוגמר, משומן ומסופק עד הבית. ספרו לנו מה אתם צריכים ונחזור תוך יום עבודה.')}</p>
+<p style="margin:0 0 6px"><a data-phone href="#">phone</a></p>
+<p style="margin:0 0 14px"><a data-email href="#">email</a></p>
+<a class="btn btn-accent" data-wa="{tr("Hi! I'd like to order a finished piece.", 'שלום! אני מעוניין/ת להזמין רהיט.')}">{WA_ICON}{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}</a>
+</div>
+{order_form('c')}
+</div>
+</section>
+<section class="section" id="faq">
+<div class="wrap split" style="align-items:flex-start">
+<div><p class="eyebrow">{tr('FAQ', 'שאלות נפוצות')}</p><h2>{tr('Good questions', 'שאלות טובות')}</h2></div>
+<div class="faq">{faq_html}</div>
+</div>
+</section>
+'''
+
+def notfound():
+    return f'''
+<section class="l-section" style="padding:120px 0 80px">
+<div class="wrap">
+<p class="eyebrow">{tr('PAGE NOT FOUND', 'העמוד לא נמצא')}</p>
+<h1 class="page-title">{tr('This page has <span class="serif">moved.</span>', 'העמוד <span class="serif">עבר דירה.</span>')}</h1>
+<p class="muted" style="margin:18px 0 32px;max-width:520px">{tr('The link may be old, or the page may have a new address.', 'ייתכן שהקישור ישן, או שלעמוד יש כתובת חדשה.')}</p>
+<div class="btn-row"><a class="btn btn-accent" href="{R()}index.html">{tr('Go to the home page', 'לדף הבית')}</a><a class="btn btn-ghost" href="{R()}collection.html">{tr('Shop by room', 'לחנות')}</a></div>
+</div>
+</section>
+'''
+
+# ------------------------------------------------------------------ build
+for old in list(OUT.glob('*.html')):
+    old.unlink()
+if (OUT / 'en').exists(): shutil.rmtree(OUT / 'en')
+
+for LANG in ('he', 'en'):
+    page('index.html', tr('shoresh — handmade wood furniture for the way you live', 'שורש — רהיטי עץ בעבודת יד'),
+         tr('Solid-wood furniture for the bedroom, kitchen, living room, balcony and garden. Handmade in Israel, delivered and assembled.', 'רהיטים מעץ מלא לחדר השינה, למטבח, לסלון, למרפסת ולגינה. עבודת יד בישראל, עם משלוח והרכבה.'),
+         home(), over=True)
+    page('collection.html', tr('Shop by room | shoresh', 'חנות לפי חדר | שורש'), tr('Handmade solid-wood furniture by room.', 'רהיטים מעץ מלא בעבודת יד, לפי חדר.'), collection(), cur='shop')
+    page('product.html', tr('Product | shoresh', 'מוצר | שורש'), tr('Handmade solid-wood furniture, built to order in Israel.', 'רהיט מעץ מלא בעבודת יד, נבנה לפי הזמנה בישראל.'), product(), cur='shop')
+    page('plans.html', tr('Woodworking plans with 3D build guides | shoresh', 'תוכניות בנייה עם הדמיה בתלת־ממד | שורש'),
+         tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')
+    page('plan.html', tr('Woodworking plan | shoresh', 'תוכנית בנייה | שורש'), tr('A woodworking plan with a cut list and a 3D build simulation.', 'תוכנית בנייה עם רשימת חיתוכים והדמיית בנייה בתלת־ממד.'), plan_page(), cur='plans', theme='theme-dark')
+    page('studio.html', tr('Studio and contact | shoresh', 'הסטודיו ויצירת קשר | שורש'), tr('The workshop, ordering a finished piece, and FAQ.', 'הסדנה, הזמנת רהיט מוגמר ושאלות נפוצות.'), studio(), cur='studio')
+    if LANG == 'he':
+        page('404.html', 'העמוד לא נמצא | שורש', 'העמוד לא נמצא.', notfound())
+
+LANG = 'he'
+spec = importlib.util.spec_from_file_location('legal', '/home/claude/build/legal.py'); legal = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal)
+page('accessibility.html', 'הצהרת נגישות | שורש', 'הצהרת הנגישות של האתר ופרטי רכז הנגישות.', legal.ACCESSIBILITY)
+page('privacy.html', 'מדיניות פרטיות | שורש', 'איזה מידע נאסף באתר, למה, ומה הזכויות שלכם.', legal.PRIVACY)
+page('terms.html', 'תקנון האתר וביטול עסקה | שורש', 'תנאי השימוש, ההזמנה, הביטול וההחזרות באתר.', legal.TERMS)
+print('built:', sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob('*.html')))
