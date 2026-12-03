@@ -20,7 +20,7 @@
     waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
-    notFound: 'המוצר לא נמצא'
+    notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
@@ -28,7 +28,7 @@
     waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
-    notFound: 'Product not found'
+    notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
   };
   var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
   var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72 };
@@ -78,8 +78,10 @@
     var d = document.createElement('article');
     d.className = 'product'; d.setAttribute('data-room', p.room);
     d.innerHTML = photoHTML(p.photos[0], TONES[p.room] || '#55606A', L(p, 'name')) +
+      (p.ready ? '<span class="ready-badge">' + esc(T.ready) + '</span>' : '') +
       '<h3 class="p-name"><a href="product.html#' + esc(p.id) + '">' + esc(L(p, 'name')) + '</a></h3>' +
       '<p class="p-meta">' + esc(L(p, 'meta')) + '</p>' +
+      (p.ready && L(p, 'readyNote') ? '<p class="p-ready">' + esc(L(p, 'readyNote')) + '</p>' : '') +
       '<p class="p-price">' + esc(CO.priceText(p, 'physical')) + '</p>' +
       (p.plan ? '<a class="plan-link" href="plan.html#' + esc(p.plan) + '">' + esc(T.getPlan) + '</a>' : '');
     return d;
@@ -118,6 +120,13 @@
   if (all) {
     PRODUCTS.forEach(function (p) { all.appendChild(productCard(p)); });
     if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+  }
+  // "Ready now": finished pieces already in the workshop ("מוכן במלאי" = כן in the Sheet); hidden when there are none
+  var readyBox = $('[data-ready]');
+  if (readyBox) {
+    var readyList = PRODUCTS.filter(function (p) { return p.ready; });
+    readyList.slice(0, 4).forEach(function (p) { readyBox.appendChild(productCard(p)); });
+    var readySec = readyBox.closest('section'); if (readySec) readySec.hidden = !readyList.length;
   }
   var fresh = $('[data-new]');
   if (fresh) PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
@@ -158,12 +167,12 @@
       chips.appendChild(b);
     });
     var apply = function () {
-      var cur = hashId(); if (!room(cur).id) cur = 'all';
-      var r = room(cur), n = 0;
-      items.forEach(function (it) { var ok = cur === 'all' || it.p.room === cur; it.el.hidden = !ok; if (ok) n++; });
+      var cur = hashId(); if (!room(cur).id && cur !== 'ready') cur = 'all';
+      var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : room(cur), n = 0;
+      items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
       $$('[data-room-chip]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room-chip') === cur ? 'true' : 'false'); });
       $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
-      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : L(r, 'line') + T.roomLine;
+      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : L(r, 'line') + T.roomLine;
       $('[data-coll-count]').textContent = T.pieces(n);
     };
     window.addEventListener('hashchange', apply);
@@ -191,7 +200,7 @@
     var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
     ['name', 'meta', 'desc', 'wood'].forEach(function (k) { set(k, L(prod, k)); });
     set('dims', sizeText(prod));
-    set('lead', prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
+    set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
     set('price', CO.priceText(prod, 'physical'));
     set('room', L(room(prod.room), 'name'));

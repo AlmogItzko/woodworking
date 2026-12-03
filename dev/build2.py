@@ -166,6 +166,13 @@ def home():
 <h1>{tr('Wood, made for the way you <span class="serif">live.</span>', 'עץ, בדיוק לאופן שבו <span class="serif">אתם חיים.</span>')}</h1>
 </div>
 </section>
+<section class="l-section" id="ready" hidden>
+<div class="wrap">
+<div class="l-head"><h2>{tr('Ready <span class="serif">now</span>', 'מוכן <span class="serif">עכשיו</span>')}</h2><a href="collection.html#ready">{tr('All ready pieces', 'לכל הרהיטים המוכנים')}</a></div>
+<p class="muted" style="margin:-8px 0 24px;max-width:560px">{tr('Finished pieces already in the workshop. One of each.', 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.')}</p>
+<div class="products" data-ready></div>
+</div>
+</section>
 <section class="l-section" id="products">
 <div class="wrap">
 <div class="l-head"><h2>{tr('All <span class="serif">products</span>', 'כל <span class="serif">המוצרים</span>')}</h2></div>
