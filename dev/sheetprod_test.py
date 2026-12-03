@@ -18,7 +18,7 @@ async def main():
             names = await pg.evaluate("[...document.querySelectorAll('[data-collection] .product h3, [data-new] .product h3')].map(e=>e.textContent)")
             h1 = await pg.evaluate("(document.querySelector('[data-product-page] h1')||{}).textContent")
             print(u, '| cards:', names, '| h1:', h1)
-        await pg.goto('file:///home/claude/site/product.html#oak-shelf'); await pg.wait_for_timeout(500)
+        await pg.goto('about:blank'); await pg.goto('file:///home/claude/site/product.html#oak-shelf'); await pg.wait_for_timeout(700)
         print('meta:', await pg.inner_text('[data-p="meta"]'), '| size:', await pg.inner_text('[data-p="dims"]'), '| price:', await pg.inner_text('[data-p="price"]'), '| zone select:', await pg.query_selector('#po-zone') is not None)
         print('sheet calls:', len(calls), '(cached after first)'); print('errors:', errs)
         await b.close()

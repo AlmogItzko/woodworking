@@ -74,6 +74,12 @@ ctx.setup();
   const out2 = JSON.parse(ctx.doGet({ parameter: { action: 'products' } }).s);
   console.log('ids:', out2.products.map(p => p.id).join(','), '| shelf:', JSON.stringify(out2.products[1]));
   assert.strictEqual(out2.products.map(p => p.id).join(','), 'balcony-bench,oak-shelf');
+  assert.strictEqual(out2.products[0].ready, false, 'not ready by default');
+  { const row = sheets['מוצרים'].rows[3]; while (row.length < 26) row.push('');
+    row[23] = 'כן'; row[24] = 'דגם תצוגה, 10% הנחה'; row[25] = 'Display piece, 10% off'; }
+  const out3 = JSON.parse(ctx.doGet({ parameter: { action: 'products' } }).s).products[1];
+  console.log('ready piece:', out3.ready, out3.readyNote_he, '|', out3.readyNote);
+  assert.ok(out3.ready === true && out3.readyNote_he === 'דגם תצוגה, 10% הנחה' && out3.readyNote === 'Display piece, 10% off', 'ready-now columns');
   sheets['מוצרים'].rows.splice(2, 2); }
 { // settings tab: close ordering
   const st = sheets['הגדרות'];

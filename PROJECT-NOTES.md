@@ -67,6 +67,7 @@ python3 dev/sending_test.py             # "sending" animation on forms
 python3 dev/a11y_panel_test.py          # accessibility menu (keyboard, every option, limits)
 python3 dev/zoom_over.py                # overflow at 150% text size
 python3 dev/type_audit.py               # text styles per role (consistency)
+python3 dev/ready_test.py               # "Ready now" pieces (home section, badge, collection#ready)
 node dev/gas_mock_test3.js && node dev/gas_mock_test4.js   # orders summary, PDF export
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
@@ -112,3 +113,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-03: To-do Sheet connected (statuses BACKLOG / IN PROGRESS / DONE / NEEDS OWNER / SUGGESTION). Daily scheduled runs created.
 - 2026-12-03 12:40 (scheduled run, branch auto/2026-12-03-1240-sheet-tasks): orders summary menu item in Code.gs (needs owner deploy); sending animation on forms; accessibility menu reachable first by keyboard + 'highlight focus' option; less bold body text; fixed 'English' link on Hebrew-only pages, plans-band label contrast, build script path; dropped unused monospace font; new tests dev/sending_test.py, dev/a11y_panel_test.py, dev/gas_mock_test3.js; 7 suggestions added to the to-do Sheet.
 - 2026-12-03: Orders Sheet menu: export orders to PDF by date range.
+- 2026-12-03 14:40 (scheduled run, branch auto/2026-12-03-1440-sheet-tasks): smaller product photos; English legal pages (dev/legal_en.py); 'Ready now' pieces (new מוצרים columns in Code.gs, needs owner deploy + setup); removed 'shop by room'; real WhatsApp logo; 6 new build plans with 3D models; fixed sheetprod_test; new test dev/ready_test.py; 5 suggestions added to the to-do Sheet.

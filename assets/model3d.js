@@ -8,7 +8,8 @@
     dark:  { top: '#B98258', front: '#9A6237', side: '#744525', grain: true },
     metal: { top: '#C3CCD5', front: '#98A3AE', side: '#727D88' },
     soil:  { top: '#5F7D3B', front: '#4C6530', side: '#3C5026' },
-    wall:  { top: '#2A3B4D', front: '#1C2B3B', side: '#16222F' }
+    wall:  { top: '#2A3B4D', front: '#1C2B3B', side: '#16222F' },
+    burn:  { top: '#4A2C17', front: '#4A2C17', side: '#3A2212' }
   };
 
   // part: [x, y, z, w, h, d, tone, step, [fromX, fromY, fromZ], delay]
@@ -117,6 +118,114 @@
         P(0, -30, -40, 320, 200, 4, 'wall', 0),
         P(0, 0, -30, 220, 20, 12, 'dark', 1, [0, 0, 220]),
         P(0, 0, 0, 240, 16, 70, 'wood', 2, [0, 0, 260])
+      ]
+    },
+    bed: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מעמידים את הרגליים", "ארבע רגליים קצרות מאלון, מסומנות לחיבורי הזנב."], ["מחברים את המסגרת", "שתי קורות צד ושתי קורות קצה, מודבקות ומוברגות לרגליים."], ["מוסיפים את ראש המיטה", "לוח רחב אחד, מוברג לרגליים בראש המיטה."], ["מניחים את הדקים", "דקים במרווחים שווים, כך שהמזרן נושם."], ["שימון וגימור", "שמן־שעווה בשתי שכבות. בלי תושבות מתכת ובלי חריקות."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Stand the legs', 'Four short oak legs, marked for the rail joints.'],
+        ['Join the frame', 'Two side rails and two end rails, glued and screwed to the legs.'],
+        ['Add the headboard', 'One wide board, screwed to the legs at the head end.'],
+        ['Lay the slats', 'Evenly spaced slats so the mattress can breathe.'],
+        ['Oil and finish', 'Two coats of hard-wax oil. No metal brackets, no squeaks.']
+      ],
+      parts: (function () {
+        var p = [
+          P(-190, 0, -150, 18, 50, 18, 'dark', 1), P(190, 0, -150, 18, 50, 18, 'dark', 1, null, .12), P(-190, 0, 150, 18, 50, 18, 'dark', 1, null, .24), P(190, 0, 150, 18, 50, 18, 'dark', 1, null, .36),
+          P(0, -5, -150, 362, 22, 8, 'wood', 2, [0, 0, -280]), P(0, -5, 150, 362, 22, 8, 'wood', 2, [0, 0, 280], .12),
+          P(-190, -5, 0, 8, 22, 284, 'wood', 2, [-280, 0, 0], .24), P(190, -5, 0, 8, 22, 284, 'wood', 2, [280, 0, 0], .36),
+          P(-198, -50, 0, 10, 90, 318, 'dark', 3, [-280, 0, 0])
+        ];
+        for (var i = 0, x = -160; x <= 160; x += 40, i++) p.push(P(x, 2, 0, 20, 4, 284, 'wood', 4, [0, -240, 0], i * 0.08));
+        return p;
+      })()
+    },
+    nightstand: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["חותכים את הדפנות", "שתי דפנות באותו גובה, עם חריצים למדפים."], ["מדפים וגב", "מדף תחתון, מדף אמצעי ולוח גב שמיישר את הכול."], ["מחברים את המשטח", "המשטח בולט מעט מכל צד ומוברג מלמטה."], ["מכניסים את המגירה", "ארגז מגירה על מסילות בטריקה שקטה, וחזית מאלון כהה."], ["שימון וגימור", "שמן־שעווה, ומשייפים קלות בין השכבות."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Cut the sides', 'Two sides the same height, grooved for the shelves.'],
+        ['Shelves and back', 'A bottom shelf, a middle shelf and a back panel that squares it all.'],
+        ['Fix the top', 'The top overhangs a little on every side and is screwed from below.'],
+        ['Fit the drawer', 'A drawer box on soft-close runners, with a dark oak front.'],
+        ['Oil and finish', 'Hard-wax oil, with a light sanding between coats.']
+      ],
+      parts: [
+        P(-50, 0, 0, 8, 110, 70, 'wood', 1, [-240, 0, 0]), P(50, 0, 0, 8, 110, 70, 'wood', 1, [240, 0, 0], .12),
+        P(0, 46, 0, 92, 6, 66, 'wood', 2, [0, 220, 0]), P(0, -16, 0, 92, 6, 66, 'wood', 2, [0, 0, 240], .12), P(0, 0, -33, 92, 110, 4, 'dark', 2, [0, 0, -240], .24),
+        P(0, -59, 0, 116, 8, 80, 'wood', 3, [0, -240, 0]),
+        P(0, -36, 2, 86, 28, 62, 'wood', 4, [0, 0, 240]), P(0, -36, 35, 90, 32, 4, 'dark', 4, [0, 0, 260], .1)
+      ]
+    },
+    screen: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מעמידים את העמודים", "שני עמודים לכל פאנל, בפלס ומחוזקים זמנית."], ["מוסיפים מסגרת", "פס עליון ופס תחתון סוגרים את המסגרת."], ["משחילים את הרפפות", "רפפות במרווחים שווים: חוסמות מבט ונותנות לרוח לעבור."], ["שימון וגימור", "שמן לחוץ משני הצדדים, ומחברים פאנל לפאנל."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Stand the posts', 'Two posts per panel, plumb and braced.'],
+        ['Add the frame', 'A top rail and a bottom rail close the frame.'],
+        ['Fit the slats', 'Evenly spaced slats block the view but let the breeze through.'],
+        ['Oil and finish', 'Outdoor oil on both sides, then join panel to panel.']
+      ],
+      parts: (function () {
+        var p = [
+          P(-80, 0, 0, 12, 240, 12, 'dark', 1), P(80, 0, 0, 12, 240, 12, 'dark', 1, null, .12),
+          P(0, -114, 0, 148, 12, 12, 'dark', 2, [0, -220, 0]), P(0, 114, 0, 148, 12, 12, 'dark', 2, [0, 220, 0], .12)
+        ];
+        for (var i = 0, y = -92; y <= 92; y += 23, i++) p.push(P(0, y, 0, 148, 14, 6, 'wood', 3, [-280, 0, 0], i * 0.08));
+        return p;
+      })()
+    },
+    coffee: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מעמידים את הרגליים", "ארבע רגליים מרובעות, חתוכות יחד לאותו אורך."], ["מחברים את הסינרים", "סינרים מסביב נועלים את הרגליים ומחזיקים את המשטח."], ["מוסיפים את המדף התחתון", "מדף פתוח לספרים ולשמיכות."], ["מניחים את המשטח", "שלושה לוחות מודבקים, עם מקום לתנועת העץ."], ["שימון וגימור", "שמן־שעווה שעומד בכוסות ובכפות רגליים."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Stand the legs', 'Four square legs, cut together to the same length.'],
+        ['Join the aprons', 'Aprons all round lock the legs and carry the top.'],
+        ['Add the lower shelf', 'An open shelf for books and blankets.'],
+        ['Lay the top', 'Three boards glued up, with room for the wood to move.'],
+        ['Oil and finish', 'A hard-wax oil that stands up to mugs and feet.']
+      ],
+      parts: [
+        P(-120, 0, -58, 14, 80, 14, 'dark', 1), P(120, 0, -58, 14, 80, 14, 'dark', 1, null, .12), P(-120, 0, 58, 14, 80, 14, 'dark', 1, null, .24), P(120, 0, 58, 14, 80, 14, 'dark', 1, null, .36),
+        P(0, -30, -58, 226, 16, 8, 'wood', 2, [0, 0, -260]), P(0, -30, 58, 226, 16, 8, 'wood', 2, [0, 0, 260], .12),
+        P(-120, -30, 0, 8, 16, 102, 'wood', 2, [-260, 0, 0], .24), P(120, -30, 0, 8, 16, 102, 'wood', 2, [260, 0, 0], .36),
+        P(0, 24, 0, 236, 6, 110, 'wood', 3, [0, 0, 260]),
+        P(0, -43, -50, 270, 10, 48, 'wood', 4, [0, -240, 0]), P(0, -43, 0, 270, 10, 48, 'wood', 4, [0, -240, 0], .12), P(0, -43, 50, 270, 10, 48, 'wood', 4, [0, -240, 0], .24)
+      ]
+    },
+    dining: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מעמידים את הרגליים", "ארבע רגליים עבות מאלון, מסומנות לחיבורי שקע ושן."], ["מחברים את הסינרים", "סינרים ארוכים וקצרים, מודבקים בחיבורי שקע ושן."], ["מדביקים את המשטח", "ארבעה לוחות רחבים, מיושרים ומודבקים למשטח אחד."], ["מוסיפים קצוות רוחב", "קצוות רוחב שומרים על המשטח ישר לאורך שנים."], ["שימון וגימור", "שלוש שכבות שמן. המשטח רק משתבח מכל ארוחה."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Stand the legs', 'Four thick oak legs, marked for mortise and tenon joints.'],
+        ['Join the aprons', 'Long and short aprons, glued into the leg mortises.'],
+        ['Glue up the top', 'Four wide boards, jointed and glued into one top.'],
+        ['Add the breadboard ends', 'Breadboard ends keep the top flat for years.'],
+        ['Oil and finish', 'Three coats of oil. The top gets better with every dinner.']
+      ],
+      parts: [
+        P(-170, 0, -70, 18, 150, 18, 'dark', 1), P(170, 0, -70, 18, 150, 18, 'dark', 1, null, .12), P(-170, 0, 70, 18, 150, 18, 'dark', 1, null, .24), P(170, 0, 70, 18, 150, 18, 'dark', 1, null, .36),
+        P(0, -62, -70, 322, 22, 8, 'wood', 2, [0, 0, -280]), P(0, -62, 70, 322, 22, 8, 'wood', 2, [0, 0, 280], .12),
+        P(-170, -62, 0, 8, 22, 122, 'wood', 2, [-280, 0, 0], .24), P(170, -62, 0, 8, 22, 122, 'wood', 2, [280, 0, 0], .36),
+        P(0, -79, -66, 400, 12, 44, 'wood', 3, [0, -260, 0]), P(0, -79, -22, 400, 12, 44, 'wood', 3, [0, -260, 0], .1), P(0, -79, 22, 400, 12, 44, 'wood', 3, [0, -260, 0], .2), P(0, -79, 66, 400, 12, 44, 'wood', 3, [0, -260, 0], .3),
+        P(-206, -79, 0, 12, 12, 176, 'dark', 4, [-260, 0, 0]), P(206, -79, 0, 12, 12, 176, 'dark', 4, [260, 0, 0], .12)
+      ]
+    },
+    board: {
+      steps_he: [["השרטוט", "כל חלק במקומו, עוד לפני שחותכים. לחצו על \"הפעלה\" כדי לראות את הבנייה."], ["מדביקים את הפסים", "פסים בהירים וכהים לסירוגין, מודבקים ומהודקים ללילה."], ["מוסיפים רגליות", "ארבע רגליות קטנות, כך שקל להרים את הקרש מהשולחן."], ["חריטה", "חורטים שם, ברכה או \"שבת שלום\" במרכז הקרש."], ["שימון וגימור", "שמן מאכל ודונג. מחדשים פעם בחודש."]],
+      steps: [
+        ['The blueprint', 'Every part, in place before you cut. Press play to watch it built.'],
+        ['Glue up the strips', 'Light and dark strips, alternating, glued and clamped overnight.'],
+        ['Add the feet', 'Four small feet so the board is easy to lift off the table.'],
+        ['Engrave', 'Engrave a name, a blessing or "Shabbat shalom" in the middle.'],
+        ['Oil and finish', 'Food-safe oil and beeswax. Refresh it once a month.']
+      ],
+      parts: [
+        P(0, 0, -56, 260, 14, 28, 'wood', 1, [0, -240, 0]), P(0, 0, -28, 260, 14, 28, 'dark', 1, [0, -240, 0], .1), P(0, 0, 0, 260, 14, 28, 'wood', 1, [0, -240, 0], .2),
+        P(0, 0, 28, 260, 14, 28, 'dark', 1, [0, -240, 0], .3), P(0, 0, 56, 260, 14, 28, 'wood', 1, [0, -240, 0], .4),
+        P(-110, 11, -50, 14, 8, 14, 'dark', 2, [0, 200, 0]), P(110, 11, -50, 14, 8, 14, 'dark', 2, [0, 200, 0], .1), P(-110, 11, 50, 14, 8, 14, 'dark', 2, [0, 200, 0], .2), P(110, 11, 50, 14, 8, 14, 'dark', 2, [0, 200, 0], .3),
+        P(0, -9, 0, 110, 4, 22, 'burn', 3, [0, -200, 0])
       ]
     }
   };

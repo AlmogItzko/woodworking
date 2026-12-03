@@ -43,7 +43,9 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
 // עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
 const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
   'הצג באתר', 'חדר', 'חדש', 'שם באנגלית', 'תיאור', 'תיאור באנגלית', 'עץ באנגלית', 'הערת מידה', 'הערת מידה באנגלית',
-  'זמן הכנה (שבועות)', 'סוג טיפול', 'תמונות', 'תוכנית בנייה'];
+  'זמן הכנה (שבועות)', 'סוג טיפול', 'תמונות', 'תוכנית בנייה',
+  // "מוכן במלאי" = כן: רהיט גמור שכבר נמצא בסדנה (דגם תצוגה, החזרה, יחידה אחת). מופיע באתר תחת "מוכן עכשיו".
+  'מוכן במלאי', 'הערת מלאי', 'הערת מלאי באנגלית'];
 const PCOL = {}; PRODUCT_HEADERS.forEach(function (h, i) { PCOL[h] = i; });
 const ROOMS = { 'חדר שינה': 'bedroom', 'מרפסת וגינה': 'outdoor', 'מטבח': 'kitchen', 'סלון': 'living', 'פינת אוכל ושבת': 'dining', 'מתנות': 'gifts' };
 const CARE_TYPES = { 'פנים': 'indoor', 'חוץ': 'outdoor', 'קרש': 'board' };
@@ -90,6 +92,7 @@ function setup() {
   const yesNo = SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build();
   products.getRange(2, PCOL['הצג באתר'] + 1, 499, 1).setDataValidation(yesNo);
   products.getRange(2, PCOL['חדש'] + 1, 499, 1).setDataValidation(yesNo);
+  products.getRange(2, PCOL['מוכן במלאי'] + 1, 499, 1).setDataValidation(yesNo);
   products.getRange(2, PCOL['חדר'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(ROOMS), true).build());
   products.getRange(2, PCOL['סוג טיפול'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(CARE_TYPES), true).build());
   if (products.getLastRow() < 2) {
@@ -717,6 +720,7 @@ function publicProducts_() {
       size: [n(r, 'אורך (ס"מ)'), n(r, 'עומק (ס"מ)'), n(r, 'גובה (ס"מ)')],
       sizeNote: g(r, 'הערת מידה באנגלית'), sizeNote_he: g(r, 'הערת מידה'),
       leadWeeks: g(r, 'זמן הכנה (שבועות)'), care: CARE_TYPES[g(r, 'סוג טיפול')] || 'indoor',
+      ready: g(r, 'מוכן במלאי') === 'כן', readyNote: g(r, 'הערת מלאי באנגלית') || g(r, 'הערת מלאי'), readyNote_he: g(r, 'הערת מלאי'),
       price: n(r, 'מחיר (₪)'), checkout: { url: '' }, photos: photos
     };
   });

@@ -8,10 +8,12 @@ def R(): return '' if LANG == 'he' else '../'
 ICON_PREV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
 ICON_NEXT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
 ICON_RE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'
-WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'
+# WhatsApp logo (phone in a speech bubble), drawn in the button's text colour
+WA_PATH = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z'
+WA_ICON = f'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{WA_PATH}"/></svg>'
 HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
 
-HE_ONLY = {'404.html', 'accessibility.html', 'privacy.html', 'terms.html'}
+HE_ONLY = {'404.html'}
 
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
@@ -40,7 +42,7 @@ def head(name, title, desc, theme, cur, over):
 <a href="index.html" class="logo" aria-label="{tr('shoresh home', 'שורש, דף הבית')}"><span class="logo-mark" aria-hidden="true"></span><span>{tr('shoresh', 'שורש')}<span class="dot">.</span></span></a>
 <button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">{tr('Menu', 'תפריט')}</button>
 <nav id="nav" class="nav" aria-label="{tr('Main', 'ראשי')}">
-<a href="collection.html"{c('shop')}>{tr('Shop by room', 'חנות לפי חדר')}</a>
+<a href="collection.html"{c('shop')}>{tr('Shop', 'חנות')}</a>
 <a href="collection.html#outdoor">{tr('Outdoor', 'מרפסת וגינה')}</a>
 <a href="collection.html#gifts">{tr('Gifts', 'מתנות')}</a>
 <a href="plans.html"{c('plans')}>{tr('Plans', 'תוכניות בנייה')}</a>
@@ -73,7 +75,7 @@ def newsletter(idp, big=False):
 
 def foot():
     legal = f'''<nav aria-label="{tr('Legal', 'מסמכים משפטיים')}" class="legal-links">
-<a href="{R()}terms.html" lang="he">תקנון</a><a href="{R()}terms.html#cancel" lang="he"><strong>ביטול עסקה</strong></a><a href="{R()}privacy.html" lang="he">מדיניות פרטיות</a><a href="{R()}accessibility.html" lang="he">הצהרת נגישות</a>
+<a href="terms.html">{tr('Terms', 'תקנון')}</a><a href="terms.html#cancel"><strong>{tr('Cancellations', 'ביטול עסקה')}</strong></a><a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a><a href="accessibility.html">{tr('Accessibility statement', 'הצהרת נגישות')}</a>
 </nav>'''
     return f'''</main>
 <footer class="site-footer">
@@ -92,7 +94,7 @@ def foot():
 </div>
 </div>
 </footer>
-<a class="wa-float" data-wa aria-label="{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg></a>
+<a class="wa-float" data-wa aria-label="{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{WA_PATH}"/></svg></a>
 <script src="{R()}assets/site-data.js"></script>
 <script src="{R()}assets/checkout.js"></script>
 <script src="{R()}assets/model3d.js"></script>
@@ -152,7 +154,7 @@ def order_form(idp, product_select=True):
 <div class="field full"><label for="{idp}-msg">{tr('Notes (e.g. floor, access, delivery times)', 'הערות (למשל קומה, גישה לבית, זמני משלוח)')}</label><textarea id="{idp}-msg" name="message" rows="4"></textarea></div>
 <div class="field full">
 <button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
-<p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="{R()}privacy.html" lang="he">{tr('Privacy policy (Hebrew)', 'מדיניות פרטיות')}</a></p>
+<p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
 <p data-status></p>
 </div>
 </form>'''
@@ -166,16 +168,17 @@ def home():
 <h1>{tr('Wood, made for the way you <span class="serif">live.</span>', 'עץ, בדיוק לאופן שבו <span class="serif">אתם חיים.</span>')}</h1>
 </div>
 </section>
+<section class="l-section" id="ready" hidden>
+<div class="wrap">
+<div class="l-head"><h2>{tr('Ready <span class="serif">now</span>', 'מוכן <span class="serif">עכשיו</span>')}</h2><a href="collection.html#ready">{tr('All ready pieces', 'לכל הרהיטים המוכנים')}</a></div>
+<p class="muted" style="margin:-8px 0 24px;max-width:560px">{tr('Finished pieces already in the workshop. One of each.', 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.')}</p>
+<div class="products" data-ready></div>
+</div>
+</section>
 <section class="l-section" id="products">
 <div class="wrap">
 <div class="l-head"><h2>{tr('All <span class="serif">products</span>', 'כל <span class="serif">המוצרים</span>')}</h2></div>
 <div class="products" data-all></div>
-</div>
-</section>
-<section class="l-section" id="rooms" style="scroll-margin-top:24px">
-<div class="wrap">
-<div class="l-head"><h2>{tr('Shop by <span class="serif">room</span>', 'קנו לפי <span class="serif">חדר</span>')}</h2></div>
-<div class="rooms" data-rooms></div>
 </div>
 </section>
 <section class="l-section" data-str>
@@ -224,10 +227,10 @@ def collection():
     return f'''
 <section class="l-section" style="padding-top:64px">
 <div class="wrap">
-<p class="eyebrow">{tr('SHOP BY ROOM', 'חנות לפי חדר')}</p>
+<p class="eyebrow">{tr('SHOP', 'חנות')}</p>
 <h1 class="page-title" data-coll-title>{tr('Everything', 'הכול')}</h1>
 <p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
-<div class="chip-row plain" role="group" aria-label="{tr('Rooms', 'חדרים')}" data-room-chips></div>
+<p style="margin:16px 0 0" data-coll-all hidden><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></p>
 <h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
 <p class="muted small" style="margin:24px 0 18px" data-coll-count aria-live="polite"></p>
 <div class="products" data-collection></div>
@@ -238,7 +241,7 @@ def collection():
 def product():
     return f'''
 <div data-product-page>
-<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="collection.html">{tr('Shop', 'חנות')}</a> / <a href="collection.html" data-p-room-link data-p="room"></a> / <span data-p="name" aria-current="page"></span></nav>
+<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="collection.html">{tr('Shop', 'חנות')}</a> / <span data-p="name" aria-current="page"></span></nav>
 <section class="l-section" style="padding-top:28px">
 <div class="wrap product-layout">
 <div class="gallery" data-gallery>
@@ -261,7 +264,7 @@ def product():
 <a class="btn btn-accent" href="#order">{tr('Order', 'להזמנה')}</a>
 <a class="btn btn-ghost" data-order-wa>{WA_ICON}{tr('Ask on WhatsApp', 'שאלה בוואטסאפ')}</a>
 </div>
-<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="{R()}terms.html#cancel" lang="he">{tr('Cancellation policy (Hebrew)', 'מדיניות ביטול')}</a></p>
+<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="terms.html#cancel">{tr('Cancellation policy', 'מדיניות ביטול')}</a></p>
 <details class="care"><summary>{tr('Care instructions', 'הוראות טיפוח')}</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
 </div>
@@ -379,7 +382,7 @@ def plan_page():
 <dt>{tr('FORMAT', 'פורמט')}</dt><dd>{tr('PDF + 3D build guide, instant download', 'PDF ומדריך בנייה בתלת־ממד, הורדה מיידית')}</dd>
 </dl>
 <a class="btn btn-accent" data-buy-plan style="width:100%">{tr('Buy the plan', 'לקניית התוכנית')}</a>
-<p class="notice" style="margin:0">{tr('Secure checkout. You may sell what you build; please don’t share the file.', 'תשלום מאובטח. מותר למכור את מה שבניתם, אבל לא לשתף את הקובץ.')} <a href="{R()}terms.html" lang="he">{tr('Licence (Hebrew)', 'רישיון שימוש')}</a></p>
+<p class="notice" style="margin:0">{tr('Secure checkout. You may sell what you build; please don’t share the file.', 'תשלום מאובטח. מותר למכור את מה שבניתם, אבל לא לשתף את הקובץ.')} <a href="terms.html">{tr('Licence', 'רישיון שימוש')}</a></p>
 <a class="btn btn-ghost" data-finished style="width:100%">{tr('In Israel? Order it finished', 'בישראל? להזמנת הרהיט מוגמר')}</a>
 </div>
 </div>
@@ -458,7 +461,7 @@ def notfound():
 <p class="eyebrow">{tr('PAGE NOT FOUND', 'העמוד לא נמצא')}</p>
 <h1 class="page-title">{tr('This page has <span class="serif">moved.</span>', 'העמוד <span class="serif">עבר דירה.</span>')}</h1>
 <p class="muted" style="margin:18px 0 32px;max-width:520px">{tr('The link may be old, or the page may have a new address.', 'ייתכן שהקישור ישן, או שלעמוד יש כתובת חדשה.')}</p>
-<div class="btn-row"><a class="btn btn-accent" href="{R()}index.html">{tr('Go to the home page', 'לדף הבית')}</a><a class="btn btn-ghost" href="{R()}collection.html">{tr('Shop by room', 'לחנות')}</a></div>
+<div class="btn-row"><a class="btn btn-accent" href="{R()}index.html">{tr('Go to the home page', 'לדף הבית')}</a><a class="btn btn-ghost" href="{R()}collection.html">{tr('Go to the shop', 'לחנות')}</a></div>
 </div>
 </section>
 '''
@@ -472,7 +475,7 @@ for LANG in ('he', 'en'):
     page('index.html', tr('shoresh — handmade wood furniture for the way you live', 'שורש — רהיטי עץ בעבודת יד'),
          tr('Solid-wood furniture for the bedroom, kitchen, living room, balcony and garden. Handmade in Israel, delivered and assembled.', 'רהיטים מעץ מלא לחדר השינה, למטבח, לסלון, למרפסת ולגינה. עבודת יד בישראל, עם משלוח והרכבה.'),
          home(), over=True)
-    page('collection.html', tr('Shop by room | shoresh', 'חנות לפי חדר | שורש'), tr('Handmade solid-wood furniture by room.', 'רהיטים מעץ מלא בעבודת יד, לפי חדר.'), collection(), cur='shop')
+    page('collection.html', tr('Shop | shoresh', 'חנות | שורש'), tr('Handmade solid-wood furniture, built to order in Israel.', 'רהיטים מעץ מלא בעבודת יד, נבנים לפי הזמנה בישראל.'), collection(), cur='shop')
     page('product.html', tr('Product | shoresh', 'מוצר | שורש'), tr('Handmade solid-wood furniture, built to order in Israel.', 'רהיט מעץ מלא בעבודת יד, נבנה לפי הזמנה בישראל.'), product(), cur='shop')
     page('plans.html', tr('Woodworking plans with 3D build guides | shoresh', 'תוכניות בנייה עם הדמיה בתלת־ממד | שורש'),
          tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')
@@ -486,4 +489,9 @@ spec = importlib.util.spec_from_file_location('legal', str(pathlib.Path(__file__
 page('accessibility.html', 'הצהרת נגישות | שורש', 'הצהרת הנגישות של האתר ופרטי רכז הנגישות.', legal.ACCESSIBILITY)
 page('privacy.html', 'מדיניות פרטיות | שורש', 'איזה מידע נאסף באתר, למה, ומה הזכויות שלכם.', legal.PRIVACY)
 page('terms.html', 'תקנון האתר וביטול עסקה | שורש', 'תנאי השימוש, ההזמנה, הביטול וההחזרות באתר.', legal.TERMS)
+LANG = 'en'
+spec = importlib.util.spec_from_file_location('legal_en', str(pathlib.Path(__file__).resolve().parent / 'legal_en.py')); legal_en = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal_en)
+page('accessibility.html', 'Accessibility statement | shoresh', 'The site accessibility statement and the accessibility coordinator.', legal_en.ACCESSIBILITY)
+page('privacy.html', 'Privacy policy | shoresh', 'What information the site collects, why, and your rights.', legal_en.PRIVACY)
+page('terms.html', 'Terms of use and cancellations | shoresh', 'Terms of use, ordering, cancellations and returns.', legal_en.TERMS)
 print('built:', sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob('*.html')))
