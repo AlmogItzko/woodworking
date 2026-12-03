@@ -21,7 +21,12 @@
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function apply() {
-    root.style.fontSize = state.size ? (100 + state.size * 12.5) + '%' : '';
+    // the site's sizes are in px, so changing the root font size did nothing; zoom scales text and layout together
+    // and reflows the page like browser zoom (no sideways scrolling)
+    var z = state.size ? 1 + state.size * 0.125 : '';
+    document.body.style.zoom = z;
+    // keep the accessibility button and panel at their normal size so they stay usable
+    document.querySelectorAll('.a11y-btn, .a11y-panel').forEach(function (el) { el.style.zoom = z ? 1 / z : ''; });
     TOGGLES.forEach(function (k) { root.classList.toggle('a11y-' + k, !!state[k]); });
     document.querySelectorAll('[data-a11y]').forEach(function (b) {
       b.setAttribute('aria-pressed', state[b.getAttribute('data-a11y')] ? 'true' : 'false');
@@ -51,6 +56,7 @@
 
   document.body.appendChild(btn);
   document.body.appendChild(panel);
+  apply();
 
   function open(v) {
     panel.hidden = !v; btn.setAttribute('aria-expanded', v ? 'true' : 'false');
