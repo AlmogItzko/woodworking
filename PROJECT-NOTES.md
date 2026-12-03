@@ -97,3 +97,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 ## Change log
 - 2026-12-03: Notes file created. Build and test tools moved into `dev/`.
 - 2026-12-03: Unified text styles across the site (one type scale, no monospace, consistent headings, buttons and labels).
+- 2026-12-03 07:26: Scheduled run test: pipeline works (clone, branch, test, merge).
