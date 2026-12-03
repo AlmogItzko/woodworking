@@ -73,7 +73,15 @@ python3 dev/type_audit.py               # text styles per role (consistency)
 ## 8. Scheduled runs (automatic)
 Each run, in order:
 1. Read this file.
-2. **To-do Sheet** (Google Sheets connector): do open tasks by priority. For each: do it, test, push, then set its status and write a short note of what was done. Tasks that need a design/copy decision or the owner's accounts: set status to "needs owner" with a one-line question.
+2. **To-do Sheet** (Google Sheets connector): spreadsheet ID `1XeiRS8_NEj3zcOWR08_rahHBbqV1iZOskKXHhRNy7do`, tab `Sheet1`.
+   Columns: A **Issue** · B **Desription** · C **Status** · D **Claude notes** · E **Updated** (date-time, Asia/Jerusalem).
+   Statuses:
+   - `BACKLOG`: to do. Runs take these, top to bottom.
+   - `IN PROGRESS`: a run is working on it (set it before starting). If a task has been IN PROGRESS for more than 3 hours, a previous run died: take it again.
+   - `DONE`: finished and merged. Note in D: what changed, branch name, commit.
+   - `NEEDS OWNER`: needs a decision, the owner's accounts, or an action only the owner can do (e.g. pasting `Code.gs` into Apps Script). Note in D: one short question or the exact steps.
+   - `SUGGESTION`: an idea added by a run (site review or comparison with other sites). **Do not work on these** until the owner changes them to BACKLOG.
+   Tasks that change `google-sheets/Code.gs`: implement and test in the repo (mock tests), merge, then set NEEDS OWNER with: paste the new Code.gs, run `setup` if tabs/columns were added, Deploy → Manage deployments → New version.
 3. When no open tasks remain: **review the site** (accessibility, layout at 390/1280, both languages, broken links, console errors, performance, text errors). Fix clear problems; add the rest to the to-do Sheet.
 4. **Compare with similar sites** (Israeli and international woodworking / furniture boutiques, Etsy shops, build-plan sellers). Add concrete improvement ideas to the to-do Sheet, marked as suggestions, for the owner or the next run.
 5. Add a line to the change log below.
@@ -98,3 +106,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-03: Notes file created. Build and test tools moved into `dev/`.
 - 2026-12-03: Unified text styles across the site (one type scale, no monospace, consistent headings, buttons and labels).
 - 2026-12-03 07:26: Scheduled run test: pipeline works (clone, branch, test, merge).
+- 2026-12-03: To-do Sheet connected (statuses BACKLOG / IN PROGRESS / DONE / NEEDS OWNER / SUGGESTION). Daily scheduled runs created.
