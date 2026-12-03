@@ -40,7 +40,7 @@ def head(name, title, desc, theme, cur, over):
 <a href="index.html" class="logo" aria-label="{tr('shoresh home', 'שורש, דף הבית')}"><span class="logo-mark" aria-hidden="true"></span><span>{tr('shoresh', 'שורש')}<span class="dot">.</span></span></a>
 <button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">{tr('Menu', 'תפריט')}</button>
 <nav id="nav" class="nav" aria-label="{tr('Main', 'ראשי')}">
-<a href="collection.html"{c('shop')}>{tr('Shop by room', 'חנות לפי חדר')}</a>
+<a href="collection.html"{c('shop')}>{tr('Shop', 'חנות')}</a>
 <a href="collection.html#outdoor">{tr('Outdoor', 'מרפסת וגינה')}</a>
 <a href="collection.html#gifts">{tr('Gifts', 'מתנות')}</a>
 <a href="plans.html"{c('plans')}>{tr('Plans', 'תוכניות בנייה')}</a>
@@ -179,12 +179,6 @@ def home():
 <div class="products" data-all></div>
 </div>
 </section>
-<section class="l-section" id="rooms" style="scroll-margin-top:24px">
-<div class="wrap">
-<div class="l-head"><h2>{tr('Shop by <span class="serif">room</span>', 'קנו לפי <span class="serif">חדר</span>')}</h2></div>
-<div class="rooms" data-rooms></div>
-</div>
-</section>
 <section class="l-section" data-str>
 <div class="wrap str">
 <div class="str-copy">
@@ -231,10 +225,10 @@ def collection():
     return f'''
 <section class="l-section" style="padding-top:64px">
 <div class="wrap">
-<p class="eyebrow">{tr('SHOP BY ROOM', 'חנות לפי חדר')}</p>
+<p class="eyebrow">{tr('SHOP', 'חנות')}</p>
 <h1 class="page-title" data-coll-title>{tr('Everything', 'הכול')}</h1>
 <p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
-<div class="chip-row plain" role="group" aria-label="{tr('Rooms', 'חדרים')}" data-room-chips></div>
+<p style="margin:16px 0 0" data-coll-all hidden><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></p>
 <h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
 <p class="muted small" style="margin:24px 0 18px" data-coll-count aria-live="polite"></p>
 <div class="products" data-collection></div>
@@ -245,7 +239,7 @@ def collection():
 def product():
     return f'''
 <div data-product-page>
-<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="collection.html">{tr('Shop', 'חנות')}</a> / <a href="collection.html" data-p-room-link data-p="room"></a> / <span data-p="name" aria-current="page"></span></nav>
+<nav class="wrap crumbs" aria-label="{tr('Breadcrumb', 'מיקום בעמוד')}"><a href="collection.html">{tr('Shop', 'חנות')}</a> / <span data-p="name" aria-current="page"></span></nav>
 <section class="l-section" style="padding-top:28px">
 <div class="wrap product-layout">
 <div class="gallery" data-gallery>
@@ -465,7 +459,7 @@ def notfound():
 <p class="eyebrow">{tr('PAGE NOT FOUND', 'העמוד לא נמצא')}</p>
 <h1 class="page-title">{tr('This page has <span class="serif">moved.</span>', 'העמוד <span class="serif">עבר דירה.</span>')}</h1>
 <p class="muted" style="margin:18px 0 32px;max-width:520px">{tr('The link may be old, or the page may have a new address.', 'ייתכן שהקישור ישן, או שלעמוד יש כתובת חדשה.')}</p>
-<div class="btn-row"><a class="btn btn-accent" href="{R()}index.html">{tr('Go to the home page', 'לדף הבית')}</a><a class="btn btn-ghost" href="{R()}collection.html">{tr('Shop by room', 'לחנות')}</a></div>
+<div class="btn-row"><a class="btn btn-accent" href="{R()}index.html">{tr('Go to the home page', 'לדף הבית')}</a><a class="btn btn-ghost" href="{R()}collection.html">{tr('Go to the shop', 'לחנות')}</a></div>
 </div>
 </section>
 '''
@@ -479,7 +473,7 @@ for LANG in ('he', 'en'):
     page('index.html', tr('shoresh — handmade wood furniture for the way you live', 'שורש — רהיטי עץ בעבודת יד'),
          tr('Solid-wood furniture for the bedroom, kitchen, living room, balcony and garden. Handmade in Israel, delivered and assembled.', 'רהיטים מעץ מלא לחדר השינה, למטבח, לסלון, למרפסת ולגינה. עבודת יד בישראל, עם משלוח והרכבה.'),
          home(), over=True)
-    page('collection.html', tr('Shop by room | shoresh', 'חנות לפי חדר | שורש'), tr('Handmade solid-wood furniture by room.', 'רהיטים מעץ מלא בעבודת יד, לפי חדר.'), collection(), cur='shop')
+    page('collection.html', tr('Shop | shoresh', 'חנות | שורש'), tr('Handmade solid-wood furniture, built to order in Israel.', 'רהיטים מעץ מלא בעבודת יד, נבנים לפי הזמנה בישראל.'), collection(), cur='shop')
     page('product.html', tr('Product | shoresh', 'מוצר | שורש'), tr('Handmade solid-wood furniture, built to order in Israel.', 'רהיט מעץ מלא בעבודת יד, נבנה לפי הזמנה בישראל.'), product(), cur='shop')
     page('plans.html', tr('Woodworking plans with 3D build guides | shoresh', 'תוכניות בנייה עם הדמיה בתלת־ממד | שורש'),
          tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')

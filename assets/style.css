@@ -257,16 +257,6 @@ a:hover .ph .zoom,a:focus-visible .ph .zoom{transform:scale(1.04)}
 .l-hero .kicker{margin:0 0 14px;font-weight:600;letter-spacing:.06em;font-size:14px}
 .trust{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px 24px;padding-top:48px;font-size:15px;color:var(--muted)}
 
-/* rooms mosaic */
-.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:300px;gap:20px}
-.rooms a{position:relative;display:block;text-decoration:none;color:#FFFFFF}
-.rooms a .ph{position:absolute;inset:0}
-.rooms .tall{grid-row:span 2}.rooms .wide{grid-column:span 2}
-.room-label{position:absolute;left:26px;bottom:22px;right:26px;z-index:1}
-.room-label strong{display:block;font-size:32px;letter-spacing:-0.02em;line-height:1.1}
-.room-label span{font-weight:500}
-@media (max-width:900px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:240px}.rooms .wide{grid-column:span 2}}
-@media (max-width:560px){.rooms{grid-template-columns:minmax(0,1fr);grid-auto-rows:220px}.rooms .tall{grid-row:span 1}.rooms .wide{grid-column:span 1}.room-label strong{font-size:26px}}
 
 /* shop the room */
 .str{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
@@ -374,7 +364,6 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 @media (max-width:600px){#free-plan .split{padding:24px !important}}
 .plan-link,.crumbs a,.spot-card a,.site-footer a,.legal-nav a{display:inline-flex;align-items:center;min-height:24px} /* 2.5.8 target size */
 .p-row + .plan-link{margin-top:2px}
-.room-label{left:16px;right:auto;bottom:16px;padding:10px 16px 12px;border-radius:14px;background:rgba(15,18,22,0.62)}  /* text stays readable on any photo */
 .l-hero .ph::after{content:"";position:absolute;inset:0;background:rgba(10,12,15,0.4);z-index:0}
 .l-hero .ph .ph-note{z-index:1}
 
@@ -387,7 +376,6 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .card .level{left:auto;inset-inline-start:14px}
 .ph .ph-note{left:auto;inset-inline-start:16px}
 .l-hero .ph .ph-note{inset-inline-start:auto;inset-inline-end:24px}
-.room-label{left:auto;right:auto;inset-inline-start:16px}
 .str-photo .ph .ph-note{inset-inline-start:16px}
 @media (max-width:600px){.l-hero .ph .ph-note{inset-inline:16px}}
 

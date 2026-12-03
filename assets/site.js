@@ -105,22 +105,6 @@
   }
 
   /* ---------- home ---------- */
-  var mosaic = $('[data-rooms]');
-  if (mosaic) {
-    var shapes = ['tall', 'wide', '', '', 'wide', ''];
-    SHOP.rooms.forEach(function (r, i) {
-      var a = document.createElement('a');
-      a.href = 'collection.html#' + r.id; if (shapes[i]) a.className = shapes[i];
-      a.innerHTML = photoHTML(r.photo ? { src: r.photo, alt: '' } : null, TONES[r.id] || '#55606A', L(r, 'note')).replace('<span class="ph-note', '<div class="zoom"></div><span class="ph-note') +
-        '<span class="room-label"><strong>' + esc(L(r, 'name')) + '</strong><span>' + esc(L(r, 'line')) + '</span></span>';
-      mosaic.appendChild(a);
-    });
-  }
-  var all = $('[data-all]');
-  if (all) {
-    PRODUCTS.forEach(function (p) { all.appendChild(productCard(p)); });
-    if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
-  }
   // "Ready now": finished pieces already in the workshop ("מוכן במלאי" = כן in the Sheet); hidden when there are none
   var readyBox = $('[data-ready]');
   if (readyBox) {
@@ -159,18 +143,11 @@
   if (coll) {
     var items = PRODUCTS.map(function (p) { var el = productCard(p); coll.appendChild(el); return { p: p, el: el }; });
     if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
-    var chips = $('[data-room-chips]');
-    [{ id: 'all', name: T.everything, name_he: T.everything }].concat(SHOP.rooms).forEach(function (r) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = L(r, 'name'); b.setAttribute('data-room-chip', r.id);
-      b.addEventListener('click', function () { if (r.id === 'all') { history.replaceState(null, '', location.pathname); apply(); } else location.hash = r.id; });
-      chips.appendChild(b);
-    });
     var apply = function () {
       var cur = hashId(); if (!room(cur).id && cur !== 'ready') cur = 'all';
       var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : room(cur), n = 0;
       items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
-      $$('[data-room-chip]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room-chip') === cur ? 'true' : 'false'); });
+      var allLink = $('[data-coll-all]'); if (allLink) allLink.hidden = cur === 'all';
       $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
       $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : L(r, 'line') + T.roomLine;
       $('[data-coll-count]').textContent = T.pieces(n);
@@ -203,8 +180,6 @@
     set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
     set('price', CO.priceText(prod, 'physical'));
-    set('room', L(room(prod.room), 'name'));
-    var crumbRoom = $('[data-p-room-link]', pp); if (crumbRoom) crumbRoom.href = 'collection.html#' + prod.room;
 
     // gallery
     var gal = $('[data-gallery]', pp), main = $('[data-gallery-main]', gal), thumbs = $('[data-gallery-thumbs]', gal);
