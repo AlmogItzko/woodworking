@@ -11,7 +11,7 @@ ICON_RE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'
 HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
 
-HE_ONLY = {'404.html', 'accessibility.html', 'privacy.html', 'terms.html'}
+HE_ONLY = {'404.html'}
 
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
@@ -73,7 +73,7 @@ def newsletter(idp, big=False):
 
 def foot():
     legal = f'''<nav aria-label="{tr('Legal', 'מסמכים משפטיים')}" class="legal-links">
-<a href="{R()}terms.html" lang="he">תקנון</a><a href="{R()}terms.html#cancel" lang="he"><strong>ביטול עסקה</strong></a><a href="{R()}privacy.html" lang="he">מדיניות פרטיות</a><a href="{R()}accessibility.html" lang="he">הצהרת נגישות</a>
+<a href="terms.html">{tr('Terms', 'תקנון')}</a><a href="terms.html#cancel"><strong>{tr('Cancellations', 'ביטול עסקה')}</strong></a><a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a><a href="accessibility.html">{tr('Accessibility statement', 'הצהרת נגישות')}</a>
 </nav>'''
     return f'''</main>
 <footer class="site-footer">
@@ -152,7 +152,7 @@ def order_form(idp, product_select=True):
 <div class="field full"><label for="{idp}-msg">{tr('Notes (e.g. floor, access, delivery times)', 'הערות (למשל קומה, גישה לבית, זמני משלוח)')}</label><textarea id="{idp}-msg" name="message" rows="4"></textarea></div>
 <div class="field full">
 <button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
-<p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="{R()}privacy.html" lang="he">{tr('Privacy policy (Hebrew)', 'מדיניות פרטיות')}</a></p>
+<p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
 <p data-status></p>
 </div>
 </form>'''
@@ -261,7 +261,7 @@ def product():
 <a class="btn btn-accent" href="#order">{tr('Order', 'להזמנה')}</a>
 <a class="btn btn-ghost" data-order-wa>{WA_ICON}{tr('Ask on WhatsApp', 'שאלה בוואטסאפ')}</a>
 </div>
-<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="{R()}terms.html#cancel" lang="he">{tr('Cancellation policy (Hebrew)', 'מדיניות ביטול')}</a></p>
+<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="terms.html#cancel">{tr('Cancellation policy', 'מדיניות ביטול')}</a></p>
 <details class="care"><summary>{tr('Care instructions', 'הוראות טיפוח')}</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
 </div>
@@ -379,7 +379,7 @@ def plan_page():
 <dt>{tr('FORMAT', 'פורמט')}</dt><dd>{tr('PDF + 3D build guide, instant download', 'PDF ומדריך בנייה בתלת־ממד, הורדה מיידית')}</dd>
 </dl>
 <a class="btn btn-accent" data-buy-plan style="width:100%">{tr('Buy the plan', 'לקניית התוכנית')}</a>
-<p class="notice" style="margin:0">{tr('Secure checkout. You may sell what you build; please don’t share the file.', 'תשלום מאובטח. מותר למכור את מה שבניתם, אבל לא לשתף את הקובץ.')} <a href="{R()}terms.html" lang="he">{tr('Licence (Hebrew)', 'רישיון שימוש')}</a></p>
+<p class="notice" style="margin:0">{tr('Secure checkout. You may sell what you build; please don’t share the file.', 'תשלום מאובטח. מותר למכור את מה שבניתם, אבל לא לשתף את הקובץ.')} <a href="terms.html">{tr('Licence', 'רישיון שימוש')}</a></p>
 <a class="btn btn-ghost" data-finished style="width:100%">{tr('In Israel? Order it finished', 'בישראל? להזמנת הרהיט מוגמר')}</a>
 </div>
 </div>
@@ -486,4 +486,9 @@ spec = importlib.util.spec_from_file_location('legal', str(pathlib.Path(__file__
 page('accessibility.html', 'הצהרת נגישות | שורש', 'הצהרת הנגישות של האתר ופרטי רכז הנגישות.', legal.ACCESSIBILITY)
 page('privacy.html', 'מדיניות פרטיות | שורש', 'איזה מידע נאסף באתר, למה, ומה הזכויות שלכם.', legal.PRIVACY)
 page('terms.html', 'תקנון האתר וביטול עסקה | שורש', 'תנאי השימוש, ההזמנה, הביטול וההחזרות באתר.', legal.TERMS)
+LANG = 'en'
+spec = importlib.util.spec_from_file_location('legal_en', str(pathlib.Path(__file__).resolve().parent / 'legal_en.py')); legal_en = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal_en)
+page('accessibility.html', 'Accessibility statement | shoresh', 'The site accessibility statement and the accessibility coordinator.', legal_en.ACCESSIBILITY)
+page('privacy.html', 'Privacy policy | shoresh', 'What information the site collects, why, and your rights.', legal_en.PRIVACY)
+page('terms.html', 'Terms of use and cancellations | shoresh', 'Terms of use, ordering, cancellations and returns.', legal_en.TERMS)
 print('built:', sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob('*.html')))

@@ -8,7 +8,7 @@
     contrast: 'ניגודיות גבוהה', mono: 'גווני אפור', links: 'הדגשת קישורים', font: 'גופן קריא',
     spacing: 'ריווח טקסט', motion: 'עצירת אנימציות', cursor: 'סמן גדול', headings: 'הדגשת כותרות', focus: 'הדגשת מיקוד'
   } : {
-    open: 'Accessibility menu', title: 'Accessibility', close: 'Close', reset: 'Reset settings', statement: 'Accessibility statement (Hebrew)',
+    open: 'Accessibility menu', title: 'Accessibility', close: 'Close', reset: 'Reset settings', statement: 'Accessibility statement',
     text: 'Text size', bigger: 'Larger text', smaller: 'Smaller text',
     contrast: 'High contrast', mono: 'Grayscale', links: 'Highlight links', font: 'Readable font',
     spacing: 'Text spacing', motion: 'Stop animations', cursor: 'Large cursor', headings: 'Highlight headings', focus: 'Highlight focus'
@@ -51,14 +51,14 @@
   panel.id = 'a11y-panel'; panel.className = 'a11y-panel'; panel.hidden = true;
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'a11y-title');
   if (he) panel.setAttribute('dir', 'rtl');
-  var statementHref = (document.documentElement.getAttribute('data-root') || '') + 'accessibility.html';
+  var statementHref = 'accessibility.html'; // each language has its own statement page
   panel.innerHTML =
     '<div class="a11y-head"><h2 id="a11y-title">' + T.title + '</h2><button type="button" class="a11y-x" aria-label="' + T.close + '">×</button></div>' +
     '<div class="a11y-size" role="group" aria-label="' + T.text + '"><span>' + T.text + '</span>' +
     '<button type="button" data-size="-1" aria-label="' + T.smaller + '">A−</button><span class="a11y-level" aria-live="polite"></span>' +
     '<button type="button" data-size="1" aria-label="' + T.bigger + '">A+</button></div>' +
     '<div class="a11y-grid">' + TOGGLES.map(function (k) { return '<button type="button" data-a11y="' + k + '" aria-pressed="false">' + T[k] + '</button>'; }).join('') + '</div>' +
-    '<div class="a11y-foot"><button type="button" class="a11y-reset">' + T.reset + '</button><a href="' + statementHref + '"' + (he ? '' : ' hreflang="he"') + '>' + T.statement + '</a></div>';
+    '<div class="a11y-foot"><button type="button" class="a11y-reset">' + T.reset + '</button><a href="' + statementHref + '"' + '>' + T.statement + '</a></div>';
 
   // right after the "skip to content" link, so keyboard users reach the menu early (it is fixed on screen anyway)
   var skip = document.querySelector('body > .skip');

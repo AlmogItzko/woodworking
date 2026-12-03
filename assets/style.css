@@ -353,6 +353,7 @@ html.a11y-focus :focus{outline:4px solid #FFEB3B !important;outline-offset:2px !
 
 /* legal pages */
 .legal{padding:64px 0 40px;font-family:'Assistant','Inter Tight',system-ui,sans-serif}
+.legal[lang="en"]{font-family:var(--sans)}
 .legal .wrap{max-width:820px}
 .legal h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
 .legal h2{font-size:24px;letter-spacing:-0.01em;margin:40px 0 12px;line-height:1.25}
