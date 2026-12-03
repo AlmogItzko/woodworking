@@ -144,6 +144,7 @@ function onOpen() {
     .addItem('יצירת דף עבודה לשורה המסומנת', 'workOrderForSelectedRow')
     .addItem('בדיקת תבנית חיתוך (תצוגה מקדימה)', 'previewCutsForSelectedRow')
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
+    .addItem('ייצוא הזמנות ל-PDF לפי תאריכים', 'showExportDialog')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -353,6 +354,89 @@ function showOrdersSummary() {
   sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 200);
   ss.setActiveSheet(sh);
   safeAlert_('סה"כ ' + s.count + ' הזמנות (' + s.cancelled + ' בוטלו).\nהכנסות משולמות: ' + money(s.paid) + ' (' + s.paidCount + ' הזמנות)\nפתוחות: ' + money(s.open) + ' (' + s.openCount + ' הזמנות)\n\nהפירוט המלא בלשונית "' + SHEETS.SUMMARY + '".');
+}
+
+/* ======================= ייצוא הזמנות ל-PDF לפי תאריכים ======================= */
+/** שורות הזמנה בטווח תאריכים (כולל שני הימים). from/to בפורמט YYYY-MM-DD. שורות בלי תאריך לא נכללות. */
+function filterOrdersByDate(rows, from, to, includeCancelled) {
+  const day = function (str, end) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], end ? 23 : 0, end ? 59 : 0, end ? 59 : 0, end ? 999 : 0) : null; };
+  const a = day(from, false), b = day(to, true);
+  if (!a || !b) throw new Error('יש לבחור תאריך התחלה ותאריך סיום.');
+  if (a > b) throw new Error('תאריך ההתחלה מאוחר מתאריך הסיום.');
+  return rows.filter(function (r) {
+    if (!String(r[COL['מספר הזמנה'] - 1] || '').trim()) return false;
+    if (!includeCancelled && String(r[COL['סטטוס'] - 1] || '').trim() === CONFIG.CANCELLED_STATUS) return false;
+    const d = r[COL['תאריך'] - 1];
+    const dt = d instanceof Date ? d : new Date(String(d || ''));
+    return !isNaN(dt) && dt >= a && dt <= b;
+  }).sort(function (x, y) { return new Date(x[COL['תאריך'] - 1]) - new Date(y[COL['תאריך'] - 1]); });
+}
+
+/** תפריט שורש ← "ייצוא הזמנות ל-PDF לפי תאריכים": חלון עם שני תאריכים. */
+function showExportDialog() {
+  const tz = Session.getScriptTimeZone(), now = new Date();
+  const first = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth(), 1), tz, 'yyyy-MM-dd');
+  const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  const html = '<!doctype html><html dir="rtl" lang="he"><head><base target="_top"><style>' +
+    'body{font-family:Arial,sans-serif;font-size:14px;color:#14181D;margin:4px}label{display:block;margin:10px 0 4px;font-weight:bold}' +
+    'input[type=date]{font-size:14px;padding:6px;width:100%;box-sizing:border-box}.row{margin-top:12px}' +
+    'button{margin-top:16px;padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}' +
+    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:14px;line-height:1.5}#msg a{color:#0B57D0;font-weight:bold}.err{color:#9B1C12}</style></head><body>' +
+    '<label for="from">מתאריך</label><input type="date" id="from" value="' + first + '">' +
+    '<label for="to">עד תאריך (כולל)</label><input type="date" id="to" value="' + today + '">' +
+    '<div class="row"><label style="display:inline;font-weight:normal"><input type="checkbox" id="cx"> לכלול הזמנות שבוטלו</label></div>' +
+    '<button id="go" type="button">יצירת PDF</button><div id="msg" role="status"></div>' +
+    '<script>var b=document.getElementById("go"),m=document.getElementById("msg");' +
+    'b.onclick=function(){b.disabled=true;m.className="";m.textContent="יוצר את הקובץ…";' +
+    'google.script.run.withSuccessHandler(function(r){b.disabled=false;' +
+    'if(!r.count){m.textContent="אין הזמנות בטווח התאריכים הזה.";return;}' +
+    'm.textContent="נוצר דוח עם "+r.count+" הזמנות. ";var a=document.createElement("a");a.href=r.url;a.target="_blank";a.textContent="פתיחת ה-PDF";m.appendChild(a);' +
+    'var sm=document.createElement("small");sm.textContent=" (נשמר גם ב-Drive, בתיקייה "+r.folder+")";m.appendChild(document.createElement("br"));m.appendChild(sm);})' +
+    '.withFailureHandler(function(e){b.disabled=false;m.className="err";m.textContent=e.message||String(e);})' +
+    '.exportOrdersPdf({from:document.getElementById("from").value,to:document.getElementById("to").value,includeCancelled:document.getElementById("cx").checked});};</script></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(340).setHeight(330), 'ייצוא הזמנות ל-PDF');
+}
+
+/** יוצר PDF של ההזמנות בטווח התאריכים ומחזיר { count, url, folder }. */
+function exportOrdersPdf(opts) {
+  opts = opts || {};
+  const ss = SpreadsheetApp.getActive(), orders = ss.getSheetByName(SHEETS.ORDERS);
+  const all = orders && orders.getLastRow() > 1 ? orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
+  const rows = filterOrdersByDate(all, opts.from, opts.to, !!opts.includeCancelled);
+  const folder = getFolder_();
+  if (!rows.length) return { count: 0, url: '', folder: folder.getName() };
+  const s = summarizeOrders(rows);
+  const g = function (r, h) { return r[COL[h] - 1]; };
+  const n = function (v) { const x = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
+  const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
+  const fmt = function (str) { const p = String(str).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+  const range = fmt(opts.from) + ' – ' + fmt(opts.to);
+  const doc = DocumentApp.create('דוח הזמנות ' + range);
+  const body = doc.getBody();
+  body.clear();
+  body.setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
+  const para = function (text, heading) { const p = body.appendParagraph(text); p.setLeftToRight(false); if (heading) p.setHeading(heading); return p; };
+  para(CONFIG.BUSINESS_NAME + ' — דוח הזמנות', DocumentApp.ParagraphHeading.TITLE);
+  para(range + (opts.includeCancelled ? ' · כולל הזמנות שבוטלו' : '') + ' · הופק ' + fmtDate_(new Date()));
+  para('סיכום', DocumentApp.ParagraphHeading.HEADING2);
+  table_(body, [
+    ['הזמנות', String(s.count) + (s.cancelled ? ' (' + s.cancelled + ' בוטלו)' : '')],
+    ['שולמו', s.paidCount + ' · ' + money(s.paid)],
+    ['פתוחות (עוד לא שולמו)', s.openCount + ' · ' + money(s.open)],
+    ['הנחות קופונים', money(s.discounts)],
+    ['דמי משלוח', money(s.shipping)]
+  ], false);
+  para('הזמנות', DocumentApp.ParagraphHeading.HEADING2);
+  table_(body, [['מספר', 'תאריך', 'לקוח', 'מוצר', 'סטטוס', 'סה"כ']].concat(rows.map(function (r) {
+    const price = n(g(r, 'מחיר (₪)')), ship = n(g(r, 'דמי משלוח (₪)'));
+    const total = String(g(r, 'סה"כ לתשלום (₪)')).trim() !== '' ? n(g(r, 'סה"כ לתשלום (₪)')) : price + ship;
+    return [g(r, 'מספר הזמנה'), fmtDate_(g(r, 'תאריך')), g(r, 'שם'), g(r, 'מוצר'), g(r, 'סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
+  })), true);
+  doc.saveAndClose();
+  const file = DriveApp.getFileById(doc.getId());
+  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName('דוח הזמנות ' + opts.from + ' עד ' + opts.to + '.pdf');
+  file.setTrashed(true);   // רק ה-PDF נשמר
+  return { count: rows.length, url: pdf.getUrl(), folder: folder.getName() };
 }
 
 function readOrder_(row) {
