@@ -64,6 +64,7 @@ node dev/gas_mock_test.js && node dev/gas_mock_test2.js && node dev/gas_mock_tes
 python3 dev/audit.py                    # accessibility/contrast/overflow audit (Playwright + /usr/bin/google-chrome)
 python3 dev/ftest.py                    # forms
 python3 dev/sending_test.py             # "sending" animation on forms
+python3 dev/a11y_panel_test.py          # accessibility menu (keyboard, every option, limits)
 python3 dev/zoom_over.py                # overflow at 150% text size
 python3 dev/type_audit.py               # text styles per role (consistency)
 ```
