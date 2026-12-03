@@ -1,11 +1,13 @@
 import asyncio, shutil
 from playwright.async_api import async_playwright
+SD = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }").replace("provider: 'sheets'", "provider: 'none'")
 B='file:///home/claude/site/'
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         errs=[]
         pg = await b.new_page(viewport={'width':1440,'height':900})
+        await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(B+'product.html#balcony-bench'); await pg.wait_for_timeout(800)
         await pg.click('#order [type=submit]'); await pg.wait_for_timeout(200)
@@ -28,6 +30,7 @@ async def main():
         for u,n in [('index.html','he-home'),('collection.html','he-coll'),('plans.html','he-plans'),('studio.html','he-studio')]:
             await pg.goto(B+u); await pg.wait_for_timeout(1500); await pg.screenshot(path=f'/home/claude/shots/{n}.png', full_page=(n=='he-home'))
         m = await b.new_page(viewport={'width':390,'height':844})
+        await m.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
         await m.goto(B+'product.html#oak-bed'); await m.wait_for_timeout(800); await m.screenshot(path='/home/claude/shots/he-product-m.png', full_page=True)
         print('errors:', errs)
         await b.close()

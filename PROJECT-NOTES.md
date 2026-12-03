@@ -52,6 +52,7 @@ Add a line to **Change log** at the bottom whenever you change something.
 - Accessibility: WCAG 2.2 AA + Israeli standard IS 5568. Keyboard, focus visible, contrast ≥ 4.5:1, target size ≥ 24px, reflow at 320px, no horizontal scroll at 150% text size on a 390px phone.
 - Both languages must stay in sync (every visible text has `name` and `name_he` or a `tr(en, he)` pair).
 - Mobile first: check 390px and 1280px.
+- **Typography:** one scale, defined at the end of `assets/style.css` ("Typography system"). Use its variables (`--t-hero`, `--t-h1`, `--t-h2`, `--t-h3`, `--t-card`, `--t-sub`, `--t-body`, `--t-small`, `--t-xs`) and classes (`.page-title`, `.subtitle`, `.body-text`, `.small`, `.eyebrow`). No inline font sizes in the generator. Fonts: Assistant (Hebrew), Inter Tight (English), Fraunces/Frank Ruhl only for quotes and the italic accent word. No monospace. Buttons 16px; compact 15px in the header, on cards and in the newsletter row. Check with `python3 dev/type_audit.py` (each role should have one style per language).
 
 ## 7. Testing (run before every push)
 The test scripts in `dev/` expect the site at `/home/claude/site` and screenshots at `/home/claude/shots`:
@@ -63,6 +64,7 @@ node dev/gas_mock_test.js && node dev/gas_mock_test2.js   # Apps Script logic (m
 python3 dev/audit.py                    # accessibility/contrast/overflow audit (Playwright + /usr/bin/google-chrome)
 python3 dev/ftest.py                    # forms
 python3 dev/zoom_over.py                # overflow at 150% text size
+python3 dev/type_audit.py               # text styles per role (consistency)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
@@ -94,3 +96,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 
 ## Change log
 - 2026-12-03: Notes file created. Build and test tools moved into `dev/`.
+- 2026-12-03: Unified text styles across the site (one type scale, no monospace, consistent headings, buttons and labels).

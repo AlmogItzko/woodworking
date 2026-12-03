@@ -178,7 +178,7 @@ def home():
 <div class="wrap str">
 <div class="str-copy">
 <p class="eyebrow">{tr('SHOP THE ROOM', 'קנו את החדר')}</p>
-<h2 style="font-size:clamp(36px,4.5vw,54px)">{tr('A balcony in <span class="serif">Tel Aviv</span>', 'מרפסת <span class="serif">בתל אביב</span>')}</h2>
+<h2>{tr('A balcony in <span class="serif">Tel Aviv</span>', 'מרפסת <span class="serif">בתל אביב</span>')}</h2>
 <p class="muted" style="margin:18px 0 0">{tr('Four pieces that turned a small balcony into the favourite room in the flat. Tap a point to see each one.', 'ארבעה רהיטים שהפכו מרפסת קטנה לחדר האהוב בבית. לחצו על נקודה כדי לראות כל אחד.')}</p>
 <div class="spot-card" data-str-card aria-live="polite"></div>
 </div>
@@ -200,8 +200,8 @@ def home():
 <div class="wrap">
 <a href="plans.html" class="plans-band">
 <div style="flex:1 1 520px">
-<p class="eyebrow" style="font-family:var(--mono);font-weight:500;letter-spacing:0">{tr('PREFER TO BUILD IT YOURSELF?', 'מעדיפים לבנות לבד?')}</p>
-<p style="margin:0;font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-0.02em;line-height:1.15">{tr('Every piece is also a plan, with a 3D build guide.', 'כל רהיט זמין גם כתוכנית בנייה, עם הדמיית הרכבה בתלת־ממד.')}</p>
+<p class="eyebrow">{tr('PREFER TO BUILD IT YOURSELF?', 'מעדיפים לבנות לבד?')}</p>
+<p class="band-title">{tr('Every piece is also a plan, with a 3D build guide.', 'כל רהיט זמין גם כתוכנית בנייה, עם הדמיית הרכבה בתלת־ממד.')}</p>
 </div>
 <span class="pb-cta">{tr('See the plans', 'לתוכניות הבנייה')}</span>
 </a>
@@ -209,9 +209,9 @@ def home():
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2 style="font-size:clamp(30px,4vw,44px)">{tr('In your homes', 'אצלכם בבית')}</h2><a href="#" style="font-weight:600">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
+<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#" style="font-weight:600">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
 <div class="ig"><div class="ph" style="background:#55606A"></div><div class="ph" style="background:#4E5A52"></div><div class="ph" style="background:#5B5F66"></div><div class="ph" style="background:#3F4A44"></div><div class="ph" style="background:#606A62"></div><div class="ph" style="background:#4A5560"></div></div>
-<p class="muted" style="font-size:14px;margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
+<p class="muted small" style="margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
 </div>
 </section>
 '''
@@ -225,7 +225,7 @@ def collection():
 <p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
 <div class="chip-row plain" role="group" aria-label="{tr('Rooms', 'חדרים')}" data-room-chips></div>
 <h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
-<p class="muted" style="margin:24px 0 18px;font-size:15px" data-coll-count aria-live="polite"></p>
+<p class="muted small" style="margin:24px 0 18px" data-coll-count aria-live="polite"></p>
 <div class="products" data-collection></div>
 </div>
 </section>
@@ -243,9 +243,9 @@ def product():
 </div>
 <div class="product-info">
 <h1 class="page-title" data-p="name"></h1>
-<p class="muted" style="font-size:19px;margin:12px 0 0" data-p="meta"></p>
+<p class="muted subtitle" style="margin:12px 0 0" data-p="meta"></p>
 <p class="p-big-price" data-p="price"></p>
-<p data-p="desc" style="font-size:18px"></p>
+<p class="body-text" data-p="desc"></p>
 <dl class="specs light">
 <dt>{tr('Wood', 'עץ')}</dt><dd data-p="wood"></dd>
 <dt>{tr('Size', 'מידות')}</dt><dd data-p="dims"></dd>
@@ -265,13 +265,13 @@ def product():
 </section>
 <section class="l-section" id="order" style="scroll-margin-top:90px">
 <div class="wrap split white-box" style="align-items:flex-start">
-<div><p class="eyebrow">{tr('ORDER', 'הזמנה')}</p><h2 style="font-size:clamp(30px,4vw,44px)">{tr('Order', 'הזמנת')} <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">{tr('Leave your details and we’ll confirm the order and delivery date with you.', 'השאירו פרטים ונחזור אליכם לאישור ההזמנה ותיאום מועד המשלוח.')}</p></div>
+<div><p class="eyebrow">{tr('ORDER', 'הזמנה')}</p><h2>{tr('Order', 'הזמנת')} <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">{tr('Leave your details and we’ll confirm the order and delivery date with you.', 'השאירו פרטים ונחזור אליכם לאישור ההזמנה ותיאום מועד המשלוח.')}</p></div>
 {order_form('po', product_select=False)}
 </div>
 </section>
 <section class="l-section" style="padding-bottom:40px">
 <div class="wrap">
-<div class="l-head"><h2 style="font-size:clamp(30px,4vw,44px)">{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html" style="font-weight:600">{tr('See everything', 'לכל המוצרים')}</a></div>
+<div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html" style="font-weight:600">{tr('See everything', 'לכל המוצרים')}</a></div>
 <div class="products" data-related></div>
 </div>
 </section>
@@ -361,7 +361,7 @@ def plan_page():
 <div class="wrap split" style="align-items:flex-start">
 {sim_block('data-plan-sim', tr('BUILD SIMULATION', 'הדמיית בנייה'), '<span data-plan="name"></span>', '#buy', tr('Built. Get the plan', 'נבנה. לתוכנית'))}
 <div style="flex:1 1 380px;display:flex;flex-direction:column;gap:22px">
-<div><p class="eyebrow" data-plan="level"></p><h1 style="font-size:clamp(36px,4.5vw,56px)" data-plan="name"></h1><p class="muted" style="margin:16px 0 0;font-size:18px" data-plan="blurb"></p></div>
+<div><p class="eyebrow" data-plan="level"></p><h1 class="page-title" data-plan="name"></h1><p class="muted subtitle" style="margin:16px 0 0" data-plan="blurb"></p></div>
 <div class="buy-box" id="buy">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
 <span class="price" style="font-size:34px" data-plan="price"></span>
@@ -421,7 +421,7 @@ def studio():
 <div>
 <p class="eyebrow">{tr('THE STUDIO', 'הסטודיו')}</p>
 <h1 class="page-title">{tr('One workshop. Every piece built here first.', 'סדנה אחת. כל רהיט נבנה כאן קודם.')}</h1>
-<p class="muted" style="font-size:19px;margin:22px 0 0">{tr('[Your name] designs and builds every piece in a small workshop in [city], Israel. Each plan is drawn from a piece that was actually built, oiled and used, so the measurements work.', '[השם שלך] מתכנן ובונה כל רהיט בסדנה קטנה ב[עיר]. כל תוכנית נכתבת מרהיט שנבנה, שומן והיה בשימוש, כך שהמידות באמת עובדות.')}</p>
+<p class="muted subtitle" style="margin:22px 0 0">{tr('[Your name] designs and builds every piece in a small workshop in [city], Israel. Each plan is drawn from a piece that was actually built, oiled and used, so the measurements work.', '[השם שלך] מתכנן ובונה כל רהיט בסדנה קטנה ב[עיר]. כל תוכנית נכתבת מרהיט שנבנה, שומן והיה בשימוש, כך שהמידות באמת עובדות.')}</p>
 </div>
 <div class="ph" data-photo="studio" style="min-height:480px;background:#3D454D"><span class="ph-note">{tr('Photo: you at the workbench', 'תמונה: אתה ליד שולחן העבודה')}</span></div>
 </div>
