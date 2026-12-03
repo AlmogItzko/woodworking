@@ -31,7 +31,8 @@
     notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
   };
   var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
-  var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72 };
+  var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72, bed: 0.42, nightstand: 0.95, screen: 0.5, coffee: 0.6, dining: 0.42, board: 0.7 };
+  var SIM_SCALE = { stool: 1.6, shelf: 1.4, bed: 0.95, nightstand: 1.6, screen: 1.0, coffee: 1.2, dining: 0.95, board: 1.35 };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -321,7 +322,7 @@
       li.innerHTML = '<b>' + String(i + 1).padStart(2, '0') + '</b><span><strong>' + esc(s[0]) + '</strong><br><span class="muted">' + esc(s[1]) + '</span></span>';
       list.appendChild(li);
     });
-    Model3D.simulator($('[data-plan-sim]'), plan.model, { scale: plan.model === 'stool' ? 1.6 : plan.model === 'shelf' ? 1.4 : 1.15 });
+    Model3D.simulator($('[data-plan-sim]'), plan.model, { scale: SIM_SCALE[plan.model] || 1.15 });
     var finished = byId(PRODUCTS, (PRODUCTS.filter(function (x) { return x.plan === plan.id; })[0] || {}).id);
     var fin = $('[data-finished]');
     if (fin && finished) fin.href = 'product.html#' + finished.id; else if (fin) fin.href = 'collection.html';
