@@ -106,6 +106,11 @@
   }
 
   /* ---------- home ---------- */
+  var all = $('[data-all]');
+  if (all) {
+    PRODUCTS.forEach(function (p) { all.appendChild(productCard(p)); });
+    if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+  }
   // "Ready now": finished pieces already in the workshop ("מוכן במלאי" = כן in the Sheet); hidden when there are none
   var readyBox = $('[data-ready]');
   if (readyBox) {
