@@ -11,8 +11,13 @@ ICON_RE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'
 HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>'
 
+HE_ONLY = {'404.html', 'accessibility.html', 'privacy.html', 'terms.html'}
+
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
+    # Hebrew-only pages (no English version yet): the language switch goes to the English home page
+    he_only = LANG == 'he' and name in HE_ONLY
+    if he_only: other = 'en/index.html'
     ac = ' aria-current="page"'
     c = lambda k: ac if cur == k else ''
     return f'''<!doctype html>
@@ -22,8 +27,7 @@ def head(name, title, desc, theme, cur, over):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="alternate" hreflang="{'en' if LANG == 'he' else 'he'}" href="{other}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+{'' if he_only else f'<link rel="alternate" hreflang="{"en" if LANG == "he" else "he"}" href="{other}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{R()}assets/style.css">
