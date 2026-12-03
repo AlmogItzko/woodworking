@@ -26,7 +26,7 @@ const CONFIG = {
   CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
 };
 
-const SHEETS = { ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
+const SHEETS = { SUMMARY: 'סיכום הזמנות', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
 // לשונית "הגדרות": [שם ההגדרה, ערך ברירת מחדל, הסבר]. הערכים נקראים לפי השם בעמודה A.
 const SETTINGS_ROWS = [
   ['הזמנות פתוחות', 'כן', 'לא = אי אפשר להזמין באתר. מופיעה הודעה, וטופסי ההזמנה מוחלפים בכפתור וואטסאפ. גם הזמנה שנשלחת ברגע הסגירה נחסמת.'],
@@ -143,6 +143,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('שורש')
     .addItem('יצירת דף עבודה לשורה המסומנת', 'workOrderForSelectedRow')
     .addItem('בדיקת תבנית חיתוך (תצוגה מקדימה)', 'previewCutsForSelectedRow')
+    .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -290,6 +291,68 @@ function previewCutsForSelectedRow() {
   if (!r.parts.length && !r.hardware.length) return safeAlert_('אין תבנית חיתוך למזהה המוצר "' + o.productId + '".');
   safeAlert_(r.parts.map(function (p) { return p.qty + ' × ' + p.name + ': ' + p.length + ' × ' + p.width + ' × ' + p.thickness + ' מ"מ'; }).join('\n') +
     (r.errors.length ? '\n\nשגיאות:\n' + r.errors.join('\n') : ''));
+}
+
+/* ======================= סיכום הזמנות ======================= */
+// סטטוסים שנחשבים "שולם" (הכנסה) ו"פתוח" (עוד לא שולם). "בוטל" לא נספר בסכומים.
+const PAID_STATUSES = ['שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר'];
+const OPEN_STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום'];
+
+/** חישוב הסיכום מתוך שורות ההזמנות (בלי גישה לגיליון — נבדק בטסטים). */
+function summarizeOrders(rows) {
+  const g = function (r, h) { return r[COL[h] - 1]; };
+  const n = function (v) { const x = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
+  const out = { count: 0, cancelled: 0, paidCount: 0, openCount: 0, paid: 0, open: 0, discounts: 0, shipping: 0, byStatus: {}, byProduct: {}, byMonth: {} };
+  rows.forEach(function (r) {
+    if (!String(g(r, 'מספר הזמנה') || '').trim() && !String(g(r, 'שם') || '').trim()) return; // שורה ריקה
+    out.count++;
+    const status = String(g(r, 'סטטוס') || 'חדש').trim() || 'חדש';
+    out.byStatus[status] = (out.byStatus[status] || 0) + 1;
+    if (status === CONFIG.CANCELLED_STATUS) { out.cancelled++; return; }
+    const price = n(g(r, 'מחיר (₪)')), ship = n(g(r, 'דמי משלוח (₪)'));
+    const total = String(g(r, 'סה"כ לתשלום (₪)')).trim() !== '' ? n(g(r, 'סה"כ לתשלום (₪)')) : price + ship;
+    const disc = Math.max(0, Math.round((price + ship - total) * 100) / 100);
+    const product = String(g(r, 'מוצר') || g(r, 'מזהה מוצר') || 'ללא שם').trim();
+    const p = out.byProduct[product] || (out.byProduct[product] = { count: 0, total: 0 });
+    p.count++; p.total += total;
+    const d = g(r, 'תאריך');
+    const dt = d instanceof Date ? d : new Date(String(d || ''));
+    const month = isNaN(dt) ? 'ללא תאריך' : dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2);
+    const m = out.byMonth[month] || (out.byMonth[month] = { count: 0, total: 0 });
+    m.count++; m.total += total;
+    out.shipping += ship; out.discounts += disc;
+    if (PAID_STATUSES.indexOf(status) !== -1) { out.paidCount++; out.paid += total; }
+    else { out.openCount++; out.open += total; }
+  });
+  return out;
+}
+
+/** תפריט שורש ← "סיכום כל ההזמנות": ממלא את הלשונית "סיכום הזמנות" ומציג תקציר. */
+function showOrdersSummary() {
+  const ss = SpreadsheetApp.getActive(), orders = ss.getSheetByName(SHEETS.ORDERS);
+  if (!orders || orders.getLastRow() < 2) return safeAlert_('אין עדיין הזמנות בגיליון "' + SHEETS.ORDERS + '".');
+  const s = summarizeOrders(orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues());
+  const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
+  const rows = [['סיכום הזמנות', ''], ['עודכן', fmtDate_(new Date())], ['', ''],
+    ['סה"כ הזמנות', s.count], ['שולמו (שולם ומעבר לו)', s.paidCount], ['פתוחות (עוד לא שולמו)', s.openCount], ['בוטלו', s.cancelled], ['', ''],
+    ['הכנסות משולמות', money(s.paid)], ['סכום בהזמנות פתוחות', money(s.open)], ['סה"כ הנחות קופונים', money(s.discounts)], ['סה"כ דמי משלוח', money(s.shipping)], ['', ''],
+    ['לפי סטטוס', 'הזמנות']];
+  STATUSES.concat(Object.keys(s.byStatus).filter(function (k) { return STATUSES.indexOf(k) === -1; }))
+    .forEach(function (k) { if (s.byStatus[k]) rows.push([k, s.byStatus[k]]); });
+  rows.push(['', ''], ['לפי מוצר (בלי בוטלו)', 'הזמנות · סכום']);
+  Object.keys(s.byProduct).sort(function (a, b) { return s.byProduct[b].total - s.byProduct[a].total; })
+    .forEach(function (k) { rows.push([k, s.byProduct[k].count + ' · ' + money(s.byProduct[k].total)]); });
+  rows.push(['', ''], ['לפי חודש (בלי בוטלו)', 'הזמנות · סכום']);
+  Object.keys(s.byMonth).sort().forEach(function (k) { rows.push([k, s.byMonth[k].count + ' · ' + money(s.byMonth[k].total)]); });
+  let sh = ss.getSheetByName(SHEETS.SUMMARY);
+  if (!sh) sh = ss.insertSheet(SHEETS.SUMMARY);
+  sh.clear(); sh.setRightToLeft(true);
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  sh.getRange(1, 1).setFontWeight('bold');
+  [4, 9, 14].forEach(function (r) { sh.getRange(r, 1, 1, 2).setFontWeight('bold'); });
+  sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 200);
+  ss.setActiveSheet(sh);
+  safeAlert_('סה"כ ' + s.count + ' הזמנות (' + s.cancelled + ' בוטלו).\nהכנסות משולמות: ' + money(s.paid) + ' (' + s.paidCount + ' הזמנות)\nפתוחות: ' + money(s.open) + ' (' + s.openCount + ' הזמנות)\n\nהפירוט המלא בלשונית "' + SHEETS.SUMMARY + '".');
 }
 
 function readOrder_(row) {

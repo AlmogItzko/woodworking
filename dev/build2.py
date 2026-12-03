@@ -478,7 +478,7 @@ for LANG in ('he', 'en'):
         page('404.html', 'העמוד לא נמצא | שורש', 'העמוד לא נמצא.', notfound())
 
 LANG = 'he'
-spec = importlib.util.spec_from_file_location('legal', '/home/claude/build/legal.py'); legal = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal)
+spec = importlib.util.spec_from_file_location('legal', str(pathlib.Path(__file__).resolve().parent / 'legal.py')); legal = importlib.util.module_from_spec(spec); spec.loader.exec_module(legal)
 page('accessibility.html', 'הצהרת נגישות | שורש', 'הצהרת הנגישות של האתר ופרטי רכז הנגישות.', legal.ACCESSIBILITY)
 page('privacy.html', 'מדיניות פרטיות | שורש', 'איזה מידע נאסף באתר, למה, ומה הזכויות שלכם.', legal.PRIVACY)
 page('terms.html', 'תקנון האתר וביטול עסקה | שורש', 'תנאי השימוש, ההזמנה, הביטול וההחזרות באתר.', legal.TERMS)

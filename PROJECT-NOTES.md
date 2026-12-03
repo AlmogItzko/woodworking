@@ -60,7 +60,7 @@ The test scripts in `dev/` expect the site at `/home/claude/site` and screenshot
 mkdir -p /home/claude/shots
 ln -sfn "$(pwd)" /home/claude/site      # run from the repo root if it is cloned elsewhere
 python3 dev/build2.py                   # regenerate pages
-node dev/gas_mock_test.js && node dev/gas_mock_test2.js   # Apps Script logic (mocked)
+node dev/gas_mock_test.js && node dev/gas_mock_test2.js && node dev/gas_mock_test3.js   # Apps Script logic (mocked)
 python3 dev/audit.py                    # accessibility/contrast/overflow audit (Playwright + /usr/bin/google-chrome)
 python3 dev/ftest.py                    # forms
 python3 dev/zoom_over.py                # overflow at 150% text size

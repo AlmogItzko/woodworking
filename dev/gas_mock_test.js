@@ -6,7 +6,7 @@ function Sheet(name) {
 }
 Sheet.prototype = {
   getName() { return this.name; }, getSheetId() { return this.id; },
-  setRightToLeft() { return this; }, setFrozenRows() { return this; }, setConditionalFormatRules() { return this; }, setColumnWidth() { return this; },
+  setRightToLeft() { return this; }, clear() { this.rows = []; return this; }, setFrozenRows() { return this; }, setConditionalFormatRules() { return this; }, setColumnWidth() { return this; },
   getLastRow() { return this.rows.length; }, getLastColumn() { return Math.max(0, ...this.rows.map(r => r.length)); },
   appendRow(r) { this.rows.push(r.slice()); return this; },
   getRange(a, b, c, d) {
@@ -28,7 +28,7 @@ function rangeObj(sh, r, c, nr, nc) {
 const sheets = {};
 const ss = {
   setSpreadsheetLocale() {}, getUrl: () => 'https://sheet', getSheetByName: n => sheets[n] || null,
-  insertSheet: n => (sheets[n] = new Sheet(n))
+  insertSheet: n => (sheets[n] = new Sheet(n)), setActiveSheet() {}
 };
 const chain = new Proxy({}, { get: (t, k) => k === 'build' ? () => ({}) : () => chain });
 const docLog = [];
