@@ -60,7 +60,10 @@ const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עו�
   // "מחיר שכבה שנייה": ריק = רק שכבה אחת, בלי בחירה. 0 = שכבה שנייה בחינם. מספר = תוספת לשכבה שנייה.
   'גימור א', 'גימור א באנגלית', 'מחיר גימור א (₪)', 'גימור ב', 'גימור ב באנגלית', 'מחיר גימור ב (₪)', 'מחיר שכבה שנייה (₪)',
   // גימור שלישי (נוסף בסוף כדי לא להזיז עמודות קיימות). בלי גימורים בכלל, האתר מציע: צבע אטום / צבע חצי שקוף / לכה שקופה.
-  'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)'];
+  'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)',
+  // מבצע: "מחיר לפני הנחה" גבוה מ"מחיר (₪)" = המוצר במבצע. האתר מציג את המחיר הישן מחוק ומופיע בעמוד "מבצעים". ריק = לא במבצע.
+  // ההזמנה תמיד לפי "מחיר (₪)".
+  'מחיר לפני הנחה (₪)', 'הערת מבצע', 'הערת מבצע באנגלית'];
 const PCOL = {}; PRODUCT_HEADERS.forEach(function (h, i) { PCOL[h] = i; });
 const ROOMS = { 'חדר שינה': 'bedroom', 'מרפסת וגינה': 'outdoor', 'מטבח': 'kitchen', 'סלון': 'living', 'פינת אוכל ושבת': 'dining', 'מתנות': 'gifts' };
 const CARE_TYPES = { 'פנים': 'indoor', 'חוץ': 'outdoor', 'קרש': 'board' };
@@ -1134,7 +1137,9 @@ function publicProducts_() {
       leadWeeks: g(r, 'זמן הכנה (שבועות)'), care: CARE_TYPES[g(r, 'סוג טיפול')] || 'indoor',
       ready: g(r, 'מוכן במלאי') === 'כן', readyNote: g(r, 'הערת מלאי באנגלית') || g(r, 'הערת מלאי'), readyNote_he: g(r, 'הערת מלאי'),
       price: n(r, 'מחיר (₪)'), assemblyPrice: n(r, 'מחיר הרכבה (₪)'),
-      finishes: finishesOf_(r), layer2Price: n(r, 'מחיר שכבה שנייה (₪)'), checkout: { url: '' }, photos: photos
+      finishes: finishesOf_(r), layer2Price: n(r, 'מחיר שכבה שנייה (₪)'), checkout: { url: '' }, photos: photos,
+      wasPrice: (function () { const w = n(r, 'מחיר לפני הנחה (₪)'), p = n(r, 'מחיר (₪)'); return w && p && w > p ? w : null; })(),
+      dealNote: g(r, 'הערת מבצע באנגלית') || g(r, 'הערת מבצע'), dealNote_he: g(r, 'הערת מבצע')
     };
   });
   try { cache.put('products', JSON.stringify(list), 600); } catch (e) { /* too big to cache: fine */ }

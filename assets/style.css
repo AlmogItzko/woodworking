@@ -619,3 +619,5 @@ h1,h2,h3,.theme-light h1,.theme-light h2,.band-title,.btn-accent{font-weight:600
 .nl-points li{padding-inline-start:18px;border-inline-start:3px solid var(--accent)}
 .nl-box{padding:28px}
 body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
+.was-price{color:var(--muted);font-weight:400;font-size:.85em;margin-inline-start:6px}
+.deal-badge{background:#B3261E;color:#fff}

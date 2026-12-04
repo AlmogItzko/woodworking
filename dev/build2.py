@@ -85,7 +85,7 @@ def foot():
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
 <nav aria-label="{tr('Footer', 'תחתון')}">
-<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="status.html">{tr('Order status', 'מצב ההזמנה')}</a><a href="newsletter.html">{tr('Email updates', 'עדכונים במייל')}</a><a href="#">Instagram</a>
+<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="collection.html#deals">{tr('Deals', 'מבצעים')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="status.html">{tr('Order status', 'מצב ההזמנה')}</a><a href="newsletter.html">{tr('Email updates', 'עדכונים במייל')}</a><a href="#">Instagram</a>
 </nav>
 {legal}
 <span>© <span data-year></span> {tr('shoresh · Handmade in Israel', 'שורש · עבודת יד בישראל')} · <a data-email href="#">email</a></span>

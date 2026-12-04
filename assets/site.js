@@ -20,7 +20,7 @@
     waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
-    notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
+    notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Shop', allChip: 'All', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
@@ -28,7 +28,7 @@
     waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
-    notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
+    notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
   };
   var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
   var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72, bed: 0.42, nightstand: 0.95, screen: 0.5, coffee: 0.6, dining: 0.42, board: 0.7 };
@@ -99,15 +99,23 @@
   $$('[data-photo] .ph-note').forEach(function (n) { n.classList.add('ph-fallback'); });
 
   /* ---------- cards ---------- */
+  /* deals: wasPrice (Sheet 'מחיר לפני הנחה') above the price → old price struck through */
+  function isDeal(p) { return Number(p.wasPrice) > 0 && Number(p.price) > 0 && Number(p.wasPrice) > Number(p.price); }
+  function priceHTML(p) {
+    var now = esc(CO.priceText(p, 'physical'));
+    if (!isDeal(p)) return now;
+    return '<span class="sr-only">' + esc(T.nowPrice) + '</span>' + now + ' <del class="was-price"><span class="sr-only">' + esc(T.wasPrice) + '</span>' + esc(CO.priceText({ price: p.wasPrice }, 'physical')) + '</del>';
+  }
   function productCard(p) {
     var d = document.createElement('article');
     d.className = 'product'; d.setAttribute('data-room', p.room);
     d.innerHTML = photoHTML(p.photos[0], TONES[p.room] || '#55606A', L(p, 'name')) +
-      (p.ready ? '<span class="ready-badge">' + esc(T.ready) + '</span>' : '') +
+      (p.ready ? '<span class="ready-badge">' + esc(T.ready) + '</span>' : isDeal(p) ? '<span class="ready-badge deal-badge">' + esc(T.deal) + '</span>' : '') +
       '<h3 class="p-name"><a href="product.html#' + esc(p.id) + '">' + esc(L(p, 'name')) + '</a></h3>' +
       '<p class="p-meta">' + esc(L(p, 'meta')) + '</p>' +
       (p.ready && L(p, 'readyNote') ? '<p class="p-ready">' + esc(L(p, 'readyNote')) + '</p>' : '') +
-      '<p class="p-price">' + esc(CO.priceText(p, 'physical')) + '</p>' +
+      '<p class="p-price">' + priceHTML(p) + '</p>' +
+      (isDeal(p) && L(p, 'dealNote') ? '<p class="p-ready">' + esc(L(p, 'dealNote')) + '</p>' : '') +
       (p.plan ? '<a class="plan-link" href="plan.html#' + esc(p.plan) + '">' + esc(T.getPlan) + '</a>' : '');
     return d;
   }
@@ -190,21 +198,24 @@
     var chips = $('[data-cat-chips]');
     if (chips) chips.innerHTML = [{ id: 'all', name: T.allChip, name_he: T.allChip }].concat(CATS.filter(function (c) { return PRODUCTS.some(function (p) { return inCat(p, c); }); }))
       .concat(PRODUCTS.some(function (p) { return p.ready; }) ? [{ id: 'ready', name: T.readyTitle, name_he: T.readyTitle }] : [])
+      .concat(PRODUCTS.some(isDeal) ? [{ id: 'deals', name: T.deals, name_he: T.deals }] : [])
       .map(function (c) { return '<a class="chip" data-cat="' + c.id + '" href="collection.html' + (c.id === 'all' ? '' : '#' + c.id) + '">' + esc(L(c, 'name')) + '</a>'; }).join('');
     // the 'all' chip has no hash: clicking it from a filtered view must re-filter
     if (chips) chips.addEventListener('click', function (e) { var a = e.target.closest('a[data-cat="all"]'); if (a && location.hash) { e.preventDefault(); history.pushState(null, '', 'collection.html'); apply(); } });
     if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
     var apply = function () {
       var cur = hashId(), cat = byId(CATS, cur);
-      if (!cat && !room(cur).id && cur !== 'ready') cur = 'all';
+      if (!cat && !room(cur).id && cur !== 'ready' && cur !== 'deals') cur = 'all';
       // old links (#gifts, #bedroom …) still work as room filters
-      var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : cat || room(cur), n = 0;
-      items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : cat ? inCat(it.p, cat) : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
+      var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : cur === 'deals' ? { name: T.deals, name_he: T.deals } : cat || room(cur), n = 0;
+      items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : cur === 'deals' ? isDeal(it.p) : cat ? inCat(it.p, cat) : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
+      var none = $('[data-coll-none]'); if (none) none.remove();
+      if (cur === 'deals' && !n) coll.insertAdjacentHTML('afterend', '<p class="muted" data-coll-none>' + esc(T.noDeals) + ' <a href="newsletter.html">' + esc(HE ? 'לעדכונים במייל' : 'Email updates') + '</a></p>');
       $$('[data-cat-chips] a').forEach(function (a) { var on = a.getAttribute('data-cat') === cur; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       // all products: the title is just 'Shop' (no 'All' heading); a filtered view shows 'Shop' above the filter name
       var eb = $('[data-coll-eyebrow]'); if (eb) eb.hidden = cur === 'all';
       $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
-      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : cat ? L(cat, 'line') : L(r, 'line') + T.roomLine;
+      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : cur === 'deals' ? T.dealsLine : cat ? L(cat, 'line') : L(r, 'line') + T.roomLine;
       $('[data-coll-count]').textContent = T.pieces(n);
     };
     window.addEventListener('hashchange', apply);
@@ -306,6 +317,8 @@
     var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
     if (fitBox && fit) { $('[data-fit-body]', fitBox).innerHTML = fit; fitBox.hidden = false; }
     set('price', CO.priceText(prod, 'physical'));
+    if (isDeal(prod)) $$('[data-p="price"]', pp).forEach(function (e) { e.innerHTML = priceHTML(prod); });
+    var dn = $('[data-p="priceNote"]', pp); if (dn && isDeal(prod) && L(prod, 'dealNote')) { dn.textContent = L(prod, 'dealNote'); dn.hidden = false; }
     // kit price + optional paid assembly
     var asm = prod.assemblyPrice, asmOn = (SITE.assembly || {}).enabled !== false && asm !== null && asm !== undefined && asm !== '';
     var ar = $('[data-p-row="assembly"]', pp), ad = $('[data-p="assembly"]', pp);
