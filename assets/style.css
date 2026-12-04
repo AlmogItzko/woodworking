@@ -615,3 +615,7 @@ h1,h2,h3,.theme-light h1,.theme-light h2,.band-title,.btn-accent{font-weight:600
 .dark-band .sim{flex:none}
 .dark-band a:hover{color:var(--accent-soft)}
 @media (max-width:600px){.dark-band{border-radius:20px;padding:28px 16px}}
+.nl-points{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}
+.nl-points li{padding-inline-start:18px;border-inline-start:3px solid var(--accent)}
+.nl-box{padding:28px}
+body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}

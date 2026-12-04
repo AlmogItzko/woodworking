@@ -85,7 +85,7 @@ def foot():
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
 <nav aria-label="{tr('Footer', 'תחתון')}">
-<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="status.html">{tr('Order status', 'מצב ההזמנה')}</a><a href="#">Instagram</a>
+<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="status.html">{tr('Order status', 'מצב ההזמנה')}</a><a href="newsletter.html">{tr('Email updates', 'עדכונים במייל')}</a><a href="#">Instagram</a>
 </nav>
 {legal}
 <span>© <span data-year></span> {tr('shoresh · Handmade in Israel', 'שורש · עבודת יד בישראל')} · <a data-email href="#">email</a></span>
@@ -483,6 +483,27 @@ def status_page():
 <script src="{R()}assets/status.js" defer></script>
 '''
 
+def newsletter_page():
+    items = [(tr('New pieces first', 'רהיטים חדשים ראשונים'), tr('When a new piece or plan goes up, subscribers hear first.', 'כשרהיט או תוכנית חדשים עולים לאתר, הרשומים שומעים ראשונים.')),
+             (tr('Ready-now pieces', 'רהיטים מוכנים במלאי'), tr('Display pieces and one-offs from the workshop, often at a lower price.', 'דגמי תצוגה ויחידות בודדות מהסדנה, לפעמים במחיר מופחת.')),
+             (tr('A free build plan', 'תוכנית בנייה במתנה'), tr('A plan with a 3D build guide when you join.', 'תוכנית עם הדמיית בנייה בתלת־ממד כשמצטרפים.'))]
+    lis = ''.join(f'<li><strong>{a}</strong><br><span class="muted">{b}</span></li>' for a, b in items)
+    return f'''
+<section class="l-section" style="padding-top:64px">
+<div class="wrap split" style="align-items:flex-start">
+<div>
+<p class="eyebrow">{tr('EMAIL UPDATES', 'עדכונים במייל')}</p>
+<h1 class="page-title">{tr('Hear about new pieces first', 'שומעים ראשונים על רהיטים חדשים')}</h1>
+<p class="muted subtitle" style="margin:16px 0 0">{tr('About one email a month. No spam, and you can leave with one click.', 'בערך מייל אחד בחודש. בלי ספאם, ואפשר לצאת בלחיצה אחת.')}</p>
+<ul class="nl-points">{lis}</ul>
+</div>
+<div class="white-box nl-box">
+{newsletter('nl-page')}
+</div>
+</div>
+</section>
+'''
+
 def notfound():
     return f'''
 <section class="l-section" style="padding:120px 0 80px">
@@ -509,6 +530,7 @@ for LANG in ('he', 'en'):
     page('plans.html', tr('Woodworking plans with 3D build guides | shoresh', 'תוכניות בנייה עם הדמיה בתלת־ממד | שורש'),
          tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')
     page('plan.html', tr('Woodworking plan | shoresh', 'תוכנית בנייה | שורש'), tr('A woodworking plan with a cut list and a 3D build simulation.', 'תוכנית בנייה עם רשימת חיתוכים והדמיית בנייה בתלת־ממד.'), plan_page(), cur='plans', theme='theme-dark')
+    page('newsletter.html', tr('Email updates | shoresh', 'עדכונים במייל | שורש'), tr('New pieces, ready-now pieces and a free build plan, by email.', 'רהיטים חדשים, רהיטים מוכנים ותוכנית בנייה במתנה, במייל.'), newsletter_page())
     page('status.html', tr('Order status | shoresh', 'מצב ההזמנה | שורש'), tr('Check the status of your order with your order number and phone.', 'בדיקת מצב ההזמנה לפי מספר הזמנה וטלפון.'), status_page())
     page('studio.html', tr('Studio and contact | shoresh', 'הסטודיו ויצירת קשר | שורש'), tr('The workshop, ordering a finished piece, and FAQ.', 'הסדנה, הזמנת רהיט מוגמר ושאלות נפוצות.'), studio(), cur='studio')
     if LANG == 'he':

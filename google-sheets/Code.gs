@@ -98,7 +98,7 @@ function setup() {
     ]);
   }
 
-  getOrCreate_(ss, SHEETS.NEWS, ['תאריך', 'אימייל', 'הסכמה לדיוור', 'שפה', 'הוסר מהרשימה']).setFrozenRows(1);
+  getOrCreate_(ss, SHEETS.NEWS, ['תאריך', 'אימייל', 'הסכמה לדיוור', 'שפה', 'הוסר מהרשימה', 'עדכון אחרון נשלח']).setFrozenRows(1);
 
   const products = getOrCreate_(ss, SHEETS.PRODUCTS, PRODUCT_HEADERS);
   products.setFrozenRows(1);
@@ -165,6 +165,7 @@ function onOpen() {
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
     .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
+    .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -196,6 +197,7 @@ function doGet(e) {
     return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
   if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
+  if (p.action === 'unsubscribe') return unsubscribePage_(unsubscribe(p.e, p.t), p.l);
   if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
@@ -325,7 +327,9 @@ function saveNewsletter_(p) {
   if (p.consent !== 'yes') return { ok: false, error: 'no consent' };
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
   const existing = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat().map(String);
-  if (existing.indexOf(email) === -1) sh.appendRow([new Date(), email, 'כן', clean_(p.language), '']);
+  const at = existing.map(function (x) { return x.toLowerCase(); }).indexOf(email.toLowerCase());
+  if (at === -1) sh.appendRow([new Date(), email, 'כן', clean_(p.language), '']);
+  else if (sh.getRange(at + 2, 5).getValue()) { sh.getRange(at + 2, 3).setValue('כן'); sh.getRange(at + 2, 5).setValue(''); }   // נרשם/ה שוב אחרי הסרה
   if (CONFIG.NOTIFY_NEWSLETTER) MailApp.sendEmail(owner_(), 'נרשם/ה חדש/ה לניוזלטר', email);
   return { ok: true };
 }
@@ -967,6 +971,115 @@ function productionUpdate_(row, manual) {
   MailApp.sendEmail(o.email, (he ? 'התחלנו לבנות: ' : 'In the workshop: ') + o.product + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
   sh.getRange(row, COL['מייל ייצור נשלח']).setValue(new Date());
   if (manual) notify_('נשלח מייל עם ' + photos.length + ' תמונות ל' + o.name + ' (' + o.id + ').');
+}
+
+/* ======================= ניוזלטר: שליחת עדכון לכל הרשומים ======================= */
+// לפי חוק התקשורת (דיוור פרסומי): נשלח רק למי שאישר, המילה "פרסומת" בתחילת הנושא, וקישור הסרה בכל מייל.
+// מכסת המיילים של חשבון גוגל רגיל: כ-100 נמענים ביום (Workspace: 1,500). מה שלא נשלח היום נשלח בפעם הבאה.
+const NEWS_COL = { DATE: 1, EMAIL: 2, CONSENT: 3, LANG: 4, REMOVED: 5, LAST: 6 };
+function newsSecret_() {
+  const pr = PropertiesService.getScriptProperties();
+  let k = pr.getProperty('NEWS_SECRET');
+  if (!k) { k = Utilities.getUuid(); pr.setProperty('NEWS_SECRET', k); }
+  return k;
+}
+function newsToken_(email) {
+  const bytes = Utilities.computeHmacSha256Signature(String(email).trim().toLowerCase(), newsSecret_());
+  return bytes.slice(0, 12).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function webAppUrl_() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
+/** קישור הסרה מהרשימה (ייחודי לכל כתובת, אי אפשר לנחש אותו) */
+function unsubscribeUrl_(email, lang) {
+  const base = webAppUrl_();
+  return base ? base + '?action=unsubscribe&e=' + encodeURIComponent(email) + '&t=' + newsToken_(email) + '&l=' + (lang === 'en' ? 'en' : 'he') : '';
+}
+function unsubscribe(email, token) {
+  email = String(email || '').trim();
+  if (!email || String(token || '') !== newsToken_(email)) return { ok: false };
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  if (!sh || sh.getLastRow() < 2) return { ok: true };
+  const list = sh.getRange(2, NEWS_COL.EMAIL, sh.getLastRow() - 1, 1).getValues().flat().map(function (x) { return String(x).trim().toLowerCase(); });
+  list.forEach(function (x, i) { if (x === email.toLowerCase()) sh.getRange(i + 2, NEWS_COL.REMOVED).setValue(new Date()); });
+  return { ok: true };
+}
+function unsubscribePage_(r, lang) {
+  const en = lang === 'en';
+  const t = r.ok ? (en ? 'You’re off the list. You won’t get more emails from us.' : 'הוסרת מרשימת התפוצה. לא יישלחו אלייך עוד מיילים.')
+    : (en ? 'This link isn’t valid. Reply to any of our emails and we’ll remove you.' : 'הקישור לא תקין. אפשר להשיב לכל מייל שלנו ונסיר אותך ידנית.');
+  return HtmlService.createHtmlOutput('<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:18px;padding:40px;max-width:560px;margin:auto">' +
+    '<p>' + esc_(t) + '</p><p><a href="' + esc_(CONFIG.SITE_URL || '#') + '">' + esc_(CONFIG.BUSINESS_NAME) + '</a></p></div>').setTitle(CONFIG.BUSINESS_NAME);
+}
+/** מי מקבל: אישר דיוור, לא הוסר, כתובת תקינה. lang: 'he' / 'en' / '' (כולם). */
+function newsletterRecipients(rows, lang) {
+  const seen = {};
+  return rows.map(function (r, i) { return { row: i + 2, email: String(r[NEWS_COL.EMAIL - 1] || '').trim(), consent: String(r[NEWS_COL.CONSENT - 1]).trim(), lang: String(r[NEWS_COL.LANG - 1] || 'he').trim() === 'en' ? 'en' : 'he', removed: r[NEWS_COL.REMOVED - 1], last: r[NEWS_COL.LAST - 1] }; })
+    .filter(function (x) {
+      const k = x.email.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.email) || x.consent !== 'כן' || x.removed || seen[k]) return false;
+      seen[k] = true; return !lang || x.lang === lang;
+    });
+}
+function newsletterHtml_(m, lang, email) {
+  const en = lang === 'en', title = en ? (m.title_en || m.title) : m.title, body = en ? (m.body_en || m.body) : m.body;
+  const un = unsubscribeUrl_(email, lang);
+  return '<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#14181D;max-width:600px">' +
+    '<h2 style="margin:0 0 12px">' + esc_(title) + '</h2>' +
+    String(body || '').split(/\n{2,}/).map(function (p) { return '<p style="margin:0 0 12px">' + esc_(p).replace(/\n/g, '<br>') + '</p>'; }).join('') +
+    (m.link ? '<p><a href="' + esc_(m.link) + '" style="display:inline-block;padding:12px 22px;background:#14181D;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">' + esc_(en ? (m.button_en || 'Take a look') : (m.button || 'לפרטים באתר')) + '</a></p>' : '') +
+    '<p style="color:#666;font-size:12px;margin-top:28px">' + esc_(en ? 'You’re getting this because you joined the ' + CONFIG.BUSINESS_NAME + ' list on our site.' : 'קיבלת את המייל כי נרשמת לעדכונים של ' + CONFIG.BUSINESS_NAME + ' באתר.') +
+    (un ? ' <a href="' + esc_(un) + '" style="color:#666">' + esc_(en ? 'Unsubscribe' : 'להסרה מרשימת התפוצה') + '</a>' : '') + '</p></div>';
+}
+/** m: {title, body, title_en, body_en, link, test}. test = רק אליך. מחזיר כמה נשלחו ומה נשאר. */
+function sendNewsletter(m) {
+  m = m || {};
+  if (!String(m.title || '').trim() || !String(m.body || '').trim()) throw new Error('חסרים כותרת וטקסט בעברית.');
+  if (m.test) {
+    MailApp.sendEmail(owner_(), 'פרסומת: ' + m.title + ' (בדיקה)', '', { htmlBody: newsletterHtml_(m, 'he', owner_()) + (m.title_en ? '<hr>' + newsletterHtml_(m, 'en', owner_()) : ''), name: CONFIG.BUSINESS_NAME });
+    return { sent: 1, left: 0, test: true };
+  }
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  if (sh.getRange(1, NEWS_COL.LAST).getValue() !== 'עדכון אחרון נשלח') sh.getRange(1, NEWS_COL.LAST).setValue('עדכון אחרון נשלח');
+  const rows = sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, NEWS_COL.LAST).getValues();
+  const key = String(m.title).trim();
+  // English readers get the English text only if one was written; otherwise everyone gets the Hebrew one
+  const all = newsletterRecipients(rows, '').filter(function (x) { return String(x.last || '').indexOf(key) === -1; });   // לא שולחים את אותו עדכון פעמיים
+  let quota = 1000; try { quota = MailApp.getRemainingDailyQuota(); } catch (e) { /* mock */ }
+  let sent = 0;
+  all.forEach(function (x) {
+    if (sent >= quota - 5) return;   // משאירים כמה מיילים להזמנות של היום
+    const lang = x.lang === 'en' && m.title_en && m.body_en ? 'en' : 'he';
+    const subj = (lang === 'en' ? 'פרסומת / Ad: ' + m.title_en : 'פרסומת: ' + m.title);
+    MailApp.sendEmail(x.email, subj, '', { htmlBody: newsletterHtml_(m, lang, x.email), name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+    sh.getRange(x.row, NEWS_COL.LAST).setValue(key + ' · ' + fmtDate_(new Date()));
+    sent++;
+  });
+  return { sent: sent, left: all.length - sent };
+}
+function showNewsletterDialog() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  const n = sh && sh.getLastRow() > 1 ? newsletterRecipients(sh.getRange(2, 1, sh.getLastRow() - 1, NEWS_COL.LAST).getValues(), '').length : 0;
+  let quota = ''; try { quota = MailApp.getRemainingDailyQuota(); } catch (e) { /* ignore */ }
+  const html = '<!doctype html><html dir="rtl" lang="he"><head><base target="_top"><style>' +
+    'body{font-family:Arial,sans-serif;font-size:14px;color:#14181D;margin:4px}label{display:block;margin:10px 0 4px;font-weight:bold}' +
+    'input,textarea{font-size:14px;padding:6px;width:100%;box-sizing:border-box;font-family:inherit}textarea{height:110px}.hint{color:#555;font-size:12px}' +
+    'details{margin-top:10px}summary{cursor:pointer;font-weight:bold}.btns{display:flex;gap:8px;margin-top:14px}' +
+    'button{padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}button.ghost{background:#fff;color:#14181D;border:1px solid #14181D}' +
+    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:12px;line-height:1.5}.err{color:#9B1C12}</style></head><body>' +
+    '<p style="margin:0">רשומים פעילים: <b>' + n + '</b>' + (quota !== '' ? ' · אפשר לשלוח היום עוד: <b>' + quota + '</b> מיילים' : '') + '</p>' +
+    '<p class="hint">הנושא יתחיל ב"פרסומת:" וכל מייל יכלול קישור להסרה (חובה לפי החוק). מי שכבר קיבל עדכון עם אותה כותרת לא יקבל שוב.</p>' +
+    '<label for="t">כותרת (נושא המייל)</label><input id="t" placeholder="למשל: שולחן האוכל החדש עלה לאתר">' +
+    '<label for="b">טקסט</label><textarea id="b" placeholder="כמה שורות. שורה ריקה = פסקה חדשה."></textarea>' +
+    '<label for="l">קישור לכפתור (לא חובה)</label><input id="l" dir="ltr" placeholder="' + esc_(CONFIG.SITE_URL) + 'product.html#…">' +
+    '<details><summary>גרסה באנגלית (לנרשמים מהאתר האנגלי)</summary><label for="te">Title</label><input id="te" dir="ltr"><label for="be">Text</label><textarea id="be" dir="ltr"></textarea>' +
+    '<p class="hint">בלי אנגלית: כולם מקבלים את העברית.</p></details>' +
+    '<div class="btns"><button class="ghost" id="test" type="button">שליחת בדיקה אליי</button><button id="go" type="button">שליחה לכל הרשימה</button></div><div id="msg" role="status"></div>' +
+    '<script>var v=function(i){return document.getElementById(i).value;},m=document.getElementById("msg");' +
+    'function run(test){var bs=document.querySelectorAll("button");if(!test&&!confirm("לשלוח לכל הרשימה?"))return;bs.forEach(function(b){b.disabled=true;});m.className="";m.textContent="שולח…";' +
+    'google.script.run.withSuccessHandler(function(r){bs.forEach(function(b){b.disabled=false;});m.textContent=r.test?"נשלחה בדיקה למייל שלך.":"נשלח ל-"+r.sent+" נמענים."+(r.left?" נשארו "+r.left+" (מכסת המיילים היומית). מחר אפשר לשלוח שוב, רק הם יקבלו.":"");})' +
+    '.withFailureHandler(function(e){bs.forEach(function(b){b.disabled=false;});m.className="err";m.textContent=e.message;})' +
+    '.sendNewsletter({title:v("t"),body:v("b"),link:v("l"),title_en:v("te"),body_en:v("be"),test:test});}' +
+    'document.getElementById("test").onclick=function(){run(true);};document.getElementById("go").onclick=function(){run(false);};</script></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(620), 'שליחת עדכון לרשימת התפוצה');
 }
 
 /* ======================= עזרים ======================= */
