@@ -7,14 +7,14 @@
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
     closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
-    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר (קיט)', asmRow: 'הרכבה', finish: 'גימור', layers: 'כמה שכבות גימור?', layer1: 'שכבה אחת', layer2: '2 שכבות', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
+    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר (קיט)', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה'
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
-    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price (kit)', asmRow: 'Assembly', finish: 'Finish', layers: 'How many coats?', layer1: 'One coat', layer2: 'Two coats', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
+    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price (kit)', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
@@ -79,18 +79,20 @@
     var html = '';
     var idp = form.querySelector('[name="name"]').id.split('-')[0];
     var asmPrice = form.hasAttribute('data-assembly') && AS.enabled !== false ? Number(form.getAttribute('data-assembly')) : null;
-    // finish choice (up to 2 finishes, each with its own price) + number of coats (1 or 2)
+    // finish choice: two dropdowns side by side, finish + number of coats (1 or 2)
     var fins = []; try { fins = JSON.parse(form.getAttribute('data-finishes') || '[]') || []; } catch (e) { fins = []; }
     var l2 = form.hasAttribute('data-layer2') ? Number(form.getAttribute('data-layer2')) : null; if (isNaN(l2)) l2 = null;
-    var plus = function (n) { return n ? '+' + money(n) : T.incl; };
-    var amt = function (t) { return '<bdi dir="ltr">' + esc(t) + '</bdi>'; };   // keeps '+₪150' in order inside Hebrew text
-    if (fins.length) html += '<fieldset class="field full choice" data-finish-field><legend>' + esc(T.finish) + '</legend>' + fins.map(function (f, i) {
-      return '<label><input type="radio" name="finish" value="' + esc(f.key || 'ab'.charAt(i)) + '"' + (i ? '' : ' checked') + '> <span><bdi>' + esc(L(f, 'name')) + '</bdi> · ' + amt(plus(Number(f.price) || 0)) + '</span></label>';
-    }).join('') + '</fieldset><input type="hidden" name="finish_name" value=""><input type="hidden" name="finish_price" value="">';
-    if (l2 !== null) html += '<fieldset class="field full choice" data-layers-field><legend>' + esc(T.layers) + '</legend>' +
-      '<label><input type="radio" name="layers" value="1" checked> ' + esc(T.layer1) + '</label>' +
-      '<label><input type="radio" name="layers" value="2"> <span>' + esc(T.layer2) + ' · ' + amt(plus(l2)) + '</span></label></fieldset><input type="hidden" name="layer_price" value="">';
-    if (fins.length || l2 !== null) html += '<input type="hidden" name="finish_extra" value="">';
+    var known = function (v) { return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); };
+    var iso = function (t) { return '\u2066' + t + '\u2069'; };   // keeps '+₪150' in order inside Hebrew option text
+    var plusTxt = function (v) { return known(v) ? ' · ' + iso(Number(v) ? '+' + money(Number(v)) : T.incl) : ''; };
+    var fkey = function (f, i) { return f.key || 'abc'.charAt(i); };
+    if (fins.length) html += '<div class="field full finish-row" data-finish-field>' +
+      '<div class="finish-col"><label for="' + idp + '-finish">' + esc(T.finish) + '</label><select id="' + idp + '-finish" name="finish">' + fins.map(function (f, i) {
+        return '<option value="' + esc(fkey(f, i)) + '">' + esc(L(f, 'name') + plusTxt(f.price)) + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="finish-col"><label for="' + idp + '-layers">' + esc(T.layers) + '</label><select id="' + idp + '-layers" name="layers">' +
+      '<option value="1">' + esc(T.layer1) + '</option><option value="2">' + esc(T.layer2 + (l2 === null ? '' : plusTxt(l2))) + '</option></select></div>' +
+      '</div><input type="hidden" name="finish_name" value=""><input type="hidden" name="finish_price" value=""><input type="hidden" name="layer_price" value=""><input type="hidden" name="finish_extra" value="">';
     if (SH.enabled) {
       var pick = SH.pickup && SH.pickup.enabled;
       var opts = (SH.zones || []).map(function (z) {
@@ -160,18 +162,17 @@
         asm = asmBox.checked ? asmPrice : 0;
         asmIn.value = asmBox.checked ? asmPrice : '';
       }
-      var fin = null, finX = 0, two = false;
+      var fin = null, finX = 0, two = false, finTbd = false;
       if (fins.length) {
-        var fr = form.querySelector('[name="finish"]:checked'), fk = fr ? fr.value : '';
-        fin = fins.filter(function (f, i) { return (f.key || 'ab'.charAt(i)) === fk; })[0] || fins[0];
-        finX += Number(fin.price) || 0;
+        var fsel = form.querySelector('[name="finish"]'), fk = fsel ? fsel.value : '';
+        fin = fins.filter(function (f, i) { return fkey(f, i) === fk; })[0] || fins[0];
+        if (known(fin.price)) finX += Number(fin.price); else finTbd = true;
         form.querySelector('[name="finish_name"]').value = fin.name_he || fin.name;
-        form.querySelector('[name="finish_price"]').value = Number(fin.price) || 0;
-      }
-      if (l2 !== null) {
-        var lr = form.querySelector('[name="layers"]:checked'); two = !!lr && lr.value === '2';
-        if (two) finX += l2;
-        form.querySelector('[name="layer_price"]').value = two ? l2 : '';
+        form.querySelector('[name="finish_price"]').value = known(fin.price) ? Number(fin.price) : '';
+        var lsel = form.querySelector('[name="layers"]'); two = !!lsel && lsel.value === '2';
+        if (two && l2 !== null) finX += l2;
+        if (two && l2 === null) finTbd = true;
+        form.querySelector('[name="layer_price"]').value = two && l2 !== null ? l2 : '';
       }
       var fx = form.querySelector('[name="finish_extra"]'); if (fx) fx.value = finX;
       var disc = 0;
@@ -180,12 +181,12 @@
       if (form.getAttribute('data-size')) rows.push([T.size, form.getAttribute('data-size')]);
       rows.push([asmBox ? T.kit : T.item, price ? money(price) : T.priceTbd]);
       if (asmBox && asmBox.checked) rows.push([T.asmRow, asm ? money(asm) : T.asmFree]);
-      if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), Number(fin.price) ? money(Number(fin.price)) : T.incl]);
-      if (two) rows.push([T.layer2Row, l2 ? money(l2) : T.incl]);
+      if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), !known(fin.price) ? T.tbd : Number(fin.price) ? money(Number(fin.price)) : T.incl]);
+      if (two) rows.push([T.layer2Row, l2 === null ? T.tbd : l2 ? money(l2) : T.incl]);
       if (zoneSel) rows.push([pk ? T.pickupRow : T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
       if (applied) rows.push([T.disc, applied.type === 'shipping' ? T.free : (price ? '−' + money(disc) : applied.label)]);
-      var known = price && (ship === 0 || ship > 0 || !zoneSel);
-      rows.push([T.total, known ? money(price - disc + asm + finX + (ship || 0)) : '—']);
+      var sure = price && (ship === 0 || ship > 0 || !zoneSel);
+      rows.push([T.total, sure ? money(price - disc + asm + finX + (ship || 0)) + (finTbd ? T.plusFin : '') : '—']);
       box.innerHTML = '<p class="summary-title">' + esc(T.summary) + '</p><dl>' + rows.map(function (r, i) {
         return '<div' + (i === rows.length - 1 ? ' class="summary-total"' : '') + '><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
       }).join('') + '</dl><p class="notice" style="margin:6px 0 0">' + esc(T.confirm) + '</p>';

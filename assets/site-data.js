@@ -90,6 +90,17 @@ window.SITE = {
      Not available with pickup. */
   assembly: { enabled: true, zones: null },
 
+  /* ---------- FINISH (order form) ----------
+     Two dropdowns in the order form: finish + number of coats (1 or 2).
+     The finish list comes from the Sheet's "מוצרים" tab (גימור א/ב/ג with prices) when a product has it;
+     otherwise this default list is used. price: null = price confirmed with the customer, 0 = included, number = extra.
+     Not offered on boards (care: 'board'). */
+  finishOptions: [
+    { key: 'solid', name: 'Solid colour', name_he: 'צבע אטום', price: null },
+    { key: 'semi', name: 'Semi-transparent stain', name_he: 'צבע חצי שקוף', price: null },
+    { key: 'clear', name: 'Clear lacquer', name_he: 'לכה שקופה', price: null }
+  ],
+
   /* ---------- PAYMENTS (infrastructure only — not connected yet) ----------
      digital  = the PDF plans. provider: 'none' | 'link' | 'payhip' | 'lemonsqueezy' | 'stripe-link'
                 'link'/'stripe-link' use each plan's `checkout.url`;
@@ -208,8 +219,8 @@ window.SHOP = {
    size: [length, depth, height] in cm. Fixed: the customer cannot change it. Use null for a size that does not apply.
    sizeNote / sizeNote_he: optional short note shown after the size (e.g. "per panel").
    price: fixed kit price in ₪ (number). null = shown as "price on request" until you set it.
-   finishes: optional finish choice in the order form, up to 2: [{ key: 'a', name: '…', name_he: '…', price: 0 }] (price 0 = included, number = extra).
-   layer2Price: optional price for a second coat (null/missing = no choice, 0 = free).
+   finishes: optional finish choice in the order form, up to 3 (otherwise SITE.finishOptions is used): [{ key: 'a', name: '…', name_he: '…', price: 0 }] (price 0 = included, number = extra).
+   layer2Price: optional price for a second coat (null/missing = price confirmed with the customer, 0 = free).
    assemblyPrice: optional assembly price in ₪ (null/missing = no assembly option, 0 = free).
    photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
    Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */
