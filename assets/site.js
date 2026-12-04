@@ -268,14 +268,16 @@
     var photos = prod.photos.length ? prod.photos : [null, null, null];
     var notes = HE ? ['במקום, בתוך החדר', 'פרטים וחיבורים', 'מידות ביחס לחדר'] : ['In place, in the room', 'Details and joints', 'Scale in the room'];
     var many = photos.length > 1, cur = 0;
+    // drawn chevrons: text arrows (‹ ›) are flipped by the browser in Hebrew and pointed inward
+    var chev = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + (d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
     var reduce = function () { return document.documentElement.classList.contains('a11y-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
     main.setAttribute('role', 'region'); main.setAttribute('aria-roledescription', T.carousel); main.setAttribute('aria-label', T.photosOf + L(prod, 'name'));
     main.innerHTML = '<div class="gallery-track"' + (many ? ' tabindex="0"' : '') + '>' + photos.map(function (ph, i) {
       return '<div class="gallery-slide" role="group" aria-roledescription="' + esc(T.slide) + '" aria-label="' + (i + 1) + T.of + photos.length + '">' +
         photoHTML(ph, TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], i === 0) + '</div>';
     }).join('') + '</div>' + (many ?
-      '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '"><span aria-hidden="true">' + (HE ? '›' : '‹') + '</span></button>' +
-      '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '"><span aria-hidden="true">' + (HE ? '‹' : '›') + '</span></button>' +
+      '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '">' + chev(HE ? 'r' : 'l') + '</button>' +
+      '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '">' + chev(HE ? 'l' : 'r') + '</button>' +
       '<p class="gallery-count" aria-live="polite"><span data-gal-cur>1</span> / ' + photos.length + '</p>' : '');
     var track = $('.gallery-track', main), slides = $$('.gallery-slide', main);
     var mark = function (i) {
