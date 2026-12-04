@@ -171,6 +171,7 @@ function onOpen() {
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
     .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
     .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
+    .addItem('הסרה מרשימת התפוצה (שורות מסומנות)', 'removeSelectedFromNewsletter')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -1017,6 +1018,23 @@ function unsubscribePage_(r, lang) {
     : (en ? 'This link isn’t valid. Reply to any of our emails and we’ll remove you.' : 'הקישור לא תקין. אפשר להשיב לכל מייל שלנו ונסיר אותך ידנית.');
   return HtmlService.createHtmlOutput('<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:18px;padding:40px;max-width:560px;margin:auto">' +
     '<p>' + esc_(t) + '</p><p><a href="' + esc_(CONFIG.SITE_URL || '#') + '">' + esc_(CONFIG.BUSINESS_NAME) + '</a></p></div>').setTitle(CONFIG.BUSINESS_NAME);
+}
+/** הסרה ידנית (מי שביקש/ה בתשובה למייל, בוואטסאפ או בטלפון): מסמנים שורה אחת או יותר בלשונית ניוזלטר ובוחרים בתפריט. */
+function removeSelectedFromNewsletter() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SHEETS.NEWS) { safeAlert_('יש לסמן שורה (או כמה) בלשונית "' + SHEETS.NEWS + '".'); return; }
+  const r = sh.getActiveRange();
+  const n = newsletterRemoveRows_(sh, r.getRow(), r.getNumRows());
+  safeAlert_(n ? 'הוסרו ' + n + ' מהרשימה. הם לא יקבלו יותר עדכונים (אלא אם יירשמו שוב באתר).' : 'לא נמצאה כתובת להסרה בשורות שסומנו.');
+}
+function newsletterRemoveRows_(sh, first, count) {
+  let n = 0;
+  for (let row = Math.max(first, 2); row < first + count && row <= sh.getLastRow(); row++) {
+    if (!String(sh.getRange(row, NEWS_COL.EMAIL).getValue() || '').trim()) continue;
+    if (!sh.getRange(row, NEWS_COL.REMOVED).getValue()) sh.getRange(row, NEWS_COL.REMOVED).setValue(new Date());
+    n++;
+  }
+  return n;
 }
 /** מי מקבל: אישר דיוור, לא הוסר, כתובת תקינה. lang: 'he' / 'en' / '' (כולם). */
 function newsletterRecipients(rows, lang) {
