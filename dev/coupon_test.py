@@ -10,6 +10,7 @@ ANSWERS = {
     'BALCONY200': {'ok': True, 'type': 'amount', 'value': 200, 'label': '₪200'},
     'DINING10': {'ok': False, 'reason': 'notapplicable', 'scope': 'dining'},
     'BIG': {'ok': False, 'reason': 'min', 'min': 5000},
+    'GONE': {'ok': False, 'reason': 'used'},
 }
 async def main():
     ok = True
@@ -53,6 +54,9 @@ async def main():
                 await pg.fill('[name="coupon"]', 'BIG'); await pg.click('[data-apply]'); await pg.wait_for_timeout(1600)
                 m = await pg.inner_text('.coupon-msg')
                 check('5,000' in m, f'{lang} {vw}: minimum message → {m}')
+                await pg.fill('[name="coupon"]', 'GONE'); await pg.click('[data-apply]'); await pg.wait_for_timeout(1600)
+                m = await pg.inner_text('.coupon-msg')
+                check(('אזל מלאי הקופון' in m) if lang == 'he' else ('run out' in m), f'{lang} {vw}: used-up message → {m}')
                 check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), f'{lang} {vw}: no horizontal scroll')
                 await pg.close()
         # service never answers: the button comes back after the time limit (shortened here)
