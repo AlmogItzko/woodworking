@@ -11,16 +11,18 @@
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
-    priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה'
+    priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה', onlyFor: 'הוא חל על: '
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
     zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price (kit)', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
-    priceTbd: 'on request', manual: 'After you send this, we review the details and email a confirmation with the final amount and a payment link.', removeCp: 'Remove'
+    priceTbd: 'on request', manual: 'After you send this, we review the details and email a confirmation with the final amount and a payment link.', removeCp: 'Remove', onlyFor: 'It applies to: '
   };
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
+  // 'outdoor,dining' → 'מרפסת וגינה, פינת אוכל ושבת' (category names from SHOP.rooms in site-data.js, in the page language)
+  function roomNames(ids) { return String(ids || '').split(',').map(function (id) { var r = ((window.SHOP || {}).rooms || []).filter(function (x) { return x.id === id.trim(); })[0]; return r ? L(r, 'name') : ''; }).filter(Boolean).join(', '); }
   function money(n) { return SYM + Number(n).toLocaleString(HE ? 'he-IL' : 'en-US'); }
   function day(s) { var d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString(HE ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -201,19 +203,26 @@
       var check = function () {
         var code = cpIn.value.trim().toUpperCase();
         if (!code) { applied = null; cpMsg.textContent = ''; render(); return; }
-        cpMsg.textContent = T.checking; cpMsg.dataset.state = '';
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        cpMsg.textContent = T.checking; cpMsg.dataset.state = 'checking';
+        // visible "checking" state: spinner in the button, button locked until the answer (max 20 s)
+        btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = T.checking;
+        var done = function () { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = T.apply; };
+        var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
         var q = '?action=coupon&code=' + encodeURIComponent(code) + '&product=' + encodeURIComponent(form.getAttribute('data-product') || '') +
           '&room=' + encodeURIComponent(form.getAttribute('data-room') || '') + '&subtotal=' + encodeURIComponent(price || '');
-        fetch(cpUrl + q).then(function (r) { return r.json(); }).then(function (j) {
+        fetch(cpUrl + q, ctl ? { signal: ctl.signal } : undefined).then(function (r) { return r.json(); }).then(function (j) {
+          clearTimeout(timer); done();
           if (j.ok) {
             applied = { code: code, type: j.type, value: Number(j.value), label: j.label };
             cpMsg.textContent = T.applied + j.label; cpMsg.dataset.state = 'ok'; cpIn.value = code;
           } else {
             applied = null;
-            cpMsg.textContent = (T.reasons[j.reason] || T.reasons.error) + (j.reason === 'min' ? money(j.min) + '.' : ''); cpMsg.dataset.state = 'error';
+            cpMsg.textContent = (T.reasons[j.reason] || T.reasons.error) + (j.reason === 'min' ? money(j.min) + '.' : '') +
+              (j.reason === 'notapplicable' && roomNames(j.scope) ? ' ' + T.onlyFor + roomNames(j.scope) + '.' : ''); cpMsg.dataset.state = 'error';
           }
           render();
-        }).catch(function () { applied = null; cpMsg.textContent = T.cpNoService; cpMsg.dataset.state = 'error'; render(); });
+        }).catch(function () { clearTimeout(timer); done(); applied = null; cpMsg.textContent = T.cpNoService; cpMsg.dataset.state = 'error'; render(); });
       };
       btn.addEventListener('click', check);
       cpIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(); } });
