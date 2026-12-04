@@ -87,6 +87,7 @@ python3 dev/coupon_test.py              # coupon 'checking' state, messages, tim
 python3 dev/status_test.py              # 'Where is my order?' page
 python3 dev/deals_test.py               # deals page, sale badge, old price
 python3 dev/room_test.py                # 'See it in your room' page
+python3 dev/mobile_test.py              # phones: 2 products per row, text boxes ≥16px, footer links 44px, footer clear of floating buttons
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
