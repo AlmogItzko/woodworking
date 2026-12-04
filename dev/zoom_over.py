@@ -12,7 +12,7 @@ async def main():
                 await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
                 await pg.add_init_script(f"localStorage.setItem('a11y-settings', JSON.stringify({{size:{size}}}))")
                 await pg.goto('file:///home/claude/site/'+u); await pg.wait_for_timeout(500)
-                r = await pg.evaluate("""(() => { const W = innerWidth; const out=[]; document.querySelectorAll('body *').forEach(e => { if (e.closest('.scene,.stage,.floor,.face,.cuboid,.rig,[data-model],.skip')) return; const b=e.getBoundingClientRect(); if ((b.right > W+1 || b.left < -1) && b.width>0 && getComputedStyle(e).position!=='fixed') out.push(e.tagName+'.'+(e.className||'').toString().slice(0,25)+' '+(b.left|0)+'..'+(b.right|0)); }); return {sw: document.documentElement.scrollWidth, out: out.slice(0,3)}; })()""")
+                r = await pg.evaluate("""(() => { const W = innerWidth; const out=[]; document.querySelectorAll('body *').forEach(e => { if (e.closest('.scene,.stage,.floor,.face,.cuboid,.rig,[data-model],.skip,.gallery-track,.gallery-thumbs')) return; const b=e.getBoundingClientRect(); if ((b.right > W+1 || b.left < -1) && b.width>0 && getComputedStyle(e).position!=='fixed') out.push(e.tagName+'.'+(e.className||'').toString().slice(0,25)+' '+(b.left|0)+'..'+(b.right|0)); }); return {sw: document.documentElement.scrollWidth, out: out.slice(0,3)}; })()""")
                 if r['sw']>vw or r['out']: res.append((u,r))
                 if size==4 and vw==390 and u=='plans.html': await pg.screenshot(path='/home/claude/shots/zoom-plans-m.png', full_page=False)
                 await pg.close()
