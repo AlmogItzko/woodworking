@@ -78,7 +78,9 @@ window.SITE = {
       { id: 'south',     name: 'South',                     name_he: 'הדרום',             price: null, days: '' },
       { id: 'eilat',     name: 'Eilat and the Arava',       name_he: 'אילת והערבה',       price: null, days: '' }
     ],
-    pickup: { enabled: true, name: 'Pickup from the workshop', name_he: 'איסוף עצמי מהסדנה', price: 0 },
+    pickup: { enabled: true, name: 'Pickup from the workshop', name_he: 'איסוף עצמי מהסדנה', price: 0,
+      // where the workshop is, shown on product pages and in the order form (empty = not shown). mapUrl optional (Google Maps link).
+      city: '', city_he: '', address: '', address_he: '', mapUrl: '' },
     note: '',
     note_he: ''
   },

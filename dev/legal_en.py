@@ -2,7 +2,7 @@
 # Placeholders in [brackets] must be filled in. The Hebrew version is the binding one.
 UPDATED = '3 December 2026'
 
-BIZ = '''<p><strong>Business details:</strong> [Business name / owner's name], [exempt/licensed] dealer no. [number], [full address], phone [phone], email <a data-email href="#">email</a>.</p>'''
+BIZ = '''<p><strong>Business details:</strong> [Business name / owner's name], [exempt/licensed] dealer no. [number], [full address], phone <a data-phone href="#">phone</a>, email <a data-email href="#">email</a>.</p>'''
 
 def wrap(title, intro, body):
     return f'''
@@ -50,7 +50,7 @@ ACCESSIBILITY = page('Accessibility statement',
 
 <h2>Contact about accessibility</h2>
 <p>Found a problem or have a suggestion? We would like to hear it. So we can deal with it, please tell us the page, the problem, and your browser and device.</p>
-<p><strong>Accessibility coordinator:</strong> [name], phone [phone], email <a data-email href="#">email</a>.</p>
+<p><strong>Accessibility coordinator:</strong> [name], phone <a data-phone href="#">phone</a>, email <a data-email href="#">email</a>.</p>
 {BIZ}
 ''', 'accessibility.html')
 
@@ -83,10 +83,10 @@ PRIVACY = page('Privacy policy',
 <h2>4. Who we share information with</h2>
 <p>We do not sell personal information. We share it only with providers that help us run the business, and only as much as needed:</p>
 <ul>
-<li>Website hosting: [GitHub Pages / Netlify].</li>
+<li>Website hosting: GitHub Pages.</li>
 <li>Payments and digital file sales: [Payhip / other provider].</li>
 <li>Forms, order management and notifications: Google (Google Sheets, Google Drive and Gmail), in the business account.</li>
-<li>Mailing list (when active): [mailing service name].</li>
+<li>Mailing list (when active): Google (Gmail).</li>
 <li>Delivery: [delivery company].</li>
 <li>Bookkeeping: [accountant / invoicing software].</li>
 </ul>
@@ -131,7 +131,7 @@ TERMS = page('Terms of use',
 </ul>
 
 <h2 id="cancel">4. Cancellations and returns</h2>
-<p><strong>How to cancel:</strong> send us an email at <a data-email href="#">email</a>, a WhatsApp message <a data-wa="Hello, I would like to cancel my order. Name: ___, order number: ___">by tapping here</a>, call [phone], or write to the business address. Please give your full name and the order details.</p>
+<p><strong>How to cancel:</strong> send us an email at <a data-email href="#">email</a>, a WhatsApp message <a data-wa="Hello, I would like to cancel my order. Name: ___, order number: ___">by tapping here</a>, call <a data-phone href="#">phone</a>, or write to the business address. Please give your full name and the order details.</p>
 <ul>
 <li>Under the Israeli Consumer Protection Law, 5741-1981, a distance sale can be cancelled within 14 days from the day you receive the piece or the transaction document, whichever is later.</li>
 <li>If you cancel for a reason other than a defect or a mismatch, we may charge a cancellation fee of up to 5% of the price or 100 ₪, whichever is lower, plus the cost of return delivery as the law allows.</li>

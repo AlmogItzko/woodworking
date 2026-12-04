@@ -20,8 +20,6 @@
 <button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
 <nav id="nav" class="nav" aria-label="Main">
 <a href="collection.html" aria-current="page">Shop</a>
-<a href="collection.html#outdoor">Outdoor</a>
-<a href="collection.html#gifts">Gifts</a>
 <a href="plans.html">Plans</a>
 <a href="studio.html">Studio</a>
 <a href="studio.html#contact" class="nav-mobile-only">Contact</a>
@@ -55,19 +53,49 @@
 <dt>Made in</dt><dd data-p="lead"></dd>
 <dt data-p-row="finish">Finish</dt><dd data-p="finish"></dd>
 <dt data-p-row="assembly">Assembly</dt><dd data-p="assembly"></dd>
-<dt>Delivery</dt><dd>Delivery anywhere in Israel, or pickup from the workshop.</dd>
+<dt>Delivery</dt><dd data-p="delivery">Anywhere in Israel, or pickup from the workshop.</dd>
 </dl>
 <div class="btn-row">
 <a class="btn btn-accent" data-pay hidden></a>
 <a class="btn btn-accent" href="#order">Order</a>
 <a class="btn btn-ghost" data-order-wa><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>Ask on WhatsApp</a>
 </div>
-<p class="notice">Each piece is made to order. We confirm details and send a payment link before we start. <a href="terms.html#cancel">Cancellation policy</a></p>
+<p class="notice">Each piece is made to order. We confirm details and send a payment link before we start.</p>
 <details class="care fit" data-fit hidden open><summary>Will it fit?</summary><div data-fit-body></div></details>
+<p class="room-link"><a href="room.html" data-room-link>See it in your room (upload a photo)</a></p>
 <details class="care"><summary>Care instructions</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">Prefer to build it yourself? Get the plan with a 3D build guide</a></p>
 </div>
 </div>
+</section>
+<section class="l-section" id="how-built" hidden>
+<div class="wrap"><div class="dark-band">
+<div class="l-head"><div><p class="eyebrow">3D</p><h2>See how it’s built</h2></div></div>
+<p class="muted" style="margin:-8px 0 22px;max-width:620px">Every part, in the order we put it together in the workshop. Use the buttons to go step by step.</p>
+<div class="sim" data-product-sim>
+<div class="stage" data-stage dir="ltr">
+<div class="tag" style="top:20px;left:20px" dir="auto"><span class="muted">BUILD</span><span data-p="name"></span></div>
+<div class="tag tag-accent" style="top:20px;right:20px" data-parts aria-live="polite" dir="auto"></div>
+<a class="done-badge" data-done href="#order" dir="auto">Built. Order yours</a>
+</div>
+<div class="controls">
+<div class="controls-top">
+<div style="flex:1 1 260px;min-width:0" aria-live="polite">
+<p class="step-label" data-step-label></p>
+<p class="step-title" data-step-title></p>
+<p class="step-text" data-step-text></p>
+</div>
+<div class="ctl">
+<button type="button" data-prev aria-label="Previous step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button type="button" class="play" data-play>Pause</button>
+<button type="button" data-next aria-label="Next step"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<button type="button" data-restart aria-label="Restart build"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+</div>
+</div>
+<div class="segs" data-segs></div>
+</div>
+</div>
+</div></div>
 </section>
 <section class="l-section" id="order" style="scroll-margin-top:90px">
 <div class="wrap split white-box" style="align-items:flex-start">
@@ -96,6 +124,7 @@
 <div class="wrap">
 <div class="l-head"><h2>You might also like</h2><a href="collection.html">See everything</a></div>
 <div class="products" data-related></div>
+<p class="small muted page-end-note">Changed your mind after ordering? <a href="terms.html#cancel">Cancellation and returns policy</a></p>
 </div>
 </section>
 </div>
@@ -120,7 +149,7 @@
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
 <nav aria-label="Footer">
-<a href="collection.html">Shop</a><a href="plans.html">Plans</a><a href="studio.html">Studio</a><a href="studio.html#faq">FAQ</a><a href="#">Instagram</a>
+<a href="collection.html">Shop</a><a href="plans.html">Plans</a><a href="studio.html">Studio</a><a href="collection.html#deals">Deals</a><a href="studio.html#faq">FAQ</a><a href="status.html">Order status</a><a href="newsletter.html">Email updates</a><a href="#">Instagram</a>
 </nav>
 <nav aria-label="Legal" class="legal-links">
 <a href="terms.html">Terms</a><a href="terms.html#cancel"><strong>Cancellations</strong></a><a href="privacy.html">Privacy policy</a><a href="accessibility.html">Accessibility statement</a>

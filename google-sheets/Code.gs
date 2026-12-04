@@ -23,7 +23,9 @@ const CONFIG = {
   SEND_ORDER_RECEIPT: true,             // מייל ללקוח מיד כשההזמנה מתקבלת, עם כל הפרטים. false = לא לשלוח
   SEND_CUSTOMER_CONFIRMATION: true,     // false = לא לשלוח ללקוח מייל אישור
   CUSTOMER_PAYMENT_NOTE: 'קישור לתשלום יישלח בנפרד אם לא מופיע כאן.',
-  CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
+  CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.',
+  PRODUCTION_STATUS: 'בייצור',          // הסטטוס ששולח ללקוח מייל "התחלנו לבנות" עם התמונות מהעמודה "תמונות מהסדנה"
+  SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
 const SHEETS = { SUMMARY: 'סיכום הזמנות', BY_PRODUCT: 'הזמנות לפי מוצר', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
@@ -41,7 +43,12 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   'קופון', 'הנחה', 'אזור משלוח', 'דמי משלוח (₪)', 'סה"כ לתשלום (₪)', 'קישור לתשלום', 'מייל אישור נשלח', 'קופון שוחרר',
   'אופן קבלה', 'הרכבה', 'מחיר הרכבה (₪)',
   // "גימור" (למעלה) = הגימור שהלקוח בחר. "שכבות גימור" = 1 או 2. "תוספת גימור" = מחיר הגימור + שכבה שנייה, מלשונית "מוצרים".
-  'שכבות גימור', 'תוספת גימור (₪)'];
+  'שכבות גימור', 'תוספת גימור (₪)',
+  // "תמונות מהסדנה": קישורים לתמונות (דרייב משותף או כל קישור לתמונה), מופרדים ברווח או בשורה חדשה.
+  // כשהסטטוס הופך ל"בייצור" הלקוח מקבל מייל עם התמונות. "מייל ייצור נשלח" = מתי נשלח (ריק = עוד לא).
+  'תמונות מהסדנה', 'מייל ייצור נשלח',
+  // "מלאי או ייצור": לרהיט שמסומן "מוכן במלאי" הלקוח בוחר: "מהמלאי" (הרהיט הגמור מהסדנה) או "ייצור חדש".
+  'מלאי או ייצור'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
 // עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
 const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
@@ -55,7 +62,10 @@ const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עו�
   // "מחיר שכבה שנייה": ריק = רק שכבה אחת, בלי בחירה. 0 = שכבה שנייה בחינם. מספר = תוספת לשכבה שנייה.
   'גימור א', 'גימור א באנגלית', 'מחיר גימור א (₪)', 'גימור ב', 'גימור ב באנגלית', 'מחיר גימור ב (₪)', 'מחיר שכבה שנייה (₪)',
   // גימור שלישי (נוסף בסוף כדי לא להזיז עמודות קיימות). בלי גימורים בכלל, האתר מציע: צבע אטום / צבע חצי שקוף / לכה שקופה.
-  'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)'];
+  'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)',
+  // מבצע: "מחיר לפני הנחה" גבוה מ"מחיר (₪)" = המוצר במבצע. האתר מציג את המחיר הישן מחוק ומופיע בעמוד "מבצעים". ריק = לא במבצע.
+  // ההזמנה תמיד לפי "מחיר (₪)".
+  'מחיר לפני הנחה (₪)', 'הערת מבצע', 'הערת מבצע באנגלית'];
 const PCOL = {}; PRODUCT_HEADERS.forEach(function (h, i) { PCOL[h] = i; });
 const ROOMS = { 'חדר שינה': 'bedroom', 'מרפסת וגינה': 'outdoor', 'מטבח': 'kitchen', 'סלון': 'living', 'פינת אוכל ושבת': 'dining', 'מתנות': 'gifts' };
 const CARE_TYPES = { 'פנים': 'indoor', 'חוץ': 'outdoor', 'קרש': 'board' };
@@ -93,7 +103,7 @@ function setup() {
     ]);
   }
 
-  getOrCreate_(ss, SHEETS.NEWS, ['תאריך', 'אימייל', 'הסכמה לדיוור', 'שפה', 'הוסר מהרשימה']).setFrozenRows(1);
+  getOrCreate_(ss, SHEETS.NEWS, ['תאריך', 'אימייל', 'הסכמה לדיוור', 'שפה', 'הוסר מהרשימה', 'עדכון אחרון נשלח']).setFrozenRows(1);
 
   const products = getOrCreate_(ss, SHEETS.PRODUCTS, PRODUCT_HEADERS);
   products.setFrozenRows(1);
@@ -159,6 +169,8 @@ function onOpen() {
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
+    .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
+    .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -187,8 +199,10 @@ function doGet(e) {
     const found = findCoupon_(p.code);
     if (!found) return json_({ ok: false, reason: 'notfound' });
     const r = validateCoupon(found.c, { productId: clean_(p.product), room: clean_(p.room), subtotal: num_(p.subtotal), now: new Date() });
-    return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min });
+    return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
+  if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
+  if (p.action === 'unsubscribe') return unsubscribePage_(unsubscribe(p.e, p.t), p.l);
   if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
@@ -236,6 +250,10 @@ function saveOrder_(p) {
   row[COL['דמי משלוח (₪)'] - 1] = p.shipping_price === '' || p.shipping_price === undefined ? '' : Number(p.shipping_price);
   const pickup = clean_(p.delivery) === 'pickup' || clean_(p.shipping_zone) === 'pickup';
   row[COL['אופן קבלה'] - 1] = pickup ? 'איסוף עצמי' : 'משלוח';
+  if (p.stock === 'stock' || p.stock === 'new') {
+    row[COL['מלאי או ייצור'] - 1] = p.stock === 'stock' ? 'מהמלאי' : 'ייצור חדש';
+    if (p.stock === 'stock' && product && !product.ready) notes.push('הלקוח בחר "מהמלאי" אבל המוצר כבר לא מסומן "מוכן במלאי", לבדוק');
+  }
   // הרכבה: המחיר נלקח מלשונית "מוצרים" (לא מהאתר). לא זמינה באיסוף עצמי.
   if (clean_(p.assembly) === 'yes') {
     const asmSheet = product ? product.assemblyPrice : null;
@@ -318,7 +336,9 @@ function saveNewsletter_(p) {
   if (p.consent !== 'yes') return { ok: false, error: 'no consent' };
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
   const existing = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat().map(String);
-  if (existing.indexOf(email) === -1) sh.appendRow([new Date(), email, 'כן', clean_(p.language), '']);
+  const at = existing.map(function (x) { return x.toLowerCase(); }).indexOf(email.toLowerCase());
+  if (at === -1) sh.appendRow([new Date(), email, 'כן', clean_(p.language), '']);
+  else if (sh.getRange(at + 2, 5).getValue()) { sh.getRange(at + 2, 3).setValue('כן'); sh.getRange(at + 2, 5).setValue(''); }   // נרשם/ה שוב אחרי הסרה
   if (CONFIG.NOTIFY_NEWSLETTER) MailApp.sendEmail(owner_(), 'נרשם/ה חדש/ה לניוזלטר', email);
   return { ok: true };
 }
@@ -351,6 +371,7 @@ function onStatusEdit(e) {
   const row = e.range.getRow();
   if (String(e.value) === CONFIG.APPROVED_STATUS) { approveOrder_(row); return; }
   if (String(e.value) === CONFIG.CANCELLED_STATUS) { releaseCoupon_(row); return; }
+  if (String(e.value) === CONFIG.PRODUCTION_STATUS) { productionUpdate_(row, false); return; }
   if (String(e.value) !== CONFIG.PAID_STATUS) return;
   if (sh.getRange(row, COL['דף עבודה']).getValue()) return;       // כבר נוצר
   createWorkOrder_(row);
@@ -660,7 +681,7 @@ function readOrder_(row) {
     language: g('שפה'), coupon: g('קופון'), discount: g('הנחה'), zone: g('אזור משלוח'), shipping: g('דמי משלוח (₪)'), total: g('סה"כ לתשלום (₪)'),
     payLink: g('קישור לתשלום'), confirmed: g('מייל אישור נשלח'), released: g('קופון שוחרר'),
     delivery: g('אופן קבלה'), assembly: g('הרכבה') === 'כן', assemblyPrice: g('מחיר הרכבה (₪)'),
-    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)') };
+    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח'), stock: g('מלאי או ייצור') };
 }
 
 function createWorkOrder_(row) {
@@ -769,16 +790,30 @@ function computeCuts(rows, L, W, H) {
 /** c: {code, active, type, value, from, until, max, used, min, appliesTo}. ctx: {productId, room, subtotal, now} */
 function validateCoupon(c, ctx) {
   const now = ctx.now || new Date();
-  if (String(c.active).trim() !== 'כן') return { ok: false, reason: 'inactive' };
-  const day = function (d) { if (!d) return null; const x = new Date(d); return isNaN(x) ? null : new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+  // "פעיל": כן / V (תיבת סימון) / TRUE / yes
+  const act = String(c.active === true ? 'כן' : c.active).trim().toLowerCase();
+  if (['כן', 'true', 'yes', 'v', '✓', '1'].indexOf(act) === -1) return { ok: false, reason: 'inactive' };
+  // תאריך מהגיליון: אובייקט תאריך, או טקסט בפורמט 31/12/2027 (יום/חודש/שנה)
+  const day = function (d) {
+    if (!d) return null;
+    const m = typeof d === 'string' && d.trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    const x = m ? new Date(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(d);
+    return isNaN(x) ? null : new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  };
   const today = day(now), from = day(c.from), until = day(c.until);
   if (from && today < from) return { ok: false, reason: 'notyet' };
   if (until && today > until) return { ok: false, reason: 'expired' };
   if (c.max !== '' && c.max !== null && c.max !== undefined && Number(c.used || 0) >= Number(c.max)) return { ok: false, reason: 'used' };
-  const scope = String(c.appliesTo || '').split(',').map(function (x) { return x.trim(); }).filter(String);
-  if (scope.length && scope.indexOf(ctx.productId) === -1 && scope.indexOf(ctx.room) === -1) return { ok: false, reason: 'notapplicable' };
+  // "חל על": מזהי מוצרים ו/או קטגוריות, מופרדים בפסיק. קטגוריה בעברית ('מרפסת וגינה') או באנגלית ('outdoor')
+  const norm = function (x) { x = String(x || '').trim(); return (ROOMS[x] || x).toLowerCase(); };
+  const scope = String(c.appliesTo || '').split(/[,،;]/).map(norm).filter(String);
+  if (scope.length && scope.indexOf(norm(ctx.productId)) === -1 && scope.indexOf(norm(ctx.room)) === -1) {
+    const slugs = Object.keys(ROOMS).map(function (k) { return ROOMS[k]; });
+    return { ok: false, reason: 'notapplicable', scope: scope.filter(function (x) { return slugs.indexOf(x) > -1; }).join(',') };
+  }
   if (c.min && ctx.subtotal && Number(ctx.subtotal) < Number(c.min)) return { ok: false, reason: 'min', min: Number(c.min) };
-  const type = c.type === 'אחוז' ? 'percent' : c.type === 'סכום' ? 'amount' : c.type === 'משלוח חינם' ? 'shipping' : '';
+  const ty = String(c.type || '').trim();
+  const type = ty === 'אחוז' ? 'percent' : ty === 'סכום' ? 'amount' : ty === 'משלוח חינם' ? 'shipping' : '';
   if (!type) return { ok: false, reason: 'inactive' };
   const value = Number(c.value) || 0;
   const label = type === 'percent' ? value + '%' : type === 'amount' ? '₪' + value : 'משלוח חינם';
@@ -826,13 +861,13 @@ function sendReceipt_(row) {
   const zone = String(o.zone || '').split(' · ')[0];
   const tbd = he ? 'יאושר מולך' : 'to be confirmed';
   const lines = (he ? [
-    ['מספר הזמנה', o.id], ['מוצר', o.product], size ? ['מידות', size + ' ס"מ'] : null,
+    ['מספר הזמנה', o.id], ['מוצר', o.product], o.stock ? ['סוג', o.stock === 'מהמלאי' ? 'מהמלאי (מוכן בסדנה)' : 'ייצור חדש'] : null, size ? ['מידות', size + ' ס"מ'] : null,
     ['מחיר' + (o.assembly ? ' (קיט)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money), o.coupon ? ['קופון', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'איסוף עצמי' : 'משלוח', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'חינם') : tbd)],
     ['סה"כ משוער', hasPrice && hasShip ? money(t.total) : tbd],
     ['שם', o.name], ['טלפון', o.phone], o.city ? ['עיר', o.city] : null, o.notes ? ['הערות', o.notes] : null
   ] : [
-    ['Order number', o.id], ['Item', o.product], size ? ['Size', size + ' cm'] : null,
+    ['Order number', o.id], ['Item', o.product], o.stock ? ['Type', o.stock === 'מהמלאי' ? 'From stock (ready in the workshop)' : 'Made new for you'] : null, size ? ['Size', size + ' cm'] : null,
     ['Price' + (o.assembly ? ' (kit)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['Assembly', t.assembly ? money(t.assembly) : 'included'] : null, finishLine_(o, false, money), o.coupon ? ['Coupon', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'Pickup' : 'Delivery', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'free') : tbd)],
     ['Estimated total', hasPrice && hasShip ? money(t.total) : tbd],
@@ -846,6 +881,7 @@ function sendReceipt_(row) {
     '<table cellpadding="6" style="border-collapse:collapse">' +
     lines.map(function (l) { return '<tr><td style="color:#555;vertical-align:top">' + esc_(l[0]) + '</td><td>' + esc_(l[1]) + '</td></tr>'; }).join('') +
     '</table><p style="margin:16px 0 0">' + esc_(next) + '</p>' +
+    (CONFIG.SITE_URL ? '<p style="margin:12px 0 0"><a href="' + esc_(CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id)) + '">' + esc_(he ? 'מה מצב ההזמנה שלי? (מספר הזמנה + טלפון)' : 'Check your order status (order number + phone)') + '</a></p>' : '') +
     '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות או לשינויים אפשר פשוט להשיב למייל הזה.' : 'Questions or changes? Just reply to this email.') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'קיבלנו את ההזמנה ' : 'Order received ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
 }
@@ -884,6 +920,175 @@ function approveOrder_(row) {
     '</table>' + pay + '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות אפשר פשוט להשיב למייל הזה.' : 'Questions? Just reply to this email.') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'אישור הזמנה ' : 'Order confirmation ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
   sh.getRange(row, COL['מייל אישור נשלח']).setValue(new Date());
+}
+
+/* ======================= "מה מצב ההזמנה שלי?" (עמוד status.html באתר) ======================= */
+// שלבים שהלקוח רואה. "בבירור" ו"ממתין לתשלום" מוצגים כשלב הקרוב; "נסגר" = נמסר.
+const PUBLIC_STEPS = ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'];
+const STEP_OF = { 'חדש': 'חדש', 'בבירור': 'חדש', 'אושר': 'אושר', 'ממתין לתשלום': 'אושר', 'שולם': 'שולם', 'בייצור': 'בייצור', 'מוכן למשלוח': 'מוכן למשלוח', 'נמסר': 'נמסר', 'נסגר': 'נמסר', 'בוטל': 'בוטל' };
+function phoneKey_(v) { const d = String(v || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-9) : ''; }
+/** מספר הזמנה + טלפון → סטטוס בלבד (בלי שם, כתובת או מחירים). הטלפון חייב להתאים (9 הספרות האחרונות). */
+function orderStatus(id, phone) {
+  id = String(id || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (/^\d{4}-\d+$/.test(id)) id = 'SH-' + id;      // '2026-0007' → 'SH-2026-0007'
+  const key = phoneKey_(phone);
+  if (!id || !key) return { ok: false, reason: 'missing' };
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  if (!sh || sh.getLastRow() < 2) return { ok: false, reason: 'notfound' };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (String(r[COL['מספר הזמנה'] - 1]).trim().toUpperCase() !== id) continue;
+    if (phoneKey_(String(r[COL['טלפון'] - 1]).replace(/^'/, '')) !== key) return { ok: false, reason: 'notfound' };   // לא מגלים שההזמנה קיימת
+    const st = String(r[COL['סטטוס'] - 1] || 'חדש').trim(), step = STEP_OF[st] || 'חדש';
+    const iso = function (d) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
+    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: String(r[COL['מוצר'] - 1] || ''), date: iso(r[COL['תאריך'] - 1]),
+      due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
+  }
+  return { ok: false, reason: 'notfound' };
+}
+
+/* ======================= "בייצור" → מייל ללקוח עם תמונות מהסדנה ======================= */
+/** קישור לתמונה → כתובת שאפשר להציג במייל. קישורי דרייב (file/d/ID או open?id=ID) הופכים לתמונה מוקטנת; הקובץ צריך להיות משותף "כל מי שיש לו את הקישור". */
+function photoUrls_(cell) {
+  return String(cell || '').split(/[\s,]+/).filter(function (u) { return /^https?:\/\//.test(u); }).map(function (u) {
+    const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);
+    return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1200' : u;
+  }).slice(0, 6);
+}
+function productionUpdateForSelectedRow() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SHEETS.ORDERS) { safeAlert_('יש לעמוד על שורה בלשונית "' + SHEETS.ORDERS + '".'); return; }
+  productionUpdate_(sh.getActiveRange().getRow(), true);
+}
+/** manual = נשלח מהתפריט (גם שוב, גם בלי שינוי סטטוס). אוטומטי = רק פעם אחת, ורק כשיש תמונות. */
+function productionUpdate_(row, manual) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const o = readOrder_(row), photos = photoUrls_(o.photos);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(o.email || ''))) { if (manual) safeAlert_('אין כתובת מייל תקינה בהזמנה ' + o.id + '.'); return; }
+  if (!photos.length) { notify_('הזמנה ' + o.id + ': אין תמונות בעמודה "תמונות מהסדנה". הוסף קישורים ובחר בתפריט שורש → שליחת תמונות מהסדנה ללקוח.'); return; }
+  if (!manual && o.productionSent) return;
+  const he = String(o.language || 'he') !== 'en';
+  const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
+  const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
+    '<h2 style="margin:0 0 8px">' + esc_(he ? 'התחלנו לבנות את ה' + o.product + ' שלך' : 'We’ve started building your ' + o.product) + '</h2>' +
+    '<p style="margin:0 0 14px">' + esc_(he ? 'כמה תמונות מהסדנה, מהשלב הראשון. נעדכן כשהרהיט מוכן.' : 'A few photos from the workshop, from the first stage. We’ll let you know when it’s ready.') + '</p>' +
+    photos.map(function (u, i) { return '<p style="margin:0 0 12px"><a href="' + esc_(u) + '"><img src="' + esc_(u) + '" alt="' + esc_((he ? 'תמונה מהסדנה ' : 'Workshop photo ') + (i + 1)) + '" style="max-width:100%;width:560px;border-radius:10px;display:block"></a></p>'; }).join('') +
+    '<p style="color:#555;font-size:13px">' + esc_((he ? 'מספר הזמנה ' : 'Order ') + o.id) +
+    (statusLink ? ' · <a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check my order status') + '</a>' : '') + '</p>' +
+    '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות אפשר פשוט להשיב למייל הזה.' : 'Questions? Just reply to this email.') + '</p></div>';
+  MailApp.sendEmail(o.email, (he ? 'התחלנו לבנות: ' : 'In the workshop: ') + o.product + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  sh.getRange(row, COL['מייל ייצור נשלח']).setValue(new Date());
+  if (manual) notify_('נשלח מייל עם ' + photos.length + ' תמונות ל' + o.name + ' (' + o.id + ').');
+}
+
+/* ======================= ניוזלטר: שליחת עדכון לכל הרשומים ======================= */
+// לפי חוק התקשורת (דיוור פרסומי): נשלח רק למי שאישר, המילה "פרסומת" בתחילת הנושא, וקישור הסרה בכל מייל.
+// מכסת המיילים של חשבון גוגל רגיל: כ-100 נמענים ביום (Workspace: 1,500). מה שלא נשלח היום נשלח בפעם הבאה.
+const NEWS_COL = { DATE: 1, EMAIL: 2, CONSENT: 3, LANG: 4, REMOVED: 5, LAST: 6 };
+function newsSecret_() {
+  const pr = PropertiesService.getScriptProperties();
+  let k = pr.getProperty('NEWS_SECRET');
+  if (!k) { k = Utilities.getUuid(); pr.setProperty('NEWS_SECRET', k); }
+  return k;
+}
+function newsToken_(email) {
+  const bytes = Utilities.computeHmacSha256Signature(String(email).trim().toLowerCase(), newsSecret_());
+  return bytes.slice(0, 12).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function webAppUrl_() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
+/** קישור הסרה מהרשימה (ייחודי לכל כתובת, אי אפשר לנחש אותו) */
+function unsubscribeUrl_(email, lang) {
+  const base = webAppUrl_();
+  return base ? base + '?action=unsubscribe&e=' + encodeURIComponent(email) + '&t=' + newsToken_(email) + '&l=' + (lang === 'en' ? 'en' : 'he') : '';
+}
+function unsubscribe(email, token) {
+  email = String(email || '').trim();
+  if (!email || String(token || '') !== newsToken_(email)) return { ok: false };
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  if (!sh || sh.getLastRow() < 2) return { ok: true };
+  const list = sh.getRange(2, NEWS_COL.EMAIL, sh.getLastRow() - 1, 1).getValues().flat().map(function (x) { return String(x).trim().toLowerCase(); });
+  list.forEach(function (x, i) { if (x === email.toLowerCase()) sh.getRange(i + 2, NEWS_COL.REMOVED).setValue(new Date()); });
+  return { ok: true };
+}
+function unsubscribePage_(r, lang) {
+  const en = lang === 'en';
+  const t = r.ok ? (en ? 'You’re off the list. You won’t get more emails from us.' : 'הוסרת מרשימת התפוצה. לא יישלחו אלייך עוד מיילים.')
+    : (en ? 'This link isn’t valid. Reply to any of our emails and we’ll remove you.' : 'הקישור לא תקין. אפשר להשיב לכל מייל שלנו ונסיר אותך ידנית.');
+  return HtmlService.createHtmlOutput('<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:18px;padding:40px;max-width:560px;margin:auto">' +
+    '<p>' + esc_(t) + '</p><p><a href="' + esc_(CONFIG.SITE_URL || '#') + '">' + esc_(CONFIG.BUSINESS_NAME) + '</a></p></div>').setTitle(CONFIG.BUSINESS_NAME);
+}
+/** מי מקבל: אישר דיוור, לא הוסר, כתובת תקינה. lang: 'he' / 'en' / '' (כולם). */
+function newsletterRecipients(rows, lang) {
+  const seen = {};
+  return rows.map(function (r, i) { return { row: i + 2, email: String(r[NEWS_COL.EMAIL - 1] || '').trim(), consent: String(r[NEWS_COL.CONSENT - 1]).trim(), lang: String(r[NEWS_COL.LANG - 1] || 'he').trim() === 'en' ? 'en' : 'he', removed: r[NEWS_COL.REMOVED - 1], last: r[NEWS_COL.LAST - 1] }; })
+    .filter(function (x) {
+      const k = x.email.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.email) || x.consent !== 'כן' || x.removed || seen[k]) return false;
+      seen[k] = true; return !lang || x.lang === lang;
+    });
+}
+function newsletterHtml_(m, lang, email) {
+  const en = lang === 'en', title = en ? (m.title_en || m.title) : m.title, body = en ? (m.body_en || m.body) : m.body;
+  const un = unsubscribeUrl_(email, lang);
+  return '<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#14181D;max-width:600px">' +
+    '<h2 style="margin:0 0 12px">' + esc_(title) + '</h2>' +
+    String(body || '').split(/\n{2,}/).map(function (p) { return '<p style="margin:0 0 12px">' + esc_(p).replace(/\n/g, '<br>') + '</p>'; }).join('') +
+    (m.link ? '<p><a href="' + esc_(m.link) + '" style="display:inline-block;padding:12px 22px;background:#14181D;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">' + esc_(en ? (m.button_en || 'Take a look') : (m.button || 'לפרטים באתר')) + '</a></p>' : '') +
+    '<p style="color:#666;font-size:12px;margin-top:28px">' + esc_(en ? 'You’re getting this because you joined the ' + CONFIG.BUSINESS_NAME + ' list on our site.' : 'קיבלת את המייל כי נרשמת לעדכונים של ' + CONFIG.BUSINESS_NAME + ' באתר.') +
+    (un ? ' <a href="' + esc_(un) + '" style="color:#666">' + esc_(en ? 'Unsubscribe' : 'להסרה מרשימת התפוצה') + '</a>' : '') + '</p></div>';
+}
+/** m: {title, body, title_en, body_en, link, test}. test = רק אליך. מחזיר כמה נשלחו ומה נשאר. */
+function sendNewsletter(m) {
+  m = m || {};
+  if (!String(m.title || '').trim() || !String(m.body || '').trim()) throw new Error('חסרים כותרת וטקסט בעברית.');
+  if (m.test) {
+    MailApp.sendEmail(owner_(), 'פרסומת: ' + m.title + ' (בדיקה)', '', { htmlBody: newsletterHtml_(m, 'he', owner_()) + (m.title_en ? '<hr>' + newsletterHtml_(m, 'en', owner_()) : ''), name: CONFIG.BUSINESS_NAME });
+    return { sent: 1, left: 0, test: true };
+  }
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  if (sh.getRange(1, NEWS_COL.LAST).getValue() !== 'עדכון אחרון נשלח') sh.getRange(1, NEWS_COL.LAST).setValue('עדכון אחרון נשלח');
+  const rows = sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, NEWS_COL.LAST).getValues();
+  const key = String(m.title).trim();
+  // English readers get the English text only if one was written; otherwise everyone gets the Hebrew one
+  const all = newsletterRecipients(rows, '').filter(function (x) { return String(x.last || '').indexOf(key) === -1; });   // לא שולחים את אותו עדכון פעמיים
+  let quota = 1000; try { quota = MailApp.getRemainingDailyQuota(); } catch (e) { /* mock */ }
+  let sent = 0;
+  all.forEach(function (x) {
+    if (sent >= quota - 5) return;   // משאירים כמה מיילים להזמנות של היום
+    const lang = x.lang === 'en' && m.title_en && m.body_en ? 'en' : 'he';
+    const subj = (lang === 'en' ? 'פרסומת / Ad: ' + m.title_en : 'פרסומת: ' + m.title);
+    MailApp.sendEmail(x.email, subj, '', { htmlBody: newsletterHtml_(m, lang, x.email), name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+    sh.getRange(x.row, NEWS_COL.LAST).setValue(key + ' · ' + fmtDate_(new Date()));
+    sent++;
+  });
+  return { sent: sent, left: all.length - sent };
+}
+function showNewsletterDialog() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  const n = sh && sh.getLastRow() > 1 ? newsletterRecipients(sh.getRange(2, 1, sh.getLastRow() - 1, NEWS_COL.LAST).getValues(), '').length : 0;
+  let quota = ''; try { quota = MailApp.getRemainingDailyQuota(); } catch (e) { /* ignore */ }
+  const html = '<!doctype html><html dir="rtl" lang="he"><head><base target="_top"><style>' +
+    'body{font-family:Arial,sans-serif;font-size:14px;color:#14181D;margin:4px}label{display:block;margin:10px 0 4px;font-weight:bold}' +
+    'input,textarea{font-size:14px;padding:6px;width:100%;box-sizing:border-box;font-family:inherit}textarea{height:110px}.hint{color:#555;font-size:12px}' +
+    'details{margin-top:10px}summary{cursor:pointer;font-weight:bold}.btns{display:flex;gap:8px;margin-top:14px}' +
+    'button{padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}button.ghost{background:#fff;color:#14181D;border:1px solid #14181D}' +
+    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:12px;line-height:1.5}.err{color:#9B1C12}</style></head><body>' +
+    '<p style="margin:0">רשומים פעילים: <b>' + n + '</b>' + (quota !== '' ? ' · אפשר לשלוח היום עוד: <b>' + quota + '</b> מיילים' : '') + '</p>' +
+    '<p class="hint">הנושא יתחיל ב"פרסומת:" וכל מייל יכלול קישור להסרה (חובה לפי החוק). מי שכבר קיבל עדכון עם אותה כותרת לא יקבל שוב.</p>' +
+    '<label for="t">כותרת (נושא המייל)</label><input id="t" placeholder="למשל: שולחן האוכל החדש עלה לאתר">' +
+    '<label for="b">טקסט</label><textarea id="b" placeholder="כמה שורות. שורה ריקה = פסקה חדשה."></textarea>' +
+    '<label for="l">קישור לכפתור (לא חובה)</label><input id="l" dir="ltr" placeholder="' + esc_(CONFIG.SITE_URL) + 'product.html#…">' +
+    '<details><summary>גרסה באנגלית (לנרשמים מהאתר האנגלי)</summary><label for="te">Title</label><input id="te" dir="ltr"><label for="be">Text</label><textarea id="be" dir="ltr"></textarea>' +
+    '<p class="hint">בלי אנגלית: כולם מקבלים את העברית.</p></details>' +
+    '<div class="btns"><button class="ghost" id="test" type="button">שליחת בדיקה אליי</button><button id="go" type="button">שליחה לכל הרשימה</button></div><div id="msg" role="status"></div>' +
+    '<script>var v=function(i){return document.getElementById(i).value;},m=document.getElementById("msg");' +
+    'function run(test){var bs=document.querySelectorAll("button");if(!test&&!confirm("לשלוח לכל הרשימה?"))return;bs.forEach(function(b){b.disabled=true;});m.className="";m.textContent="שולח…";' +
+    'google.script.run.withSuccessHandler(function(r){bs.forEach(function(b){b.disabled=false;});m.textContent=r.test?"נשלחה בדיקה למייל שלך.":"נשלח ל-"+r.sent+" נמענים."+(r.left?" נשארו "+r.left+" (מכסת המיילים היומית). מחר אפשר לשלוח שוב, רק הם יקבלו.":"");})' +
+    '.withFailureHandler(function(e){bs.forEach(function(b){b.disabled=false;});m.className="err";m.textContent=e.message;})' +
+    '.sendNewsletter({title:v("t"),body:v("b"),link:v("l"),title_en:v("te"),body_en:v("be"),test:test});}' +
+    'document.getElementById("test").onclick=function(){run(true);};document.getElementById("go").onclick=function(){run(false);};</script></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(620), 'שליחת עדכון לרשימת התפוצה');
 }
 
 /* ======================= עזרים ======================= */
@@ -938,7 +1143,9 @@ function publicProducts_() {
       leadWeeks: g(r, 'זמן הכנה (שבועות)'), care: CARE_TYPES[g(r, 'סוג טיפול')] || 'indoor',
       ready: g(r, 'מוכן במלאי') === 'כן', readyNote: g(r, 'הערת מלאי באנגלית') || g(r, 'הערת מלאי'), readyNote_he: g(r, 'הערת מלאי'),
       price: n(r, 'מחיר (₪)'), assemblyPrice: n(r, 'מחיר הרכבה (₪)'),
-      finishes: finishesOf_(r), layer2Price: n(r, 'מחיר שכבה שנייה (₪)'), checkout: { url: '' }, photos: photos
+      finishes: finishesOf_(r), layer2Price: n(r, 'מחיר שכבה שנייה (₪)'), checkout: { url: '' }, photos: photos,
+      wasPrice: (function () { const w = n(r, 'מחיר לפני הנחה (₪)'), p = n(r, 'מחיר (₪)'); return w && p && w > p ? w : null; })(),
+      dealNote: g(r, 'הערת מבצע באנגלית') || g(r, 'הערת מבצע'), dealNote_he: g(r, 'הערת מבצע')
     };
   });
   try { cache.put('products', JSON.stringify(list), 600); } catch (e) { /* too big to cache: fine */ }
@@ -961,7 +1168,7 @@ function getProduct_(id) {
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PRODUCT_HEADERS.length).getValues().filter(function (x) { return String(x[0]).trim() === id; })[0];
   return r ? { id: r[0], name: r[1], L: r[2], W: r[3], H: r[4], wood: r[5], finish: r[6], days: r[7], notes: r[8], price: num_(r[9]),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
-    finishes: finishesOf_(r),
+    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן',
     layer2Price: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PCOL['מחיר שכבה שנייה (₪)']]) } : null;
 }
 function markPaidFromProvider_(p) {
