@@ -72,6 +72,10 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 | תמונות (photos) | Photo paths in the website folder, e.g. `photos/products/oak-shelf-1.jpg`. Several = separate with commas. First = main photo. Upload the photo files to GitHub |
 | תוכנית בנייה (build plan) | Optional: the ID of a matching plan, e.g. `wall-shelf`, to show a "Get the plan" link |
 | מחיר הרכבה (₪) (assembly price) | Optional assembly add-on. Empty = no assembly offered for this product. `0` = assembly included free. A number = extra charge. This price (not the website's) is written into the order |
+| גימור א / גימור ב (finish A / B) | Optional finish choice in the order form (up to 2). Hebrew name; empty = that finish isn't offered. With no finishes, there is no choice and the order uses the **גימור** column |
+| גימור א/ב באנגלית (finish A/B in English) | Name shown on the English site |
+| מחיר גימור א/ב (₪) (finish A/B price) | Extra charge for that finish. Empty or `0` = included |
+| מחיר שכבה שנייה (₪) (second coat price) | Optional: lets the customer choose 1 or 2 coats. Empty = one coat, no choice. `0` = second coat free. A number = extra charge |
 
 - Anything sent from a browser can be altered, so each order takes its size and price from this tab, not from the website.
 - If you change a price, an order placed in the next few minutes may show the old price on the site. The Sheet still records the new price and adds an internal note.
@@ -129,6 +133,7 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
 - Customers choose **משלוח עד הבית** (delivery) or **איסוף עצמי מהסדנה** (pickup). The order shows this in **אופן קבלה** (how received).
 - Products are priced as **kits for self-assembly**. If the product has an assembly price, customers can tick **הרכבה** (assembly) for that extra amount. Not available with pickup.
 - The order shows **הרכבה** (yes/no) and **מחיר הרכבה (₪)**. The total, the emails and the work sheet include it.
+- **Finish and coats:** if the product has finishes and/or a second-coat price, the order form asks for them. The order's **גימור** column gets the chosen finish, **שכבות גימור** gets 1 or 2, and **תוספת גימור (₪)** gets finish price + second coat (from the מוצרים tab, not the website). The total, the emails and the work sheet include it. Coupons apply to the product price only.
 - To offer assembly only in some areas later: in `site-data.js`, `assembly: { zones: ['center', 'sharon'] }` (zone ids from `shipping.zones`).
 
 ### Cancelling

@@ -258,6 +258,7 @@ def product():
 <dt>{tr('Wood', 'עץ')}</dt><dd data-p="wood"></dd>
 <dt>{tr('Size', 'מידות')}</dt><dd data-p="dims"></dd>
 <dt>{tr('Made in', 'זמן ייצור')}</dt><dd data-p="lead"></dd>
+<dt data-p-row="finish">{tr('Finish', 'גימור')}</dt><dd data-p="finish"></dd>
 <dt data-p-row="assembly">{tr('Assembly', 'הרכבה')}</dt><dd data-p="assembly"></dd>
 <dt>{tr('Delivery', 'משלוח')}</dt><dd>{tr('Delivery anywhere in Israel, or pickup from the workshop.', 'משלוח לכל הארץ, או איסוף עצמי מהסדנה.')}</dd>
 </dl>
