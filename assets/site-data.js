@@ -5,9 +5,9 @@
 ================================================================== */
 window.SITE = {
   brand: 'shoresh',
-  whatsapp: '9725XXXXXXXX',          // TODO: international format, no + or spaces
+  whatsapp: '972545410844',          // international format, no + or spaces
   email: 'hello@example.com',        // TODO
-  phone: '05X-XXXXXXX',              // TODO
+  phone: '054-5410844',
 
   /* ---------- SITE PHOTOS (files in photos/site/) ----------
      Leave '' to show the labelled placeholder. alt / alt_he = description for screen readers. */
