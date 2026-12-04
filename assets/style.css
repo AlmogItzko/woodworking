@@ -609,3 +609,9 @@ html.a11y-motion .cat .ph img{transition:none}
 /* calmer type: headings and buttons one step lighter; the studio quote in the text font */
 h1,h2,h3,.theme-light h1,.theme-light h2,.band-title,.btn-accent{font-weight:600}
 .lang-he .quote,.quote{font-family:var(--sans);font-style:normal;font-weight:400;font-size:clamp(24px,2.6vw,32px);line-height:1.35;letter-spacing:-0.01em}
+/* product page: dark band with the 3D build (same look as the plans pages) */
+.dark-band{--bg:#08111C; --bg-2:#0B1724; --ink:#EEF3F8; --muted:#93A4B8; --line:rgba(255,255,255,0.10); --line-2:rgba(255,255,255,0.16); --glass:rgba(255,255,255,0.04); --accent:#FF9F43; --accent-ink:#08111C; --accent-soft:#FFC58A;
+  background:var(--bg);color:var(--ink);border-radius:28px;padding:40px clamp(16px,4vw,48px)}
+.dark-band .sim{flex:none}
+.dark-band a:hover{color:var(--accent-soft)}
+@media (max-width:600px){.dark-band{border-radius:20px;padding:28px 16px}}

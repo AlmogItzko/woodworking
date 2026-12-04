@@ -271,6 +271,13 @@ def product():
 </div>
 </div>
 </section>
+<section class="l-section" id="how-built" hidden>
+<div class="wrap"><div class="dark-band">
+<div class="l-head"><div><p class="eyebrow">{tr('3D', 'תלת־ממד')}</p><h2>{tr('See how it’s built', 'רואים איך זה בנוי')}</h2></div></div>
+<p class="muted" style="margin:-8px 0 22px;max-width:620px">{tr('Every part, in the order we put it together in the workshop. Use the buttons to go step by step.', 'כל חלק, לפי הסדר שבו אנחנו מרכיבים אותו בסדנה. אפשר לעבור שלב אחר שלב בכפתורים.')}</p>
+{sim_block('data-product-sim', tr('BUILD', 'הרכבה'), '<span data-p="name"></span>', '#order', tr('Built. Order yours', 'נבנה. להזמנה'))}
+</div></div>
+</section>
 <section class="l-section" id="order" style="scroll-margin-top:90px">
 <div class="wrap split white-box" style="align-items:flex-start">
 <div><p class="eyebrow">{tr('ORDER', 'הזמנה')}</p><h2>{tr('Order', 'הזמנת')} <span data-order-for></span></h2><p class="muted" style="margin:14px 0 0">{tr('Leave your details and we’ll confirm the order and delivery date with you.', 'השאירו פרטים ונחזור אליכם לאישור ההזמנה ותיאום מועד המשלוח.')}</p></div>

@@ -409,6 +409,12 @@
     var hid = $('input[name="product_id"]', pp); if (hid) hid.value = prod.id;
     var ofor = $('[data-order-for]', pp); if (ofor) ofor.textContent = L(prod, 'name');
 
+    // 3D: how the piece is built (from its build plan's model), inside the product page
+    var plan3d = prod.plan && byId(PLANS, prod.plan), simBox = $('[data-product-sim]', pp);
+    if (plan3d && simBox && window.Model3D && Model3D.MODELS[plan3d.model]) {
+      $('#how-built', pp).hidden = false;
+      Model3D.simulator(simBox, plan3d.model, { scale: SIM_SCALE[plan3d.model] || 1.15 });
+    }
     // plan teaser
     var teaser = $('[data-plan-teaser]', pp);
     if (teaser) {
