@@ -419,6 +419,10 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .care{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0}
 .care summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .care p{margin-top:8px !important;color:var(--muted)}
+.fit{border-bottom:0}
+.fit-svg{display:block;width:100%;max-width:420px;height:auto;margin:10px 0 4px;color:var(--muted);overflow:visible}
+.fit p{margin:6px 0 0 !important}
+.fit p:not(.muted){color:inherit}
 .plan-teaser a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:14px;background:#08111C;color:#EEF3F8;text-decoration:none;font-weight:600}
 .plan-teaser a:hover{color:#FF9F43}
 

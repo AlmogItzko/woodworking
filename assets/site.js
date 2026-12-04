@@ -171,6 +171,60 @@
   }
   window.sizeText = sizeText;
 
+  /* "Will it fit?": top-view drawing + space needed around big pieces (dining table, bed, coffee table) */
+  function fitKind(p) {
+    var pl = p.plan && byId(PLANS, p.plan), m = pl && pl.model;
+    if (m === 'dining' || m === 'bed' || m === 'coffee') return m;
+    var s = [p.id, p.name, p.name_he].join(' ').toLowerCase();
+    if (/dining|שולחן אוכל|פינת אוכל/.test(s)) return 'dining';
+    if (/coffee|שולחן קפה|שולחן סלון/.test(s)) return 'coffee';
+    if (/\bbed\b|מיטה/.test(s)) return 'bed';
+    return '';
+  }
+  function fitHTML(p) {
+    var k = fitKind(p), sz = p.size || [], l = Number(sz[0]), w = Number(sz[1]);
+    if (!k || !(l > 0) || !(w > 0)) return '';
+    var cm = HE ? ' ס"מ' : ' cm', x = ' × ';
+    // margins around the piece: [top, end, bottom, start] in cm (drawing: length across)
+    var m, txt, seats = 0;
+    if (k === 'dining') {
+      m = [90, 90, 90, 90]; seats = 2 * Math.floor(l / 60) + (w >= 85 ? 2 : 0);
+      txt = HE ? 'עד ' + seats + ' סועדים. כדאי להשאיר כ-90 ס"מ פנויים מכל צד, לכיסאות ולמעבר: מקום של לפחות ' + (l + 180) + x + (w + 180) + cm + '.'
+        : 'Seats up to ' + seats + '. Leave about 90 cm free on every side for chairs and walking: a space of at least ' + (l + 180) + x + (w + 180) + cm + '.';
+    } else if (k === 'bed') {
+      m = [60, 60, 60, 0];
+      txt = HE ? 'ראש המיטה צמוד לקיר. כדאי להשאיר כ-60 ס"מ בשני הצדדים ובצד הרגליים: מקום של כ-' + (l + 60) + x + (w + 120) + cm + '.'
+        : 'Headboard against the wall. Leave about 60 cm on both sides and at the foot: a space of about ' + (l + 60) + x + (w + 120) + cm + '.';
+    } else {
+      m = [60, 60, 45, 60];
+      txt = HE ? 'כדאי להשאיר כ-45 ס"מ בין השולחן לספה, וכ-60 ס"מ למעבר מסביב: מקום של כ-' + (l + 120) + x + (w + 105) + cm + '.'
+        : 'Keep about 45 cm between the table and the sofa, and about 60 cm to walk around it: a space of about ' + (l + 120) + x + (w + 105) + cm + '.';
+    }
+    var W = m[3] + l + m[1], H = m[0] + w + m[2], f = Math.max(W, H) / 16, pad = f * 0.6, s = '';
+    var X = function (v) { return HE ? W - v : v; };            // mirror for RTL so "start" is on the right
+    var rect = function (x0, y0, rw, rh, a) { var xa = HE ? W - x0 - rw : x0; return '<rect x="' + xa + '" y="' + y0 + '" width="' + rw + '" height="' + rh + '" ' + a + '/>'; };
+    var t = function (tx, ty, v, a) { return '<text x="' + X(tx) + '" y="' + ty + '" text-anchor="middle" dominant-baseline="middle" font-size="' + (a && a.indexOf('weight') > 0 ? f : f * 0.85) + '"' + (a || '') + '>' + v + '</text>'; };
+    s += rect(0, 0, W, H, 'fill="none" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="' + f / 2 + ' ' + f / 3 + '" stroke-width="' + f / 10 + '"');
+    if (k === 'bed') s += rect(0, 0, f / 2.5, H, 'fill="currentColor" fill-opacity=".55"');
+    if (k === 'coffee') s += rect(m[3] - 10, H - f * 0.9, l + 20, f * 0.9, 'fill="currentColor" fill-opacity=".25"');
+    if (seats) {
+      var per = Math.floor(seats / 2) - (w >= 85 ? 1 : 0), cs = Math.min(45, l / per - 12);
+      for (var i = 0; i < per; i++) {
+        var cx = m[3] + (l / per) * (i + 0.5) - cs / 2;
+        s += rect(cx, m[0] - cs - 4, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"') + rect(cx, m[0] + w + 4, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"');
+      }
+      if (w >= 85) { s += rect(m[3] - cs - 4, m[0] + w / 2 - cs / 2, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"') + rect(m[3] + l + 4, m[0] + w / 2 - cs / 2, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"'); }
+    }
+    s += rect(m[3], m[0], l, w, 'rx="4" fill="var(--accent)" fill-opacity=".9"');
+    s += t(m[3] + l / 2, m[0] + w / 2, l + x + w, ' fill="var(--accent-ink)" font-weight="600"');
+    if (m[0] >= f * 1.6) s += t(m[3] + l / 2, (seats ? f * 0.8 : m[0] / 2), m[0] + cm);
+    if (m[1] >= f * 2.4) s += t(m[3] + l + m[1] / 2, m[0] + w / 2 - (seats ? f * 2.4 : 0), m[1] + cm);
+    if (k === 'coffee') s += t(m[3] + l / 2, H - f * 0.45, HE ? 'ספה' : 'Sofa');
+    if (k === 'bed') s += t(f * 1.3, f * 1.0, HE ? 'קיר' : 'Wall', ' text-anchor="' + (HE ? 'end' : 'start') + '"');
+    return '<svg class="fit-svg" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + (W + 2 * pad) + ' ' + (H + 2 * pad) + '" aria-hidden="true" focusable="false">' + s + '</svg>' +
+      '<p class="small">' + esc(txt) + '</p><p class="small muted">' + esc(HE ? 'טיפ: סמנו את המידות על הרצפה בנייר דבק כדי לראות איך זה מרגיש בחדר.' : 'Tip: mark the size on the floor with masking tape to see how it feels in the room.') + '</p>';
+  }
+
   /* ---------- product page ---------- */
   var pp = $('[data-product-page]');
   if (pp) {
@@ -185,6 +239,8 @@
     set('dims', sizeText(prod));
     set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
+    var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
+    if (fitBox && fit) { $('[data-fit-body]', fitBox).innerHTML = fit; fitBox.hidden = false; }
     set('price', CO.priceText(prod, 'physical'));
     // kit price + optional paid assembly
     var asm = prod.assemblyPrice, asmOn = (SITE.assembly || {}).enabled !== false && asm !== null && asm !== undefined && asm !== '';
