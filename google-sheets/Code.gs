@@ -23,7 +23,9 @@ const CONFIG = {
   SEND_ORDER_RECEIPT: true,             // מייל ללקוח מיד כשההזמנה מתקבלת, עם כל הפרטים. false = לא לשלוח
   SEND_CUSTOMER_CONFIRMATION: true,     // false = לא לשלוח ללקוח מייל אישור
   CUSTOMER_PAYMENT_NOTE: 'קישור לתשלום יישלח בנפרד אם לא מופיע כאן.',
-  CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
+  CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.',
+  PRODUCTION_STATUS: 'בייצור',          // הסטטוס ששולח ללקוח מייל "התחלנו לבנות" עם התמונות מהעמודה "תמונות מהסדנה"
+  SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
 const SHEETS = { SUMMARY: 'סיכום הזמנות', BY_PRODUCT: 'הזמנות לפי מוצר', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
@@ -41,7 +43,10 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   'קופון', 'הנחה', 'אזור משלוח', 'דמי משלוח (₪)', 'סה"כ לתשלום (₪)', 'קישור לתשלום', 'מייל אישור נשלח', 'קופון שוחרר',
   'אופן קבלה', 'הרכבה', 'מחיר הרכבה (₪)',
   // "גימור" (למעלה) = הגימור שהלקוח בחר. "שכבות גימור" = 1 או 2. "תוספת גימור" = מחיר הגימור + שכבה שנייה, מלשונית "מוצרים".
-  'שכבות גימור', 'תוספת גימור (₪)'];
+  'שכבות גימור', 'תוספת גימור (₪)',
+  // "תמונות מהסדנה": קישורים לתמונות (דרייב משותף או כל קישור לתמונה), מופרדים ברווח או בשורה חדשה.
+  // כשהסטטוס הופך ל"בייצור" הלקוח מקבל מייל עם התמונות. "מייל ייצור נשלח" = מתי נשלח (ריק = עוד לא).
+  'תמונות מהסדנה', 'מייל ייצור נשלח'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
 // עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
 const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
@@ -159,6 +164,7 @@ function onOpen() {
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
+    .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -189,6 +195,7 @@ function doGet(e) {
     const r = validateCoupon(found.c, { productId: clean_(p.product), room: clean_(p.room), subtotal: num_(p.subtotal), now: new Date() });
     return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
+  if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
   if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
@@ -351,6 +358,7 @@ function onStatusEdit(e) {
   const row = e.range.getRow();
   if (String(e.value) === CONFIG.APPROVED_STATUS) { approveOrder_(row); return; }
   if (String(e.value) === CONFIG.CANCELLED_STATUS) { releaseCoupon_(row); return; }
+  if (String(e.value) === CONFIG.PRODUCTION_STATUS) { productionUpdate_(row, false); return; }
   if (String(e.value) !== CONFIG.PAID_STATUS) return;
   if (sh.getRange(row, COL['דף עבודה']).getValue()) return;       // כבר נוצר
   createWorkOrder_(row);
@@ -660,7 +668,7 @@ function readOrder_(row) {
     language: g('שפה'), coupon: g('קופון'), discount: g('הנחה'), zone: g('אזור משלוח'), shipping: g('דמי משלוח (₪)'), total: g('סה"כ לתשלום (₪)'),
     payLink: g('קישור לתשלום'), confirmed: g('מייל אישור נשלח'), released: g('קופון שוחרר'),
     delivery: g('אופן קבלה'), assembly: g('הרכבה') === 'כן', assemblyPrice: g('מחיר הרכבה (₪)'),
-    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)') };
+    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח') };
 }
 
 function createWorkOrder_(row) {
@@ -860,6 +868,7 @@ function sendReceipt_(row) {
     '<table cellpadding="6" style="border-collapse:collapse">' +
     lines.map(function (l) { return '<tr><td style="color:#555;vertical-align:top">' + esc_(l[0]) + '</td><td>' + esc_(l[1]) + '</td></tr>'; }).join('') +
     '</table><p style="margin:16px 0 0">' + esc_(next) + '</p>' +
+    (CONFIG.SITE_URL ? '<p style="margin:12px 0 0"><a href="' + esc_(CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id)) + '">' + esc_(he ? 'מה מצב ההזמנה שלי? (מספר הזמנה + טלפון)' : 'Check your order status (order number + phone)') + '</a></p>' : '') +
     '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות או לשינויים אפשר פשוט להשיב למייל הזה.' : 'Questions or changes? Just reply to this email.') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'קיבלנו את ההזמנה ' : 'Order received ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
 }
@@ -898,6 +907,66 @@ function approveOrder_(row) {
     '</table>' + pay + '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות אפשר פשוט להשיב למייל הזה.' : 'Questions? Just reply to this email.') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'אישור הזמנה ' : 'Order confirmation ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
   sh.getRange(row, COL['מייל אישור נשלח']).setValue(new Date());
+}
+
+/* ======================= "מה מצב ההזמנה שלי?" (עמוד status.html באתר) ======================= */
+// שלבים שהלקוח רואה. "בבירור" ו"ממתין לתשלום" מוצגים כשלב הקרוב; "נסגר" = נמסר.
+const PUBLIC_STEPS = ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'];
+const STEP_OF = { 'חדש': 'חדש', 'בבירור': 'חדש', 'אושר': 'אושר', 'ממתין לתשלום': 'אושר', 'שולם': 'שולם', 'בייצור': 'בייצור', 'מוכן למשלוח': 'מוכן למשלוח', 'נמסר': 'נמסר', 'נסגר': 'נמסר', 'בוטל': 'בוטל' };
+function phoneKey_(v) { const d = String(v || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-9) : ''; }
+/** מספר הזמנה + טלפון → סטטוס בלבד (בלי שם, כתובת או מחירים). הטלפון חייב להתאים (9 הספרות האחרונות). */
+function orderStatus(id, phone) {
+  id = String(id || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (/^\d{4}-\d+$/.test(id)) id = 'SH-' + id;      // '2026-0007' → 'SH-2026-0007'
+  const key = phoneKey_(phone);
+  if (!id || !key) return { ok: false, reason: 'missing' };
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  if (!sh || sh.getLastRow() < 2) return { ok: false, reason: 'notfound' };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (String(r[COL['מספר הזמנה'] - 1]).trim().toUpperCase() !== id) continue;
+    if (phoneKey_(String(r[COL['טלפון'] - 1]).replace(/^'/, '')) !== key) return { ok: false, reason: 'notfound' };   // לא מגלים שההזמנה קיימת
+    const st = String(r[COL['סטטוס'] - 1] || 'חדש').trim(), step = STEP_OF[st] || 'חדש';
+    const iso = function (d) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
+    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: String(r[COL['מוצר'] - 1] || ''), date: iso(r[COL['תאריך'] - 1]),
+      due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
+  }
+  return { ok: false, reason: 'notfound' };
+}
+
+/* ======================= "בייצור" → מייל ללקוח עם תמונות מהסדנה ======================= */
+/** קישור לתמונה → כתובת שאפשר להציג במייל. קישורי דרייב (file/d/ID או open?id=ID) הופכים לתמונה מוקטנת; הקובץ צריך להיות משותף "כל מי שיש לו את הקישור". */
+function photoUrls_(cell) {
+  return String(cell || '').split(/[\s,]+/).filter(function (u) { return /^https?:\/\//.test(u); }).map(function (u) {
+    const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);
+    return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1200' : u;
+  }).slice(0, 6);
+}
+function productionUpdateForSelectedRow() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SHEETS.ORDERS) { safeAlert_('יש לעמוד על שורה בלשונית "' + SHEETS.ORDERS + '".'); return; }
+  productionUpdate_(sh.getActiveRange().getRow(), true);
+}
+/** manual = נשלח מהתפריט (גם שוב, גם בלי שינוי סטטוס). אוטומטי = רק פעם אחת, ורק כשיש תמונות. */
+function productionUpdate_(row, manual) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const o = readOrder_(row), photos = photoUrls_(o.photos);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(o.email || ''))) { if (manual) safeAlert_('אין כתובת מייל תקינה בהזמנה ' + o.id + '.'); return; }
+  if (!photos.length) { notify_('הזמנה ' + o.id + ': אין תמונות בעמודה "תמונות מהסדנה". הוסף קישורים ובחר בתפריט שורש → שליחת תמונות מהסדנה ללקוח.'); return; }
+  if (!manual && o.productionSent) return;
+  const he = String(o.language || 'he') !== 'en';
+  const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
+  const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
+    '<h2 style="margin:0 0 8px">' + esc_(he ? 'התחלנו לבנות את ה' + o.product + ' שלך' : 'We’ve started building your ' + o.product) + '</h2>' +
+    '<p style="margin:0 0 14px">' + esc_(he ? 'כמה תמונות מהסדנה, מהשלב הראשון. נעדכן כשהרהיט מוכן.' : 'A few photos from the workshop, from the first stage. We’ll let you know when it’s ready.') + '</p>' +
+    photos.map(function (u, i) { return '<p style="margin:0 0 12px"><a href="' + esc_(u) + '"><img src="' + esc_(u) + '" alt="' + esc_((he ? 'תמונה מהסדנה ' : 'Workshop photo ') + (i + 1)) + '" style="max-width:100%;width:560px;border-radius:10px;display:block"></a></p>'; }).join('') +
+    '<p style="color:#555;font-size:13px">' + esc_((he ? 'מספר הזמנה ' : 'Order ') + o.id) +
+    (statusLink ? ' · <a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check my order status') + '</a>' : '') + '</p>' +
+    '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות אפשר פשוט להשיב למייל הזה.' : 'Questions? Just reply to this email.') + '</p></div>';
+  MailApp.sendEmail(o.email, (he ? 'התחלנו לבנות: ' : 'In the workshop: ') + o.product + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  sh.getRange(row, COL['מייל ייצור נשלח']).setValue(new Date());
+  if (manual) notify_('נשלח מייל עם ' + photos.length + ' תמונות ל' + o.name + ' (' + o.id + ').');
 }
 
 /* ======================= עזרים ======================= */
