@@ -20,7 +20,7 @@
     waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
-    notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
+    notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה', orNew: '. או רהיט חדש: '
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Shop', allChip: 'All', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
@@ -28,7 +28,7 @@
     waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
-    notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
+    notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop', orNew: '. Or a new one: '
   };
   var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
   var CARD_SCALE = { bench: 0.48, table: 0.6, planter: 0.62, pergola: 0.55, stool: 0.8, shelf: 0.72, bed: 0.42, nightstand: 0.95, screen: 0.5, coffee: 0.6, dining: 0.42, board: 0.7 };
@@ -311,7 +311,7 @@
     var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
     ['name', 'meta', 'desc', 'wood'].forEach(function (k) { set(k, L(prod, k)); });
     set('dims', sizeText(prod));
-    set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
+    set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') + (prod.leadWeeks ? T.orNew + prod.leadWeeks + T.weeks : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
     var dl = $('[data-p="delivery"]', pp); if (dl) dl.innerHTML = deliveryHTML();
     var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
@@ -410,6 +410,7 @@
       if (asmOn) oform.setAttribute('data-assembly', Number(asm)); else oform.removeAttribute('data-assembly');
       if (fins.length) oform.setAttribute('data-finishes', JSON.stringify(fins)); else oform.removeAttribute('data-finishes');
       if (l2 !== null) oform.setAttribute('data-layer2', l2); else oform.removeAttribute('data-layer2');
+      if (prod.ready) { oform.setAttribute('data-ready', ''); oform.setAttribute('data-lead', prod.leadWeeks || ''); oform.setAttribute('data-ready-note', L(prod, 'readyNote') || ''); }
       var sz = prod.size || [];
       ['length', 'width', 'height'].forEach(function (n, i) {
         var h = oform.querySelector('input[name="' + n + '"]');

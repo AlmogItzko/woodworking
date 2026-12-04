@@ -46,7 +46,9 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   'שכבות גימור', 'תוספת גימור (₪)',
   // "תמונות מהסדנה": קישורים לתמונות (דרייב משותף או כל קישור לתמונה), מופרדים ברווח או בשורה חדשה.
   // כשהסטטוס הופך ל"בייצור" הלקוח מקבל מייל עם התמונות. "מייל ייצור נשלח" = מתי נשלח (ריק = עוד לא).
-  'תמונות מהסדנה', 'מייל ייצור נשלח'];
+  'תמונות מהסדנה', 'מייל ייצור נשלח',
+  // "מלאי או ייצור": לרהיט שמסומן "מוכן במלאי" הלקוח בוחר: "מהמלאי" (הרהיט הגמור מהסדנה) או "ייצור חדש".
+  'מלאי או ייצור'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
 // עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
 const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
@@ -248,6 +250,10 @@ function saveOrder_(p) {
   row[COL['דמי משלוח (₪)'] - 1] = p.shipping_price === '' || p.shipping_price === undefined ? '' : Number(p.shipping_price);
   const pickup = clean_(p.delivery) === 'pickup' || clean_(p.shipping_zone) === 'pickup';
   row[COL['אופן קבלה'] - 1] = pickup ? 'איסוף עצמי' : 'משלוח';
+  if (p.stock === 'stock' || p.stock === 'new') {
+    row[COL['מלאי או ייצור'] - 1] = p.stock === 'stock' ? 'מהמלאי' : 'ייצור חדש';
+    if (p.stock === 'stock' && product && !product.ready) notes.push('הלקוח בחר "מהמלאי" אבל המוצר כבר לא מסומן "מוכן במלאי", לבדוק');
+  }
   // הרכבה: המחיר נלקח מלשונית "מוצרים" (לא מהאתר). לא זמינה באיסוף עצמי.
   if (clean_(p.assembly) === 'yes') {
     const asmSheet = product ? product.assemblyPrice : null;
@@ -675,7 +681,7 @@ function readOrder_(row) {
     language: g('שפה'), coupon: g('קופון'), discount: g('הנחה'), zone: g('אזור משלוח'), shipping: g('דמי משלוח (₪)'), total: g('סה"כ לתשלום (₪)'),
     payLink: g('קישור לתשלום'), confirmed: g('מייל אישור נשלח'), released: g('קופון שוחרר'),
     delivery: g('אופן קבלה'), assembly: g('הרכבה') === 'כן', assemblyPrice: g('מחיר הרכבה (₪)'),
-    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח') };
+    layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח'), stock: g('מלאי או ייצור') };
 }
 
 function createWorkOrder_(row) {
@@ -855,13 +861,13 @@ function sendReceipt_(row) {
   const zone = String(o.zone || '').split(' · ')[0];
   const tbd = he ? 'יאושר מולך' : 'to be confirmed';
   const lines = (he ? [
-    ['מספר הזמנה', o.id], ['מוצר', o.product], size ? ['מידות', size + ' ס"מ'] : null,
+    ['מספר הזמנה', o.id], ['מוצר', o.product], o.stock ? ['סוג', o.stock === 'מהמלאי' ? 'מהמלאי (מוכן בסדנה)' : 'ייצור חדש'] : null, size ? ['מידות', size + ' ס"מ'] : null,
     ['מחיר' + (o.assembly ? ' (קיט)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money), o.coupon ? ['קופון', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'איסוף עצמי' : 'משלוח', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'חינם') : tbd)],
     ['סה"כ משוער', hasPrice && hasShip ? money(t.total) : tbd],
     ['שם', o.name], ['טלפון', o.phone], o.city ? ['עיר', o.city] : null, o.notes ? ['הערות', o.notes] : null
   ] : [
-    ['Order number', o.id], ['Item', o.product], size ? ['Size', size + ' cm'] : null,
+    ['Order number', o.id], ['Item', o.product], o.stock ? ['Type', o.stock === 'מהמלאי' ? 'From stock (ready in the workshop)' : 'Made new for you'] : null, size ? ['Size', size + ' cm'] : null,
     ['Price' + (o.assembly ? ' (kit)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['Assembly', t.assembly ? money(t.assembly) : 'included'] : null, finishLine_(o, false, money), o.coupon ? ['Coupon', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'Pickup' : 'Delivery', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'free') : tbd)],
     ['Estimated total', hasPrice && hasShip ? money(t.total) : tbd],
@@ -1162,7 +1168,7 @@ function getProduct_(id) {
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PRODUCT_HEADERS.length).getValues().filter(function (x) { return String(x[0]).trim() === id; })[0];
   return r ? { id: r[0], name: r[1], L: r[2], W: r[3], H: r[4], wood: r[5], finish: r[6], days: r[7], notes: r[8], price: num_(r[9]),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
-    finishes: finishesOf_(r),
+    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן',
     layer2Price: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PCOL['מחיר שכבה שנייה (₪)']]) } : null;
 }
 function markPaidFromProvider_(p) {

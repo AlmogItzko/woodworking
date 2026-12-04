@@ -14,5 +14,11 @@ assert.strictEqual(s.wasPrice, 2900); assert.strictEqual(s.dealNote_he, 'עד ס
 assert.strictEqual(o.wasPrice, null, 'old price lower than price = no deal');
 assert.strictEqual(plain.wasPrice, null);
 assert.ok(H.slice(-3).join() === 'מחיר לפני הנחה (₪),הערת מבצע,הערת מבצע באנגלית', 'new columns at the end');
-console.log('gas_mock_test11: deals feed OK');
+// stock or new (order form choice for 'מוכן במלאי' pieces)
+const OH = vm.runInContext('ORDER_HEADERS', ctx);
+ctx.doPost({ parameter: { 'form-name': 'order', name: 'דנה', phone: '0541234567', email: 'd@x.com', product: 'ספסל', product_id: 'balcony-bench', stock: 'stock', delivery: 'pickup', language: 'he' } });
+const O = sheets['הזמנות'], last = O.rows[O.rows.length - 1];
+assert.strictEqual(last[OH.indexOf('מלאי או ייצור')], 'מהמלאי');
+assert.ok(/כבר לא מסומן "מוכן במלאי"/.test(last[OH.indexOf('הערות פנימיות')]), 'warns when the piece is no longer in stock');
+console.log('gas_mock_test11: deals feed + stock choice OK');
 `);
