@@ -102,10 +102,17 @@ Each run, in order:
    - `IN PROGRESS`: a run is working on it (set it before starting). If a task has been IN PROGRESS for more than 3 hours, a previous run died: take it again.
    - `DONE`: finished and merged. Note in D: what changed, branch name, commit.
    - `NEEDS OWNER`: needs a decision, the owner's accounts, or an action only the owner can do (e.g. pasting `Code.gs` into Apps Script). Note in D: one short question or the exact steps.
-   - `SUGGESTION`: an idea added by a run (site review or comparison with other sites). **Do not work on these** until the owner changes them to BACKLOG.
+   - `SUGGESTION`: an improvement to an existing page or feature, found by a run. **Do not work on these** until the owner changes them to BACKLOG.
+   - Any other status (e.g. `Declined`, `Save For Later`): leave it alone.
    Tasks that change `google-sheets/Code.gs`: implement and test in the repo (mock tests), merge, then set NEEDS OWNER with: paste the new Code.gs, run `setup` if tabs/columns were added, Deploy → Manage deployments → New version.
-3. When no open tasks remain: **review the site** (accessibility, layout at 390/1280, both languages, broken links, console errors, performance, text errors). Fix clear problems; add the rest to the to-do Sheet.
-4. **Compare with similar sites** (Israeli and international woodworking / furniture boutiques, Etsy shops, build-plan sellers). Add concrete improvement ideas to the to-do Sheet, marked as suggestions, for the owner or the next run.
+3. When no open tasks remain: **test and improve what already exists** (owner's direction, 2026-12-04). Focus on quality, not new features:
+   - every page loads fully, in Hebrew and English, at 390px and 1280px, with no console errors;
+   - moving between pages works: menu, footer, buttons, product → order, language switch, back links, hash links (product.html#id, collection.html#category);
+   - broken or dead links (internal and external), missing images, missing translations, placeholder text;
+   - forms (order, contact, newsletter, coupon, status page) behave correctly, including error and slow-network cases;
+   - accessibility (WCAG 2.2 AA / IS 5568), text styles (`dev/type_audit.py`), layout overflow, speed.
+   Fix clear problems yourself. Add anything else as a row with status SUGGESTION, **only about improving existing pages and features**.
+4. **Do not propose new features, new pages, or ideas from other sites.** The owner will direct new work himself.
 5. Add a line to the change log below.
 
 **Branches (scheduled runs):** every run works on its own new branch, never directly on the default branch (`main`).
@@ -139,3 +146,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-04 12:39 (scheduled run, branch auto/2026-12-04-1239-sheet-tasks): Orders Sheet export to PDF with filters (product, status, delivery, area, finish, coupon) + 'orders per product' tab (Code.gs needs owner paste + new version, no setup); WhatsApp messages from product/plan pages include the item link; shop page title 'חנות' instead of 'הכול'; new tests dev/gas_mock_test7.js, dev/wa_link_test.py (added to section 7 list); review: no broken links or console errors; 5 suggestions added to the to-do Sheet.
 - 2026-12-04 14:40 (scheduled run, branch auto/2026-12-04-1440-site-review): no BACKLOG tasks; site review: breadcrumb on product/plan pages lined up with the content on wide screens, Hebrew tab titles end with 'שורש'; no broken links or console errors; new test dev/wrap_pad_test.py; 6 suggestions added to the to-do Sheet (1 from review: fill [placeholders]; 5 from other sites).
 - 2026-12-04 20:39 (scheduled run, branch auto/2026-12-04-2039-coupons): 22 Sheet tasks. Coupon check shows progress + 20 s timeout, Sheet coupon rules accept Hebrew categories/ticked boxes/text dates; order status page (status.html); 'בייצור' emails workshop photos; product page: 'הוראות תחזוקה', kit said once, 'הרכבה בתשלום', delivery 'לכל הארץ' + workshop city (new empty `shipping.pickup.city/address` in site-data.js), cancellation link at the bottom, 3D 'how it's built'; home leads with 4 categories + 4 new pieces, menu Shop/Plans/Studio, calmer headings; deals page (#deals, new מוצרים columns); stock-or-new choice; newsletter sending from the Sheet + newsletter.html; room.html; maker card + brand options tools; legal pages phone/hosting filled. Code.gs needs owner paste + setup + new version. New tests: gas_mock_test8–11, coupon/status/deals/room tests. Review: no broken links or console errors; 5 suggestions added.
+- 2026-12-04: Owner: scheduled runs focus on testing and improving the existing site (navigation, loading, broken links, forms); no new-feature suggestions.
