@@ -208,6 +208,8 @@ window.SHOP = {
    size: [length, depth, height] in cm. Fixed: the customer cannot change it. Use null for a size that does not apply.
    sizeNote / sizeNote_he: optional short note shown after the size (e.g. "per panel").
    price: fixed kit price in ₪ (number). null = shown as "price on request" until you set it.
+   finishes: optional finish choice in the order form, up to 2: [{ key: 'a', name: '…', name_he: '…', price: 0 }] (price 0 = included, number = extra).
+   layer2Price: optional price for a second coat (null/missing = no choice, 0 = free).
    assemblyPrice: optional assembly price in ₪ (null/missing = no assembly option, 0 = free).
    photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
    Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */
@@ -218,6 +220,7 @@ window.PRODUCTS = [
     desc: 'A low, quiet bed frame in solid oak with a slatted base. No metal brackets, no squeaks.',
     desc_he: 'מסגרת מיטה נמוכה ושקטה מאלון מלא, עם בסיס דקים. בלי תושבות מתכת ובלי חריקות.',
     wood: 'Oak', wood_he: 'אלון', size: [210, 170, 35], sizeNote: 'for a 160 × 200 mattress', sizeNote_he: 'למזרן 160×200', leadWeeks: '4–6', care: 'indoor',
+    finishes: [{ key: 'a', name: 'Natural oil', name_he: 'שמן טבעי', price: 0 }, { key: 'b', name: 'Hard-wax oil', name_he: 'שמן־שעווה קשה', price: 250 }], layer2Price: 200,
     assemblyPrice: 450, price: null, checkout: { url: '' }, photos: [] },
   { id: 'oak-nightstand', room: 'bedroom', isNew: true, plan: 'oak-nightstand',
     name: 'Oak nightstand', name_he: 'שידת לילה מאלון',
@@ -225,6 +228,7 @@ window.PRODUCTS = [
     desc: 'A small nightstand with a soft-close drawer and an open shelf for books.',
     desc_he: 'שידת לילה קטנה עם מגירה בטריקה שקטה ומדף פתוח לספרים.',
     wood: 'Oak', wood_he: 'אלון', size: [45, 35, 55], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
+    finishes: [{ key: 'a', name: 'Natural oil', name_he: 'שמן טבעי', price: 0 }, { key: 'b', name: 'Hard-wax oil', name_he: 'שמן־שעווה קשה', price: 80 }], layer2Price: 60,
     assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'balcony-bench', room: 'outdoor', isNew: true, plan: 'balcony-bench',
     name: 'Balcony bench with storage', name_he: 'ספסל מרפסת עם אחסון',
@@ -232,6 +236,7 @@ window.PRODUCTS = [
     desc: 'Seats two, hides the cushions inside, and shrugs off sun and sea air.',
     desc_he: 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
     wood: 'Iroko', wood_he: 'איורוקו', size: [120, 45, 46], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'outdoor',
+    finishes: [{ key: 'a', name: 'Clear outdoor oil', name_he: 'שמן חוץ שקוף', price: 0 }, { key: 'b', name: 'Tinted outdoor oil (UV)', name_he: 'שמן חוץ גוון עם הגנת UV', price: 150 }], layer2Price: 120,
     assemblyPrice: 200, price: null, checkout: { url: '' }, photos: [] },
   { id: 'rail-table', room: 'outdoor', isNew: false, plan: 'rail-table',
     name: 'Fold-down rail table', name_he: 'שולחן מעקה מתקפל',
@@ -288,6 +293,7 @@ window.PRODUCTS = [
     desc: 'A low table with a shelf underneath for books and blankets.',
     desc_he: 'שולחן נמוך עם מדף מתחת לספרים ולשמיכות.',
     wood: 'Oak', wood_he: 'אלון', size: [110, 60, 40], sizeNote: '', sizeNote_he: '', leadWeeks: '3–4', care: 'indoor',
+    finishes: [{ key: 'a', name: 'Natural oil', name_he: 'שמן טבעי', price: 0 }, { key: 'b', name: 'Hard-wax oil', name_he: 'שמן־שעווה קשה', price: 120 }], layer2Price: 100,
     assemblyPrice: 150, price: null, checkout: { url: '' }, photos: [] },
   { id: 'dining-table', room: 'dining', isNew: false, plan: 'dining-table',
     name: 'Dining table', name_he: 'שולחן אוכל',
@@ -295,6 +301,7 @@ window.PRODUCTS = [
     desc: 'Built to fit your room and your family, with a top that gets better with every dinner.',
     desc_he: 'נבנה לפי החדר והמשפחה שלכם, עם משטח שרק משתבח מכל ארוחה.',
     wood: 'Oak', wood_he: 'אלון', size: [200, 95, 75], sizeNote: 'seats 8', sizeNote_he: '8 סועדים', leadWeeks: '5–7', care: 'indoor',
+    finishes: [{ key: 'a', name: 'Natural oil', name_he: 'שמן טבעי', price: 0 }, { key: 'b', name: 'Hard-wax oil', name_he: 'שמן־שעווה קשה', price: 200 }], layer2Price: 180,
     assemblyPrice: 350, price: null, checkout: { url: '' }, photos: [] },
   { id: 'challah-board', room: 'dining', isNew: false, plan: 'serving-board',
     name: 'Challah board', name_he: 'קרש חלה',
