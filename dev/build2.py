@@ -87,7 +87,7 @@ def foot():
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
 <nav aria-label="{tr('Footer', 'תחתון')}">
-<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="#">Instagram</a>
+<a href="collection.html">{tr('Shop', 'חנות')}</a><a href="plans.html">{tr('Plans', 'תוכניות')}</a><a href="studio.html">{tr('Studio', 'הסטודיו')}</a><a href="studio.html#faq">{tr('FAQ', 'שאלות נפוצות')}</a><a href="status.html">{tr('Order status', 'מצב ההזמנה')}</a><a href="#">Instagram</a>
 </nav>
 {legal}
 <span>© <span data-year></span> {tr('shoresh · Handmade in Israel', 'שורש · עבודת יד בישראל')} · <a data-email href="#">email</a></span>
@@ -460,6 +460,25 @@ def studio():
 </section>
 '''
 
+def status_page():
+    return f'''
+<section class="l-section" style="padding-top:64px">
+<div class="wrap status-wrap">
+<p class="eyebrow">{tr('ORDER STATUS', 'מצב הזמנה')}</p>
+<h1 class="page-title">{tr('Where is my order?', 'מה מצב ההזמנה שלי?')}</h1>
+<p class="muted subtitle" style="margin:16px 0 28px">{tr('Enter the order number from your confirmation email and the phone number you ordered with.', 'הזינו את מספר ההזמנה מהמייל שקיבלתם ואת מספר הטלפון שאיתו הזמנתם.')}</p>
+<form class="form status-form" data-status-form novalidate>
+<div class="field"><label for="st-id">{tr('Order number', 'מספר הזמנה')} <span aria-hidden="true" class="req">*</span></label><input id="st-id" name="id" required dir="ltr" autocomplete="off" placeholder="SH-2026-0001" aria-describedby="st-id-hint"><p class="notice" id="st-id-hint" style="margin:4px 0 0">{tr('Starts with SH-', 'מתחיל ב-SH')}</p></div>
+<div class="field"><label for="st-phone">{tr('Phone', 'טלפון')} <span aria-hidden="true" class="req">*</span></label><input id="st-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required dir="ltr"></div>
+<div class="field full"><button class="btn btn-accent" type="submit">{tr('Check status', 'בדיקת מצב ההזמנה')}</button><p class="form-status" data-status role="status"></p></div>
+</form>
+<div class="status-result" data-status-result hidden tabindex="-1"></div>
+<p class="muted small" style="margin:32px 0 0">{tr('Questions about your order?', 'שאלה על ההזמנה?')} <a data-wa="{tr('Hi! A question about my order.', 'שלום! יש לי שאלה לגבי ההזמנה שלי.')}">{tr('Message us on WhatsApp', 'כתבו לנו בוואטסאפ')}</a></p>
+</div>
+</section>
+<script src="{R()}assets/status.js" defer></script>
+'''
+
 def notfound():
     return f'''
 <section class="l-section" style="padding:120px 0 80px">
@@ -486,6 +505,7 @@ for LANG in ('he', 'en'):
     page('plans.html', tr('Woodworking plans with 3D build guides | shoresh', 'תוכניות בנייה עם הדמיה בתלת־ממד | שורש'),
          tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')
     page('plan.html', tr('Woodworking plan | shoresh', 'תוכנית בנייה | שורש'), tr('A woodworking plan with a cut list and a 3D build simulation.', 'תוכנית בנייה עם רשימת חיתוכים והדמיית בנייה בתלת־ממד.'), plan_page(), cur='plans', theme='theme-dark')
+    page('status.html', tr('Order status | shoresh', 'מצב ההזמנה | שורש'), tr('Check the status of your order with your order number and phone.', 'בדיקת מצב ההזמנה לפי מספר הזמנה וטלפון.'), status_page())
     page('studio.html', tr('Studio and contact | shoresh', 'הסטודיו ויצירת קשר | שורש'), tr('The workshop, ordering a finished piece, and FAQ.', 'הסדנה, הזמנת רהיט מוגמר ושאלות נפוצות.'), studio(), cur='studio')
     if LANG == 'he':
         page('404.html', 'העמוד לא נמצא | שורש', 'העמוד לא נמצא.', notfound())
