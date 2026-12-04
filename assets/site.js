@@ -314,6 +314,7 @@
     set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') + (prod.leadWeeks ? T.orNew + prod.leadWeeks + T.weeks : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
     var dl = $('[data-p="delivery"]', pp); if (dl) dl.innerHTML = deliveryHTML();
+    var rl = $('[data-room-link]', pp); if (rl) rl.href = 'room.html#' + encodeURIComponent(prod.id);
     var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
     if (fitBox && fit) { $('[data-fit-body]', fitBox).innerHTML = fit; fitBox.hidden = false; }
     set('price', CO.priceText(prod, 'physical'));

@@ -266,6 +266,7 @@ def product():
 </div>
 <p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')}</p>
 <details class="care fit" data-fit hidden open><summary>{tr('Will it fit?', 'האם זה ייכנס?')}</summary><div data-fit-body></div></details>
+<p class="room-link"><a href="room.html" data-room-link>{tr('See it in your room (upload a photo)', 'איך זה ייראה אצלכם? (העלאת תמונה של החדר)')}</a></p>
 <details class="care"><summary>{tr('Care instructions', 'הוראות תחזוקה')}</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
 </div>
@@ -504,6 +505,40 @@ def newsletter_page():
 </section>
 '''
 
+def room_page():
+    return f'''
+<section class="l-section" style="padding-top:56px">
+<div class="wrap">
+<p class="eyebrow">{tr('IN YOUR ROOM', 'אצלכם בחדר')}</p>
+<h1 class="page-title">{tr('See it in your room', 'איך זה ייראה אצלכם?')}</h1>
+<p class="muted subtitle" style="margin:14px 0 0;max-width:720px">{tr('Upload a photo of your room, choose a piece and place it. The photo stays on your device: nothing is uploaded.', 'העלו תמונה של החדר, בחרו רהיט והזיזו אותו למקום. התמונה נשארת אצלכם במכשיר: שום דבר לא נשלח.')}</p>
+<div class="room-tool" data-room-tool>
+<div class="room-controls">
+<div class="field"><label for="rm-photo">{tr('1. Photo of your room', '1. תמונה של החדר')}</label><input id="rm-photo" type="file" accept="image/*"></div>
+<div class="field"><label for="rm-product">{tr('2. Piece', '2. רהיט')}</label><select id="rm-product"></select></div>
+<div class="field"><label for="rm-size">{tr('Size', 'גודל')}</label><input id="rm-size" type="range" min="20" max="400" value="100" aria-describedby="rm-size-hint"><p class="notice" id="rm-size-hint" style="margin:4px 0 0">{tr('Or set the true scale below.', 'או קבעו קנה מידה אמיתי למטה.')}</p></div>
+<div class="field"><label for="rm-turn">{tr('Turn', 'סיבוב')}</label><input id="rm-turn" type="range" min="-180" max="180" value="-35"></div>
+<details class="care room-scale"><summary>{tr('3. True scale (optional)', '3. קנה מידה אמיתי (לא חובה)')}</summary>
+<p class="small">{tr('Tap “Measure”, then tap the two ends of something you know the length of (a door is usually 80 cm wide, a sofa, a wall). Enter its length and the piece gets its real size.', 'לחצו "מדידה", ואז על שני הקצוות של משהו שאתם יודעים את אורכו (דלת היא בדרך כלל 80 ס"מ, ספה, קיר). הזינו את האורך, והרהיט יקבל את הגודל האמיתי.')}</p>
+<div class="room-measure"><button type="button" class="btn btn-ghost" data-measure>{tr('Measure', 'מדידה')}</button>
+<label for="rm-cm" class="sr-only">{tr('Length in cm', 'אורך בס"מ')}</label><input id="rm-cm" type="number" inputmode="numeric" min="10" max="2000" value="80" dir="ltr"><span>{tr('cm', 'ס"מ')}</span></div>
+<p class="small" data-measure-msg aria-live="polite"></p>
+</details>
+<p class="notice" style="margin:0">{tr('Drag the piece with a finger or the mouse. With the keyboard: focus it and use the arrow keys.', 'גוררים את הרהיט באצבע או בעכבר. במקלדת: עוברים אליו ומזיזים בחיצים.')}</p>
+<p class="notice" style="margin:0">{tr('A rough preview, not an exact render. Check the measurements on the product page.', 'הדמיה בקירוב, לא מדויקת. את המידות כדאי לבדוק בעמוד המוצר.')}</p>
+<p style="margin:0"><a href="#" data-room-product-link>{tr('To the product page', 'לעמוד המוצר')}</a></p>
+</div>
+<div class="room-canvas" data-room-canvas>
+<p class="room-empty" data-room-empty>{tr('Your room photo will appear here', 'כאן תופיע התמונה של החדר')}</p>
+<svg class="room-line" data-room-line aria-hidden="true"></svg>
+<div class="room-piece" data-room-piece tabindex="0" role="img"></div>
+</div>
+</div>
+</div>
+</section>
+<script src="{R()}assets/room.js" defer></script>
+'''
+
 def notfound():
     return f'''
 <section class="l-section" style="padding:120px 0 80px">
@@ -531,6 +566,7 @@ for LANG in ('he', 'en'):
          tr('Metric and imperial woodworking plans for outdoor and home furniture, each with a 3D build simulation.', 'תוכניות בנייה לרהיטי בית וחוץ במילימטרים ובאינצ\'ים, כל אחת עם הדמיית בנייה בתלת־ממד.'), plans_page(), cur='plans', theme='theme-dark')
     page('plan.html', tr('Woodworking plan | shoresh', 'תוכנית בנייה | שורש'), tr('A woodworking plan with a cut list and a 3D build simulation.', 'תוכנית בנייה עם רשימת חיתוכים והדמיית בנייה בתלת־ממד.'), plan_page(), cur='plans', theme='theme-dark')
     page('newsletter.html', tr('Email updates | shoresh', 'עדכונים במייל | שורש'), tr('New pieces, ready-now pieces and a free build plan, by email.', 'רהיטים חדשים, רהיטים מוכנים ותוכנית בנייה במתנה, במייל.'), newsletter_page())
+    page('room.html', tr('See it in your room | shoresh', 'איך זה ייראה אצלכם | שורש'), tr('Place our furniture on a photo of your room.', 'מניחים את הרהיט על תמונה של החדר שלכם.'), room_page())
     page('status.html', tr('Order status | shoresh', 'מצב ההזמנה | שורש'), tr('Check the status of your order with your order number and phone.', 'בדיקת מצב ההזמנה לפי מספר הזמנה וטלפון.'), status_page())
     page('studio.html', tr('Studio and contact | shoresh', 'הסטודיו ויצירת קשר | שורש'), tr('The workshop, ordering a finished piece, and FAQ.', 'הסדנה, הזמנת רהיט מוגמר ושאלות נפוצות.'), studio(), cur='studio')
     if LANG == 'he':

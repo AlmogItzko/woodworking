@@ -621,3 +621,27 @@ h1,h2,h3,.theme-light h1,.theme-light h2,.band-title,.btn-accent{font-weight:600
 body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
 .was-price{color:var(--muted);font-weight:400;font-size:.85em;margin-inline-start:6px}
 .deal-badge{background:#B3261E;color:#fff}
+/* "see it in your room" page */
+.room-tool{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;margin-top:32px;align-items:start}
+.room-controls{display:grid;gap:14px;min-width:0}
+.room-controls .field,.room-controls select,.room-controls input{min-width:0;max-width:100%}
+.room-controls select{width:100%}
+.room-canvas.has-photo{min-height:0}
+.room-controls input[type=range]{width:100%;min-height:24px;accent-color:var(--accent)}
+.room-controls input[type=file]{font:inherit;font-size:var(--t-small);max-width:100%}
+.room-measure{display:flex;gap:8px;align-items:center}
+.room-measure input{width:96px;min-height:44px}
+.room-canvas{position:relative;min-height:420px;border-radius:20px;overflow:hidden;background:#2B3138;color:#fff;touch-action:none;user-select:none}
+.room-canvas img.room-bg{display:block;width:100%;height:auto}
+.room-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:20px;text-align:center;opacity:.85}
+.room-piece{position:absolute;left:50%;top:62%;width:2px;height:2px;cursor:grab;outline:none}
+.room-piece:focus-visible{outline:3px solid var(--accent);outline-offset:120px;border-radius:12px}
+.room-piece.dragging{cursor:grabbing}
+.room-piece .room-stage{position:absolute;left:-200px;top:-200px;width:400px;height:400px;perspective:1600px;pointer-events:none}
+.room-piece .room-stage .origin{top:50%}
+.room-piece img.room-cut{position:absolute;transform:translate(-50%,-80%);width:260px;border-radius:10px;opacity:.92;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none}
+.room-piece .room-grab{position:absolute;left:-120px;top:-120px;width:240px;height:200px}
+.room-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.room-canvas.measuring{cursor:crosshair}
+.room-link{margin:14px 0 0}
+@media (max-width:900px){.room-tool{grid-template-columns:1fr}.room-canvas{min-height:300px}}
