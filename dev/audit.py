@@ -1,7 +1,7 @@
 import asyncio, json
 from playwright.async_api import async_playwright
 B = 'file:///home/claude/site/'
-PAGES = ['index.html','collection.html#outdoor','product.html#balcony-bench','plans.html','plan.html#pergola-kit','studio.html','terms.html','404.html','en/index.html','en/collection.html','en/product.html#oak-bed','en/plans.html','en/plan.html#rail-table','en/studio.html','en/terms.html','en/privacy.html','en/accessibility.html']
+PAGES = ['index.html','collection.html#outdoor','product.html#balcony-bench','plans.html','plan.html#pergola-kit','studio.html','terms.html','404.html','en/index.html','en/collection.html','en/product.html#oak-bed','en/plans.html','en/plan.html#rail-table','en/studio.html','en/terms.html','en/privacy.html','en/accessibility.html','status.html','en/status.html','newsletter.html','en/newsletter.html','room.html#coffee-table','en/room.html','collection.html#deals']
 
 JS = r"""
 () => {
