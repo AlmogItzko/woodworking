@@ -26,7 +26,7 @@ const CONFIG = {
   CUSTOMER_PAYMENT_NOTE_EN: 'If there is no payment link here, we will send one separately.'
 };
 
-const SHEETS = { SUMMARY: 'סיכום הזמנות', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
+const SHEETS = { SUMMARY: 'סיכום הזמנות', BY_PRODUCT: 'הזמנות לפי מוצר', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
 // לשונית "הגדרות": [שם ההגדרה, ערך ברירת מחדל, הסבר]. הערכים נקראים לפי השם בעמודה A.
 const SETTINGS_ROWS = [
   ['הזמנות פתוחות', 'כן', 'לא = אי אפשר להזמין באתר. מופיעה הודעה, וטופסי ההזמנה מוחלפים בכפתור וואטסאפ. גם הזמנה שנשלחת ברגע הסגירה נחסמת.'],
@@ -157,7 +157,8 @@ function onOpen() {
     .addItem('יצירת דף עבודה לשורה המסומנת', 'workOrderForSelectedRow')
     .addItem('בדיקת תבנית חיתוך (תצוגה מקדימה)', 'previewCutsForSelectedRow')
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
-    .addItem('ייצוא הזמנות ל-PDF לפי תאריכים', 'showExportDialog')
+    .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
+    .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
     .addSeparator()
     .addItem('התקנה מחדש (בטוח, לא מוחק נתונים)', 'setup')
     .addToUi();
@@ -434,68 +435,170 @@ function showOrdersSummary() {
   safeAlert_('סה"כ ' + s.count + ' הזמנות (' + s.cancelled + ' בוטלו).\nהכנסות משולמות: ' + money(s.paid) + ' (' + s.paidCount + ' הזמנות)\nפתוחות: ' + money(s.open) + ' (' + s.openCount + ' הזמנות)\n\nהפירוט המלא בלשונית "' + SHEETS.SUMMARY + '".');
 }
 
-/* ======================= ייצוא הזמנות ל-PDF לפי תאריכים ======================= */
-/** שורות הזמנה בטווח תאריכים (כולל שני הימים). from/to בפורמט YYYY-MM-DD. שורות בלי תאריך לא נכללות. */
-function filterOrdersByDate(rows, from, to, includeCancelled) {
+/* ======================= ייצוא הזמנות ל-PDF עם מסננים ======================= */
+// קבוצות סטטוס במסנן: "פתוחות" (עוד לא שולמו), "שולמו" (שולם ומעבר לו), "בעבודה" (שולם / בייצור / מוכן למשלוח, עוד לא נמסר).
+const STATUS_GROUPS = { 'פתוחות': OPEN_STATUSES, 'שולמו': PAID_STATUSES, 'בעבודה': ['שולם', 'בייצור', 'מוכן למשלוח'] };
+
+/** ערך עמודה מנוקה (טקסט) בשורת הזמנה. */
+function orderCell_(r, h) { const v = r[COL[h] - 1]; return String(v === undefined || v === null ? '' : v).trim(); }
+
+/**
+ * שורות הזמנה לפי מסננים (נבדק בטסטים). f = {
+ *   from, to: YYYY-MM-DD (כולל שני הימים; ריק = בלי גבול; שורות בלי תאריך נכללות רק כשאין גבול תאריכים),
+ *   includeCancelled, status: '' | 'פתוחות' | 'שולמו' | 'בעבודה' | שם סטטוס, product: '' | שם מוצר,
+ *   delivery: '' | 'משלוח' | 'איסוף עצמי', zone: '' | אזור משלוח, finish: '' | גימור, coupon: '' | 'עם' | 'בלי' | קוד }
+ * ממוין לפי תאריך.
+ */
+function filterOrders(rows, f) {
+  f = f || {};
   const day = function (str, end) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], end ? 23 : 0, end ? 59 : 0, end ? 59 : 0, end ? 999 : 0) : null; };
-  const a = day(from, false), b = day(to, true);
-  if (!a || !b) throw new Error('יש לבחור תאריך התחלה ותאריך סיום.');
-  if (a > b) throw new Error('תאריך ההתחלה מאוחר מתאריך הסיום.');
+  const a = day(f.from, false), b = day(f.to, true);
+  if (a && b && a > b) throw new Error('תאריך ההתחלה מאוחר מתאריך הסיום.');
+  const status = String(f.status || '').trim(), group = STATUS_GROUPS[status];
+  const eq = function (x, y) { return x.toLowerCase() === String(y || '').trim().toLowerCase(); };
+  const time = function (r) { const d = r[COL['תאריך'] - 1]; const dt = d instanceof Date ? d : new Date(String(d || '')); return isNaN(dt) ? null : dt; };
   return rows.filter(function (r) {
-    if (!String(r[COL['מספר הזמנה'] - 1] || '').trim()) return false;
-    if (!includeCancelled && String(r[COL['סטטוס'] - 1] || '').trim() === CONFIG.CANCELLED_STATUS) return false;
-    const d = r[COL['תאריך'] - 1];
-    const dt = d instanceof Date ? d : new Date(String(d || ''));
-    return !isNaN(dt) && dt >= a && dt <= b;
-  }).sort(function (x, y) { return new Date(x[COL['תאריך'] - 1]) - new Date(y[COL['תאריך'] - 1]); });
+    if (!orderCell_(r, 'מספר הזמנה')) return false;
+    const st = orderCell_(r, 'סטטוס') || 'חדש';
+    if (st === CONFIG.CANCELLED_STATUS && !f.includeCancelled && status !== CONFIG.CANCELLED_STATUS) return false;
+    if (status && (group ? group.indexOf(st) === -1 : st !== status)) return false;
+    if (f.product && !eq(orderCell_(r, 'מוצר') || orderCell_(r, 'מזהה מוצר'), f.product)) return false;
+    if (f.delivery && (orderCell_(r, 'אופן קבלה') || 'משלוח') !== f.delivery) return false;
+    if (f.zone && !eq(orderCell_(r, 'אזור משלוח'), f.zone)) return false;
+    if (f.finish && !eq(orderCell_(r, 'גימור'), f.finish)) return false;
+    const cp = orderCell_(r, 'קופון');
+    if (f.coupon === 'עם' && !cp) return false;
+    if (f.coupon === 'בלי' && cp) return false;
+    if (f.coupon && f.coupon !== 'עם' && f.coupon !== 'בלי' && !eq(cp, f.coupon)) return false;
+    if (a || b) { const dt = time(r); if (!dt || (a && dt < a) || (b && dt > b)) return false; }
+    return true;
+  }).sort(function (x, y) { return (time(x) || 0) - (time(y) || 0); });
 }
 
-/** תפריט שורש ← "ייצוא הזמנות ל-PDF לפי תאריכים": חלון עם שני תאריכים. */
+/** תאימות לאחור: טווח תאריכים בלבד (שני התאריכים חובה). */
+function filterOrdersByDate(rows, from, to, includeCancelled) {
+  if (!from || !to) throw new Error('יש לבחור תאריך התחלה ותאריך סיום.');
+  return filterOrders(rows, { from: from, to: to, includeCancelled: includeCancelled });
+}
+
+/** הערכים שקיימים בהזמנות (לרשימות הבחירה בחלון הייצוא). */
+function orderFilterChoices_(rows) {
+  const uniq = function (h) { const seen = {}; rows.forEach(function (r) { if (orderCell_(r, 'מספר הזמנה')) { const v = orderCell_(r, h); if (v) seen[v] = 1; } }); return Object.keys(seen).sort(); };
+  const products = uniq('מוצר');
+  try { // גם מוצרים מהלשונית "מוצרים" שעוד אין להם הזמנות
+    const ps = SpreadsheetApp.getActive().getSheetByName(SHEETS.PRODUCTS);
+    if (ps && ps.getLastRow() > 1) {
+      const head = ps.getRange(1, 1, 1, ps.getLastColumn()).getValues()[0], c = head.indexOf('שם');
+      if (c !== -1) ps.getRange(2, c + 1, ps.getLastRow() - 1, 1).getValues().forEach(function (v) { const x = String(v[0] || '').trim(); if (x && products.indexOf(x) === -1) products.push(x); });
+    }
+  } catch (e) { /* בלי לשונית מוצרים */ }
+  return { products: products, zones: uniq('אזור משלוח'), finishes: uniq('גימור'), coupons: uniq('קופון') };
+}
+
+/** ספירת הזמנות לכל מוצר: { מוצר: { count, open, work, delivered, total } } (בלי בוטלו). */
+function countOrdersByProduct(rows) {
+  const out = {};
+  rows.forEach(function (r) {
+    if (!orderCell_(r, 'מספר הזמנה')) return;
+    const st = orderCell_(r, 'סטטוס') || 'חדש';
+    if (st === CONFIG.CANCELLED_STATUS) return;
+    const k = orderCell_(r, 'מוצר') || orderCell_(r, 'מזהה מוצר') || 'ללא שם';
+    const p = out[k] || (out[k] = { count: 0, open: 0, work: 0, delivered: 0, total: 0 });
+    p.count++;
+    if (OPEN_STATUSES.indexOf(st) !== -1) p.open++;
+    else if (STATUS_GROUPS['בעבודה'].indexOf(st) !== -1) p.work++;
+    else p.delivered++;
+    p.total += orderTotal_(r);
+  });
+  return out;
+}
+
+/** סה"כ של שורת הזמנה: העמודה "סה"כ לתשלום", ואם ריקה: מחיר + משלוח + הרכבה + גימור. */
+function orderTotal_(r) {
+  const n = function (v) { const x = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
+  const g = function (h) { return r[COL[h] - 1]; };
+  return String(g('סה"כ לתשלום (₪)')).trim() !== '' ? n(g('סה"כ לתשלום (₪)'))
+    : n(g('מחיר (₪)')) + n(g('דמי משלוח (₪)')) + n(g('מחיר הרכבה (₪)')) + n(g('תוספת גימור (₪)'));
+}
+
+/** תיאור המסננים שנבחרו, לשורת הכותרת בדוח. */
+function describeFilters_(f) {
+  const fmt = function (str) { const p = String(str).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+  const parts = [];
+  if (f.from && f.to) parts.push(fmt(f.from) + ' – ' + fmt(f.to));
+  else if (f.from) parts.push('מ-' + fmt(f.from));
+  else if (f.to) parts.push('עד ' + fmt(f.to));
+  else parts.push('כל התאריכים');
+  if (f.status) parts.push('סטטוס: ' + f.status);
+  if (f.product) parts.push('מוצר: ' + f.product);
+  if (f.delivery) parts.push(f.delivery);
+  if (f.zone) parts.push('אזור: ' + f.zone);
+  if (f.finish) parts.push('גימור: ' + f.finish);
+  if (f.coupon) parts.push(f.coupon === 'עם' ? 'עם קופון' : f.coupon === 'בלי' ? 'בלי קופון' : 'קופון: ' + f.coupon);
+  if (f.includeCancelled) parts.push('כולל הזמנות שבוטלו');
+  return parts.join(' · ');
+}
+
+/** תפריט שורש ← "ייצוא הזמנות ל-PDF (עם מסננים)": חלון עם תאריכים ומסננים. */
 function showExportDialog() {
   const tz = Session.getScriptTimeZone(), now = new Date();
   const first = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth(), 1), tz, 'yyyy-MM-dd');
   const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  const orders = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const all = orders && orders.getLastRow() > 1 ? orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
+  const ch = orderFilterChoices_(all);
+  const esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  const sel = function (id, label, allText, opts) {
+    return '<label for="' + id + '">' + label + '</label><select id="' + id + '"><option value="">' + allText + '</option>' +
+      opts.map(function (o) { const v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '">' + esc(t) + '</option>'; }).join('') + '</select>';
+  };
+  const statusOpts = [['פתוחות', 'פתוחות (עוד לא שולמו)'], ['בעבודה', 'בעבודה (שולם, עוד לא נמסר)'], ['שולמו', 'שולמו (כולל נמסרו)']].concat(STATUSES);
   const html = '<!doctype html><html dir="rtl" lang="he"><head><base target="_top"><style>' +
     'body{font-family:Arial,sans-serif;font-size:14px;color:#14181D;margin:4px}label{display:block;margin:10px 0 4px;font-weight:bold}' +
-    'input[type=date]{font-size:14px;padding:6px;width:100%;box-sizing:border-box}.row{margin-top:12px}' +
+    'input[type=date],select{font-size:14px;padding:6px;width:100%;box-sizing:border-box}.two{display:flex;gap:8px}.two>div{flex:1}.row{margin-top:12px}' +
     'button{margin-top:16px;padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}' +
-    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:14px;line-height:1.5}#msg a{color:#0B57D0;font-weight:bold}.err{color:#9B1C12}</style></head><body>' +
-    '<label for="from">מתאריך</label><input type="date" id="from" value="' + first + '">' +
-    '<label for="to">עד תאריך (כולל)</label><input type="date" id="to" value="' + today + '">' +
+    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:14px;line-height:1.5}#msg a{color:#0B57D0;font-weight:bold}.err{color:#9B1C12}.hint{color:#555;font-size:12px}</style></head><body>' +
+    '<div class="two"><div><label for="from">מתאריך</label><input type="date" id="from" value="' + first + '"></div>' +
+    '<div><label for="to">עד תאריך (כולל)</label><input type="date" id="to" value="' + today + '"></div></div>' +
+    '<div class="hint">תאריך ריק = בלי הגבלה</div>' +
+    sel('product', 'מוצר', 'כל המוצרים', ch.products) +
+    sel('status', 'סטטוס', 'כל הסטטוסים (בלי בוטלו)', statusOpts) +
+    '<div class="two"><div>' + sel('delivery', 'אופן קבלה', 'הכל', ['משלוח', 'איסוף עצמי']) + '</div>' +
+    '<div>' + sel('zone', 'אזור משלוח', 'כל האזורים', ch.zones) + '</div></div>' +
+    '<div class="two"><div>' + sel('finish', 'גימור', 'כל הגימורים', ch.finishes) + '</div>' +
+    '<div>' + sel('coupon', 'קופון', 'הכל', [['עם', 'עם קופון'], ['בלי', 'בלי קופון']].concat(ch.coupons)) + '</div></div>' +
     '<div class="row"><label style="display:inline;font-weight:normal"><input type="checkbox" id="cx"> לכלול הזמנות שבוטלו</label></div>' +
     '<button id="go" type="button">יצירת PDF</button><div id="msg" role="status"></div>' +
-    '<script>var b=document.getElementById("go"),m=document.getElementById("msg");' +
+    '<script>var b=document.getElementById("go"),m=document.getElementById("msg"),v=function(i){return document.getElementById(i).value;};' +
     'b.onclick=function(){b.disabled=true;m.className="";m.textContent="יוצר את הקובץ…";' +
     'google.script.run.withSuccessHandler(function(r){b.disabled=false;' +
-    'if(!r.count){m.textContent="אין הזמנות בטווח התאריכים הזה.";return;}' +
+    'if(!r.count){m.textContent="אין הזמנות שמתאימות למסננים.";return;}' +
     'm.textContent="נוצר דוח עם "+r.count+" הזמנות. ";var a=document.createElement("a");a.href=r.url;a.target="_blank";a.textContent="פתיחת ה-PDF";m.appendChild(a);' +
     'var sm=document.createElement("small");sm.textContent=" (נשמר גם ב-Drive, בתיקייה "+r.folder+")";m.appendChild(document.createElement("br"));m.appendChild(sm);})' +
     '.withFailureHandler(function(e){b.disabled=false;m.className="err";m.textContent=e.message||String(e);})' +
-    '.exportOrdersPdf({from:document.getElementById("from").value,to:document.getElementById("to").value,includeCancelled:document.getElementById("cx").checked});};</script></body></html>';
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(340).setHeight(330), 'ייצוא הזמנות ל-PDF');
+    '.exportOrdersPdf({from:v("from"),to:v("to"),product:v("product"),status:v("status"),delivery:v("delivery"),zone:v("zone"),finish:v("finish"),coupon:v("coupon"),includeCancelled:document.getElementById("cx").checked});};</script></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(560), 'ייצוא הזמנות ל-PDF');
 }
 
-/** יוצר PDF של ההזמנות בטווח התאריכים ומחזיר { count, url, folder }. */
+/** יוצר PDF של ההזמנות לפי המסננים ומחזיר { count, url, folder }. */
 function exportOrdersPdf(opts) {
   opts = opts || {};
   const ss = SpreadsheetApp.getActive(), orders = ss.getSheetByName(SHEETS.ORDERS);
   const all = orders && orders.getLastRow() > 1 ? orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
-  const rows = filterOrdersByDate(all, opts.from, opts.to, !!opts.includeCancelled);
+  const rows = filterOrders(all, opts);
   const folder = getFolder_();
   if (!rows.length) return { count: 0, url: '', folder: folder.getName() };
   const s = summarizeOrders(rows);
   const g = function (r, h) { return r[COL[h] - 1]; };
-  const n = function (v) { const x = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
   const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
-  const fmt = function (str) { const p = String(str).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
-  const range = fmt(opts.from) + ' – ' + fmt(opts.to);
-  const doc = DocumentApp.create('דוח הזמנות ' + range);
+  const desc = describeFilters_(opts);
+  const doc = DocumentApp.create('דוח הזמנות ' + desc);
   const body = doc.getBody();
   body.clear();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
   const para = function (text, heading) { const p = body.appendParagraph(text); p.setLeftToRight(false); if (heading) p.setHeading(heading); return p; };
   para(CONFIG.BUSINESS_NAME + ' — דוח הזמנות', DocumentApp.ParagraphHeading.TITLE);
-  para(range + (opts.includeCancelled ? ' · כולל הזמנות שבוטלו' : '') + ' · הופק ' + fmtDate_(new Date()));
+  para(desc + ' · הופק ' + fmtDate_(new Date()));
   para('סיכום', DocumentApp.ParagraphHeading.HEADING2);
   table_(body, [
     ['הזמנות', String(s.count) + (s.cancelled ? ' (' + s.cancelled + ' בוטלו)' : '')],
@@ -504,17 +607,47 @@ function exportOrdersPdf(opts) {
     ['הנחות קופונים', money(s.discounts)],
     ['דמי משלוח', money(s.shipping)]
   ], false);
+  const byP = countOrdersByProduct(rows), keys = Object.keys(byP).sort(function (x, y) { return byP[y].count - byP[x].count || (x < y ? -1 : 1); });
+  if (keys.length) {
+    para('לפי מוצר', DocumentApp.ParagraphHeading.HEADING2);
+    table_(body, [['מוצר', 'הזמנות', 'פתוחות', 'בעבודה', 'נמסרו / נסגרו', 'סכום']].concat(keys.map(function (k) {
+      const p = byP[k]; return [k, p.count, p.open, p.work, p.delivered, money(p.total)];
+    })), true);
+  }
   para('הזמנות', DocumentApp.ParagraphHeading.HEADING2);
   table_(body, [['מספר', 'תאריך', 'לקוח', 'מוצר', 'סטטוס', 'סה"כ']].concat(rows.map(function (r) {
-    const price = n(g(r, 'מחיר (₪)')), ship = n(g(r, 'דמי משלוח (₪)')), asm = n(g(r, 'מחיר הרכבה (₪)')) + n(g(r, 'תוספת גימור (₪)'));
-    const total = String(g(r, 'סה"כ לתשלום (₪)')).trim() !== '' ? n(g(r, 'סה"כ לתשלום (₪)')) : price + ship + asm;
+    const total = orderTotal_(r);
     return [g(r, 'מספר הזמנה'), fmtDate_(g(r, 'תאריך')), g(r, 'שם'), g(r, 'מוצר'), g(r, 'סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
   })), true);
   doc.saveAndClose();
   const file = DriveApp.getFileById(doc.getId());
-  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName('דוח הזמנות ' + opts.from + ' עד ' + opts.to + '.pdf');
+  const name = 'דוח הזמנות ' + (opts.from || 'התחלה') + ' עד ' + (opts.to || 'היום') + (desc.indexOf(' · ') !== -1 ? ' (מסונן)' : '');
+  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName(name + '.pdf');
   file.setTrashed(true);   // רק ה-PDF נשמר
   return { count: rows.length, url: pdf.getUrl(), folder: folder.getName() };
+}
+
+/* ======================= ספירת הזמנות לכל מוצר (לשונית) ======================= */
+/** תפריט שורש ← "כמה הזמנות לכל מוצר": ממלא את הלשונית "הזמנות לפי מוצר" (בלי בוטלו). */
+function showOrdersByProduct() {
+  const ss = SpreadsheetApp.getActive(), orders = ss.getSheetByName(SHEETS.ORDERS);
+  if (!orders || orders.getLastRow() < 2) return safeAlert_('אין עדיין הזמנות בגיליון "' + SHEETS.ORDERS + '".');
+  const byP = countOrdersByProduct(orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues());
+  const keys = Object.keys(byP).sort(function (x, y) { return byP[y].count - byP[x].count || (x < y ? -1 : 1); });
+  const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
+  const rows = [['מוצר', 'הזמנות', 'פתוחות (עוד לא שולמו)', 'בעבודה (שולם, עוד לא נמסר)', 'נמסרו / נסגרו', 'סכום']]
+    .concat(keys.map(function (k) { const p = byP[k]; return [k, p.count, p.open, p.work, p.delivered, money(p.total)]; }));
+  rows.push(['', '', '', '', '', ''], ['עודכן ' + fmtDate_(new Date()) + '. הזמנות שבוטלו לא נספרות. לרענון: תפריט שורש ← כמה הזמנות לכל מוצר.', '', '', '', '', '']);
+  let sh = ss.getSheetByName(SHEETS.BY_PRODUCT);
+  if (!sh) sh = ss.insertSheet(SHEETS.BY_PRODUCT);
+  sh.clear(); sh.setRightToLeft(true);
+  sh.getRange(1, 1, rows.length, 6).setValues(rows);
+  sh.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#EEEEEE');
+  sh.setFrozenRows(1);
+  sh.setColumnWidth(1, 220); for (let c = 2; c <= 6; c++) sh.setColumnWidth(c, 150);
+  ss.setActiveSheet(sh);
+  const open = keys.reduce(function (t, k) { return t + byP[k].open; }, 0), work = keys.reduce(function (t, k) { return t + byP[k].work; }, 0);
+  safeAlert_(keys.length + ' מוצרים. ' + open + ' הזמנות פתוחות, ' + work + ' בעבודה.\nהפירוט בלשונית "' + SHEETS.BY_PRODUCT + '".');
 }
 
 function readOrder_(row) {

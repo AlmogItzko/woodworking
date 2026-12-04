@@ -56,7 +56,7 @@
       form.hidden = true;
       form.parentNode.insertBefore(box, form);
       var a = box.querySelector('[data-wa]');
-      a.href = 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(waText); a.target = '_blank'; a.rel = 'noopener';
+      a.href = window.shoreshWa ? window.shoreshWa(waText) : 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(waText); a.target = '_blank'; a.rel = 'noopener';
       return;
     }
     buildExtras(form);

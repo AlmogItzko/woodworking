@@ -117,7 +117,8 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
   - *בדיקת תבנית חיתוך* (check cut template): shows the cut list without creating a file. Useful when building a new template.
   - *סיכום כל ההזמנות* (summary of all orders): counts orders by status, paid revenue, open (unpaid) amount, coupon discounts, shipping, and totals per product and per month. The full table is written to a tab called **סיכום הזמנות** (created on first use, refreshed every time); cancelled orders are not counted in the sums.
   - *סיכום כל ההזמנות* (summarize all orders): fills the **סיכום הזמנות** tab (by status, paid / open amounts, discounts, shipping, per product, per month) and shows a short popup.
-  - *ייצוא הזמנות ל-PDF לפי תאריכים* (export orders to PDF by dates): pick a start and end date (both included), optionally include cancelled orders, and click **יצירת PDF**. You get a link to the PDF (summary + a table of the orders), saved in the Drive folder **"שורש — דפי עבודה"**.
+  - *כמה הזמנות לכל מוצר* (orders per product): fills the **הזמנות לפי מוצר** tab: for each product, how many orders, how many are open (not paid yet), in work (paid, not delivered yet), delivered/closed, and the total amount. Cancelled orders are not counted. Run it again to refresh.
+  - *ייצוא הזמנות ל-PDF (עם מסננים)* (export orders to PDF with filters): dates (empty = no limit), product, status (one status, or the groups open / in work / paid), delivery or pickup, delivery area, finish, coupon (with / without / a code), and optionally cancelled orders. Click **יצירת PDF**. The PDF has the chosen filters at the top, a summary, a per-product table and the list of orders; it is saved in the Drive folder **"שורש — דפי עבודה"**.
   - *התקנה מחדש* (re-run setup): adds new tabs and columns after a code update. It does not delete data.
 - Work sheets are saved in Drive in the folder **"שורש — דפי עבודה"**: a Google Doc to edit and a PDF to print.
 
