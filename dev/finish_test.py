@@ -1,4 +1,4 @@
-"""Finish choice (up to 2 finishes with prices) + number of coats on the product page and order form."""
+"""Finish choice: two dropdowns (finish + coats) on the order form; Sheet finishes with prices, or the default list (solid / semi-transparent / clear lacquer)."""
 import asyncio, urllib.parse, re
 from playwright.async_api import async_playwright
 BASE = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }")
@@ -31,19 +31,24 @@ async def main():
                 check(('UV' in spec) and ('120' in spec), f'{lang} {vw}: finish row on product page')
                 await pg.select_option('[data-zone]', 'center')
                 s0 = await summ(pg)
-                await pg.check('[name="finish"][value="b"]'); await pg.check('[name="layers"][value="2"]')
+                await pg.select_option('[name="finish"]', 'b'); await pg.select_option('[name="layers"]', '2')
                 s1 = await summ(pg)
                 if vw == 1280: print(lang, 'default:', s0, '\n' + lang, 'b + 2 coats:', s1)
                 check(s0.endswith('2,550') or s0.endswith('2,550 ₪') or '2,550' in s0.split('|')[-1], f'{lang} {vw}: default total 2400+150')
                 check('2,820' in s1.split('|')[-1], f'{lang} {vw}: total with finish b + 2nd coat = 2820')
                 check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), f'{lang} {vw}: no horizontal scroll')
-                await pg.evaluate("document.querySelector('[data-finish-field]').scrollIntoView({block:'start'})"); await pg.evaluate("scrollBy(0,-80)")
+                await pg.evaluate("(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('[data-finish-field]').scrollIntoView({block:'start'}); scrollBy(0,-80); })()"); await pg.wait_for_timeout(200)
                 await pg.screenshot(path=f'/home/claude/shots/finish-{lang}-{vw}.png')
-                # radios: keyboard reachable, 24px targets
-                sz = await pg.evaluate("[...document.querySelectorAll('[name=finish],[name=layers]')].map(r=>{const b=r.getBoundingClientRect();return Math.min(b.width,b.height)})")
-                check(min(sz) >= 24, f'{lang} {vw}: radio targets >= 24px')
-                legends = await pg.evaluate("[...document.querySelectorAll('[data-finish-field] legend,[data-layers-field] legend')].map(l=>l.textContent)")
-                check(len(legends) == 2, f'{lang} {vw}: fieldsets have legends {legends}')
+                # two dropdowns, each with a label, >= 24px; side by side at 1280
+                sz = await pg.evaluate("[...document.querySelectorAll('select[name=finish],select[name=layers]')].map(r=>{const b=r.getBoundingClientRect();return Math.min(b.width,b.height)})")
+                check(len(sz) == 2 and min(sz) >= 24, f'{lang} {vw}: 2 dropdowns, targets >= 24px')
+                labels = await pg.evaluate("[...document.querySelectorAll('select[name=finish],select[name=layers]')].map(s=>(document.querySelector('label[for=\"'+s.id+'\"]')||{}).textContent)")
+                check(all(labels), f'{lang} {vw}: dropdowns have labels {labels}')
+                opts = await pg.evaluate("[...document.querySelectorAll('select[name=layers] option')].map(o=>o.value).join(',')")
+                check(opts == '1,2', f'{lang} {vw}: coats 1 or 2 only')
+                if vw == 1280:
+                    tops = await pg.evaluate("[...document.querySelectorAll('select[name=finish],select[name=layers]')].map(s=>Math.round(s.getBoundingClientRect().top))")
+                    check(tops[0] == tops[1], f'{lang} {vw}: dropdowns side by side')
                 if lang == 'he' and vw == 1280:
                     await pg.fill('#po-name', 'דנה'); await pg.fill('#po-phone', '0501234567'); await pg.fill('#po-email', 'd@x.co')
                     await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(700)
@@ -54,6 +59,18 @@ async def main():
         pg, e = await page('product.html#olive-board'); errs += e
         check(await pg.query_selector('[name=finish]') is None and await pg.evaluate("document.querySelector('[data-p-row=finish]').hidden"), 'product without finishes: no choice, row hidden')
         await pg.close()
+        for u in ['product.html#step-stool', 'en/product.html#step-stool']:
+            pg, e = await page(u, 390); errs += e
+            names = await pg.evaluate("[...document.querySelectorAll('select[name=finish] option')].map(o=>o.textContent)")
+            print('default finishes:', names)
+            check(len(names) == 3 and (names[0] == 'צבע אטום' or names[0] == 'Solid colour'), f'{u}: default list of 3 finishes')
+            await pg.select_option('[name="finish"]', 'clear'); await pg.select_option('[name="layers"]', '2')
+            s2 = await summ(pg); print('default summary:', s2)
+            check(('יאושר' in s2) or ('confirmed' in s2), f'{u}: unknown finish price shown as confirmed later')
+            spec = await pg.inner_text('[data-p="finish"]'); print('spec:', spec)
+            await pg.evaluate("(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('[data-finish-field]').scrollIntoView({block:'start'}); scrollBy(0,-80); })()"); await pg.wait_for_timeout(200)
+            await pg.screenshot(path=f"/home/claude/shots/finish-default-{'en' if u.startswith('en') else 'he'}-390.png")
+            await pg.close()
         pg, e = await page('studio.html'); errs += e
         check(await pg.query_selector('#contact [name=finish]') is None, 'studio form: no finish choice')
         await pg.close()

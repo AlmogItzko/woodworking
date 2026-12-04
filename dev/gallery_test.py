@@ -30,6 +30,9 @@ async def main():
             await pg.keyboard.press('ArrowLeft' if '/en/' not in u and not u.startswith('en/') else 'ArrowRight'); await pg.wait_for_timeout(600); out.append(await st())
             vis = await pg.evaluate("(() => { const t = document.querySelector('.gallery-track').getBoundingClientRect(); return [...document.querySelectorAll('.gallery-slide img')].findIndex(im => Math.abs(im.getBoundingClientRect().left - t.left) < 5) + 1; })()")
             print(u, vw, ' -> '.join(f"{o['n']}/t{o['thumb']}{'P' if o['prev'] else ''}{'N' if o['next'] else ''}" for o in out), '| visible slide:', vis, '| overflow:', await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), errs)
+            # arrows must point outward: the left button points left, the right button points right
+            out_ok = await pg.evaluate("[...document.querySelectorAll('.gallery-nav')].every(b => { const r = b.getBoundingClientRect(), g = b.parentElement.getBoundingClientRect(); const left = r.left + r.width / 2 < g.left + g.width / 2; return left === b.querySelector('path').getAttribute('d').startsWith('M15'); })")
+            print('  arrows point outward:', out_ok)
             await pg.click('.gallery-nav.next'); await pg.wait_for_timeout(600)
             await pg.locator('.gallery').screenshot(path=f"/home/claude/shots/gal-{'en' if u.startswith('en') else 'he'}-{vw}.png")
             await pg.close()

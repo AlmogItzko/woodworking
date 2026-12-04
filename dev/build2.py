@@ -268,6 +268,7 @@ def product():
 <a class="btn btn-ghost" data-order-wa>{WA_ICON}{tr('Ask on WhatsApp', 'שאלה בוואטסאפ')}</a>
 </div>
 <p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="terms.html#cancel">{tr('Cancellation policy', 'מדיניות ביטול')}</a></p>
+<details class="care fit" data-fit hidden open><summary>{tr('Will it fit?', 'האם זה ייכנס?')}</summary><div data-fit-body></div></details>
 <details class="care"><summary>{tr('Care instructions', 'הוראות טיפוח')}</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
 </div>

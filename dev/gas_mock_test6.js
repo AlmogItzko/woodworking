@@ -41,6 +41,19 @@ assert.strictEqual(r[col('גימור')], 'שמן חוץ שקוף'); assert.ok(/�
 // 4. English customer gets the English finish name
 r = send({ finish: 'b', layers: '1', language: 'en', finish_extra: '150' });
 assert.ok(mails.some(l => /Tinted outdoor oil/.test(l)), 'English finish name in the receipt');
+// 4b. third finish (ג, key c) with its own price
+pr[pcol('גימור ג')] = 'לכה שקופה'; pr[pcol('גימור ג באנגלית')] = 'Clear lacquer'; pr[pcol('מחיר גימור ג (₪)')] = 200;
+const feed2 = JSON.parse(ctx.doGet({ parameter: { action: 'products' } }).s).products;
+assert.strictEqual(feed2[0].finishes.length, 3); assert.strictEqual(feed2[0].finishes[2].key, 'c'); assert.strictEqual(feed2[0].finishes[2].price, 200);
+r = send({ finish: 'c', finish_name: 'לכה שקופה', layers: '2', finish_extra: '320' });
+console.log('4b:', r[col('גימור')], r[col('תוספת גימור (₪)')]);
+assert.strictEqual(r[col('גימור')], 'לכה שקופה'); assert.strictEqual(r[col('תוספת גימור (₪)')], 320);
+pr[pcol('גימור ג')] = '';
+// 5b. no finishes in the Sheet, customer picked a site default finish (price unknown) -> name kept, note to check
+['גימור א', 'גימור ב'].forEach(h => pr[pcol(h)] = '');
+r = send({ finish: 'semi', finish_name: 'צבע חצי שקוף', finish_price: '', layers: '1', finish_extra: '0' });
+console.log('5b:', r[col('גימור')], '|', r[col('הערות פנימיות')]);
+assert.strictEqual(r[col('גימור')], 'צבע חצי שקוף'); assert.ok(/לבדוק/.test(r[col('הערות פנימיות')]));
 // 5. product without finishes in the Sheet: no finish choice -> production finish kept, no extra
 ['גימור א', 'גימור ב'].forEach(h => pr[pcol(h)] = ''); pr[pcol('מחיר שכבה שנייה (₪)')] = '';
 r = send({});

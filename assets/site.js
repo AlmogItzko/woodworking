@@ -17,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
@@ -25,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
+    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
@@ -171,6 +171,60 @@
   }
   window.sizeText = sizeText;
 
+  /* "Will it fit?": top-view drawing + space needed around big pieces (dining table, bed, coffee table) */
+  function fitKind(p) {
+    var pl = p.plan && byId(PLANS, p.plan), m = pl && pl.model;
+    if (m === 'dining' || m === 'bed' || m === 'coffee') return m;
+    var s = [p.id, p.name, p.name_he].join(' ').toLowerCase();
+    if (/dining|שולחן אוכל|פינת אוכל/.test(s)) return 'dining';
+    if (/coffee|שולחן קפה|שולחן סלון/.test(s)) return 'coffee';
+    if (/\bbed\b|מיטה/.test(s)) return 'bed';
+    return '';
+  }
+  function fitHTML(p) {
+    var k = fitKind(p), sz = p.size || [], l = Number(sz[0]), w = Number(sz[1]);
+    if (!k || !(l > 0) || !(w > 0)) return '';
+    var cm = HE ? ' ס"מ' : ' cm', x = ' × ';
+    // margins around the piece: [top, end, bottom, start] in cm (drawing: length across)
+    var m, txt, seats = 0;
+    if (k === 'dining') {
+      m = [90, 90, 90, 90]; seats = 2 * Math.floor(l / 60) + (w >= 85 ? 2 : 0);
+      txt = HE ? 'עד ' + seats + ' סועדים. כדאי להשאיר כ-90 ס"מ פנויים מכל צד, לכיסאות ולמעבר: מקום של לפחות ' + (l + 180) + x + (w + 180) + cm + '.'
+        : 'Seats up to ' + seats + '. Leave about 90 cm free on every side for chairs and walking: a space of at least ' + (l + 180) + x + (w + 180) + cm + '.';
+    } else if (k === 'bed') {
+      m = [60, 60, 60, 0];
+      txt = HE ? 'ראש המיטה צמוד לקיר. כדאי להשאיר כ-60 ס"מ בשני הצדדים ובצד הרגליים: מקום של כ-' + (l + 60) + x + (w + 120) + cm + '.'
+        : 'Headboard against the wall. Leave about 60 cm on both sides and at the foot: a space of about ' + (l + 60) + x + (w + 120) + cm + '.';
+    } else {
+      m = [60, 60, 45, 60];
+      txt = HE ? 'כדאי להשאיר כ-45 ס"מ בין השולחן לספה, וכ-60 ס"מ למעבר מסביב: מקום של כ-' + (l + 120) + x + (w + 105) + cm + '.'
+        : 'Keep about 45 cm between the table and the sofa, and about 60 cm to walk around it: a space of about ' + (l + 120) + x + (w + 105) + cm + '.';
+    }
+    var W = m[3] + l + m[1], H = m[0] + w + m[2], f = Math.max(W, H) / 16, pad = f * 0.6, s = '';
+    var X = function (v) { return HE ? W - v : v; };            // mirror for RTL so "start" is on the right
+    var rect = function (x0, y0, rw, rh, a) { var xa = HE ? W - x0 - rw : x0; return '<rect x="' + xa + '" y="' + y0 + '" width="' + rw + '" height="' + rh + '" ' + a + '/>'; };
+    var t = function (tx, ty, v, a) { return '<text x="' + X(tx) + '" y="' + ty + '" text-anchor="middle" dominant-baseline="middle" font-size="' + (a && a.indexOf('weight') > 0 ? f : f * 0.85) + '"' + (a || '') + '>' + v + '</text>'; };
+    s += rect(0, 0, W, H, 'fill="none" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="' + f / 2 + ' ' + f / 3 + '" stroke-width="' + f / 10 + '"');
+    if (k === 'bed') s += rect(0, 0, f / 2.5, H, 'fill="currentColor" fill-opacity=".55"');
+    if (k === 'coffee') s += rect(m[3] - 10, H - f * 0.9, l + 20, f * 0.9, 'fill="currentColor" fill-opacity=".25"');
+    if (seats) {
+      var per = Math.floor(seats / 2) - (w >= 85 ? 1 : 0), cs = Math.min(45, l / per - 12);
+      for (var i = 0; i < per; i++) {
+        var cx = m[3] + (l / per) * (i + 0.5) - cs / 2;
+        s += rect(cx, m[0] - cs - 4, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"') + rect(cx, m[0] + w + 4, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"');
+      }
+      if (w >= 85) { s += rect(m[3] - cs - 4, m[0] + w / 2 - cs / 2, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"') + rect(m[3] + l + 4, m[0] + w / 2 - cs / 2, cs, cs, 'rx="6" fill="currentColor" fill-opacity=".25"'); }
+    }
+    s += rect(m[3], m[0], l, w, 'rx="4" fill="var(--accent)" fill-opacity=".9"');
+    s += t(m[3] + l / 2, m[0] + w / 2, l + x + w, ' fill="var(--accent-ink)" font-weight="600"');
+    if (m[0] >= f * 1.6) s += t(m[3] + l / 2, (seats ? f * 0.8 : m[0] / 2), m[0] + cm);
+    if (m[1] >= f * 2.4) s += t(m[3] + l + m[1] / 2, m[0] + w / 2 - (seats ? f * 2.4 : 0), m[1] + cm);
+    if (k === 'coffee') s += t(m[3] + l / 2, H - f * 0.45, HE ? 'ספה' : 'Sofa');
+    if (k === 'bed') s += t(f * 1.3, f * 1.0, HE ? 'קיר' : 'Wall', ' text-anchor="' + (HE ? 'end' : 'start') + '"');
+    return '<svg class="fit-svg" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + (W + 2 * pad) + ' ' + (H + 2 * pad) + '" aria-hidden="true" focusable="false">' + s + '</svg>' +
+      '<p class="small">' + esc(txt) + '</p><p class="small muted">' + esc(HE ? 'טיפ: סמנו את המידות על הרצפה בנייר דבק כדי לראות איך זה מרגיש בחדר.' : 'Tip: mark the size on the floor with masking tape to see how it feels in the room.') + '</p>';
+  }
+
   /* ---------- product page ---------- */
   var pp = $('[data-product-page]');
   if (pp) {
@@ -185,6 +239,8 @@
     set('dims', sizeText(prod));
     set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
+    var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
+    if (fitBox && fit) { $('[data-fit-body]', fitBox).innerHTML = fit; fitBox.hidden = false; }
     set('price', CO.priceText(prod, 'physical'));
     // kit price + optional paid assembly
     var asm = prod.assemblyPrice, asmOn = (SITE.assembly || {}).enabled !== false && asm !== null && asm !== undefined && asm !== '';
@@ -197,12 +253,14 @@
     }
     // finish choice (up to 2) + optional second coat, chosen in the order form
     var fins = (prod.finishes || []).filter(function (f) { return f && (f.name || f.name_he); });
+    if (!fins.length && prod.care !== 'board') fins = (SITE.finishOptions || []).slice();
     var l2 = prod.layer2Price; if (l2 === '' || l2 === undefined || isNaN(Number(l2))) l2 = null; else if (l2 !== null) l2 = Number(l2);
     var money = function (n) { return CO.priceText({ price: Number(n) }, 'physical'); };
     var fr = $('[data-p-row="finish"]', pp), fd = $('[data-p="finish"]', pp);
     if (fd) {
-      var parts = fins.map(function (f) { return L(f, 'name') + ' (' + (Number(f.price) ? '+' + money(f.price) : T.inclP) + ')'; });
-      if (l2 !== null) parts.push(T.coat2 + ' (' + (l2 ? '+' + money(l2) : T.inclP) + ')');
+      var known = function (v) { return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); };
+      var parts = fins.map(function (f) { return L(f, 'name') + (known(f.price) ? ' (' + (Number(f.price) ? '+' + money(f.price) : T.inclP) + ')' : ''); });
+      if (fins.length) parts.push(T.coats + (l2 !== null ? ' (' + T.coat2 + ' ' + (l2 ? '+' + money(l2) : T.inclP) + ')' : ''));
       if (parts.length) fd.textContent = T.finishPick + parts.join(' · ');
       else { fd.hidden = true; if (fr) fr.hidden = true; }
     }
@@ -212,14 +270,16 @@
     var photos = prod.photos.length ? prod.photos : [null, null, null];
     var notes = HE ? ['במקום, בתוך החדר', 'פרטים וחיבורים', 'מידות ביחס לחדר'] : ['In place, in the room', 'Details and joints', 'Scale in the room'];
     var many = photos.length > 1, cur = 0;
+    // drawn chevrons: text arrows (‹ ›) are flipped by the browser in Hebrew and pointed inward
+    var chev = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + (d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
     var reduce = function () { return document.documentElement.classList.contains('a11y-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
     main.setAttribute('role', 'region'); main.setAttribute('aria-roledescription', T.carousel); main.setAttribute('aria-label', T.photosOf + L(prod, 'name'));
     main.innerHTML = '<div class="gallery-track"' + (many ? ' tabindex="0"' : '') + '>' + photos.map(function (ph, i) {
       return '<div class="gallery-slide" role="group" aria-roledescription="' + esc(T.slide) + '" aria-label="' + (i + 1) + T.of + photos.length + '">' +
         photoHTML(ph, TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], i === 0) + '</div>';
     }).join('') + '</div>' + (many ?
-      '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '"><span aria-hidden="true">' + (HE ? '›' : '‹') + '</span></button>' +
-      '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '"><span aria-hidden="true">' + (HE ? '‹' : '›') + '</span></button>' +
+      '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '">' + chev(HE ? 'r' : 'l') + '</button>' +
+      '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '">' + chev(HE ? 'l' : 'r') + '</button>' +
       '<p class="gallery-count" aria-live="polite"><span data-gal-cur>1</span> / ' + photos.length + '</p>' : '');
     var track = $('.gallery-track', main), slides = $$('.gallery-slide', main);
     var mark = function (i) {
