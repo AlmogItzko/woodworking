@@ -645,3 +645,21 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
 .room-canvas.measuring{cursor:crosshair}
 .room-link{margin:14px 0 0}
 @media (max-width:900px){.room-tool{grid-template-columns:1fr}.room-canvas{min-height:300px}}
+
+/* ================= Phones: compact layout ================= */
+/* Two products per row (shop, 'new in the workshop', 'you may also like') instead of one huge card each. */
+@media (max-width:600px){
+  .products,[data-catalogue],[data-more]{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}
+  .products .product .ph,[data-catalogue] .product .ph,[data-more] .product .ph{margin-bottom:8px;border-radius:16px}
+  .products .ph .ph-note,[data-catalogue] .ph .ph-note,[data-more] .ph .ph-note{top:8px;inset-inline-start:8px;max-width:calc(100% - 16px);font-size:var(--t-xs)}
+  .products .ready-badge,[data-catalogue] .ready-badge,[data-more] .ready-badge{top:8px;inset-inline-end:8px;padding:4px 9px}
+  .products .product .p-meta,[data-catalogue] .product .p-meta,[data-more] .product .p-meta{font-size:var(--t-small)}
+  .products .plan-link,[data-catalogue] .plan-link,[data-more] .plan-link{min-height:32px;line-height:1.35}
+  /* bigger tap targets in the footer */
+  .site-footer nav{gap:0 18px}
+  .site-footer nav a{min-height:44px}
+  /* keep the footer's last line clear of the floating WhatsApp / accessibility buttons */
+  .site-footer .wrap{padding-bottom:104px}
+  /* text boxes at 16px or more, so iPhones don't zoom in when one is tapped */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:max(16px,1em)}
+}
