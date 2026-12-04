@@ -227,8 +227,8 @@ def collection():
     return f'''
 <section class="l-section" style="padding-top:64px">
 <div class="wrap">
-<p class="eyebrow">{tr('SHOP', 'חנות')}</p>
-<h1 class="page-title" data-coll-title>{tr('Everything', 'הכול')}</h1>
+<p class="eyebrow" data-coll-eyebrow hidden>{tr('SHOP', 'חנות')}</p>
+<h1 class="page-title" data-coll-title>{tr('Shop', 'חנות')}</h1>
 <p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
 <p style="margin:16px 0 0" data-coll-all hidden><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></p>
 <h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
