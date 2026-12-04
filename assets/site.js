@@ -17,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
@@ -25,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', finishPick: 'Choose when you order: ', coat2: 'second coat', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
+    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
@@ -207,23 +207,62 @@
       else { fd.hidden = true; if (fr) fr.hidden = true; }
     }
 
-    // gallery
+    // gallery: swipe / arrows / keyboard / thumbnails, all in sync
     var gal = $('[data-gallery]', pp), main = $('[data-gallery-main]', gal), thumbs = $('[data-gallery-thumbs]', gal);
     var photos = prod.photos.length ? prod.photos : [null, null, null];
     var notes = HE ? ['במקום, בתוך החדר', 'פרטים וחיבורים', 'מידות ביחס לחדר'] : ['In place, in the room', 'Details and joints', 'Scale in the room'];
-    var showPhoto = function (i) {
-      main.innerHTML = photoHTML(photos[i], TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], true);
+    var many = photos.length > 1, cur = 0;
+    var reduce = function () { return document.documentElement.classList.contains('a11y-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+    main.setAttribute('role', 'region'); main.setAttribute('aria-roledescription', T.carousel); main.setAttribute('aria-label', T.photosOf + L(prod, 'name'));
+    main.innerHTML = '<div class="gallery-track"' + (many ? ' tabindex="0"' : '') + '>' + photos.map(function (ph, i) {
+      return '<div class="gallery-slide" role="group" aria-roledescription="' + esc(T.slide) + '" aria-label="' + (i + 1) + T.of + photos.length + '">' +
+        photoHTML(ph, TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], i === 0) + '</div>';
+    }).join('') + '</div>' + (many ?
+      '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '"><span aria-hidden="true">' + (HE ? '›' : '‹') + '</span></button>' +
+      '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '"><span aria-hidden="true">' + (HE ? '‹' : '›') + '</span></button>' +
+      '<p class="gallery-count" aria-live="polite"><span data-gal-cur>1</span> / ' + photos.length + '</p>' : '');
+    var track = $('.gallery-track', main), slides = $$('.gallery-slide', main);
+    var mark = function (i) {
+      cur = i;
+      var c = $('[data-gal-cur]', main); if (c) c.textContent = i + 1;
       $$('button', thumbs).forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+      var pv = $('.gallery-nav.prev', main), nx = $('.gallery-nav.next', main);
+      if (pv) pv.disabled = i === 0; if (nx) nx.disabled = i === photos.length - 1;
     };
-    photos.forEach(function (ph, i) {
+    var go = function (i) {
+      i = Math.max(0, Math.min(photos.length - 1, i));
+      var sl = slides[i], tr = track.getBoundingClientRect(), r = sl.getBoundingClientRect();
+      track.scrollBy({ left: r.left - tr.left, behavior: reduce() ? 'auto' : 'smooth' });
+      mark(i);
+    };
+    // which slide is showing (works in RTL and LTR, after a swipe too)
+    var syncT;
+    track.addEventListener('scroll', function () {
+      clearTimeout(syncT);
+      syncT = setTimeout(function () {
+        var tr = track.getBoundingClientRect(), best = 0, d = Infinity;
+        slides.forEach(function (sl, j) { var x = Math.abs(sl.getBoundingClientRect().left - tr.left); if (x < d) { d = x; best = j; } });
+        if (best !== cur) mark(best);
+      }, 80);
+    }, { passive: true });
+    $$('.gallery-nav', main).forEach(function (b) { b.addEventListener('click', function () { go(cur + Number(b.getAttribute('data-gal'))); }); });
+    track.addEventListener('keydown', function (e) {
+      var fwd = HE ? 'ArrowLeft' : 'ArrowRight', back = HE ? 'ArrowRight' : 'ArrowLeft';
+      if (e.key === fwd) { e.preventDefault(); go(cur + 1); }
+      else if (e.key === back) { e.preventDefault(); go(cur - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); go(0); }
+      else if (e.key === 'End') { e.preventDefault(); go(photos.length - 1); }
+    });
+    if (many) photos.forEach(function (ph, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'thumb';
       b.setAttribute('aria-label', T.photoOf + (i + 1) + T.of + photos.length);
       b.innerHTML = photoHTML(ph, TONES[prod.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '');
-      b.addEventListener('click', function () { showPhoto(i); });
+      b.addEventListener('click', function () { go(i); });
       thumbs.appendChild(b);
     });
-    showPhoto(0);
+    else thumbs.hidden = true;
+    mark(0);
 
     // actions: pay link if set up, otherwise enquiry (form + WhatsApp)
     var pay = $('[data-pay]', pp), waBtn = $('[data-order-wa]', pp);

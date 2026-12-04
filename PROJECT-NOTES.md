@@ -72,6 +72,7 @@ python3 dev/type_audit.py               # text styles per role (consistency)
 python3 dev/ready_test.py               # "Ready now" pieces (home section, badge, collection#ready)
 node dev/gas_mock_test3.js && node dev/gas_mock_test4.js && node dev/gas_mock_test5.js   # summary, PDF export, assembly
 python3 dev/assembly_test.py            # order form: delivery/pickup, assembly add-on
+python3 dev/gallery_test.py             # product photo gallery (swipe, arrows, keys, thumbnails)
 node dev/gas_mock_test6.js && python3 dev/finish_test.py   # finish choice + coats (Apps Script + order form)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
@@ -120,3 +121,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-03 14:40 (scheduled run, branch auto/2026-12-03-1440-sheet-tasks): smaller product photos; English legal pages (dev/legal_en.py); 'Ready now' pieces (new מוצרים columns in Code.gs, needs owner deploy + setup); removed 'shop by room'; real WhatsApp logo; 6 new build plans with 3D models; fixed sheetprod_test; new test dev/ready_test.py; 5 suggestions added to the to-do Sheet.
 - 2026-12-03: Kit pricing with optional paid assembly; clear delivery/pickup choice in the order form.
 - 2026-12-04 05:40 (scheduled run, branch auto/2026-12-04-0540-finish-choice): finish choice (2 finishes with prices + 1/2 coats) in the order form, Sheet, emails and work sheet (Code.gs needs owner deploy + setup); Hebrew prices in order-form labels no longer flip; product-5.jpg 325→143 KB; 'Ready now' row set to NEEDS OWNER (only the deploy left); new tests dev/gas_mock_test6.js, dev/finish_test.py; 5 suggestions added to the to-do Sheet.
+- 2026-12-04: Product page photo gallery: swipe, arrows, counter, keyboard, synced thumbnails.
