@@ -43,8 +43,6 @@ def head(name, title, desc, theme, cur, over):
 <button type="button" class="btn btn-ghost menu-toggle" aria-expanded="false" aria-controls="nav">{tr('Menu', 'תפריט')}</button>
 <nav id="nav" class="nav" aria-label="{tr('Main', 'ראשי')}">
 <a href="collection.html"{c('shop')}>{tr('Shop', 'חנות')}</a>
-<a href="collection.html#outdoor">{tr('Outdoor', 'מרפסת וגינה')}</a>
-<a href="collection.html#gifts">{tr('Gifts', 'מתנות')}</a>
 <a href="plans.html"{c('plans')}>{tr('Plans', 'תוכניות בנייה')}</a>
 <a href="studio.html"{c('studio')}>{tr('Studio', 'הסטודיו')}</a>
 <a href="studio.html#contact" class="nav-mobile-only">{tr('Contact', 'צור קשר')}</a>
@@ -165,27 +163,33 @@ def home():
 <section class="l-hero">
 <div class="ph" data-photo="hero"><span class="ph-note">{tr('Photo: oak bed and nightstand, linen, morning light through a window', 'תמונה: מיטת אלון ושידת לילה, מצעי פשתן, אור בוקר מהחלון')}</span></div>
 <div class="wrap">
-<h1>{tr('Wood, made for the way you <span class="serif">live.</span>', 'עץ, בדיוק לאופן שבו <span class="serif">אתם חיים.</span>')}</h1>
+<h1>{tr('Wood, made for the way you live.', 'עץ, בדיוק לאופן שבו אתם חיים.')}</h1>
+</div>
+</section>
+<section class="l-section" id="categories">
+<div class="wrap">
+<div class="l-head"><h2>{tr('What are you looking for?', 'מה אתם מחפשים?')}</h2><a href="collection.html">{tr('All products', 'לכל המוצרים')}</a></div>
+<div class="cats" data-cats></div>
 </div>
 </section>
 <section class="l-section" id="ready" hidden>
 <div class="wrap">
-<div class="l-head"><h2>{tr('Ready <span class="serif">now</span>', 'מוכן <span class="serif">עכשיו</span>')}</h2><a href="collection.html#ready">{tr('All ready pieces', 'לכל הרהיטים המוכנים')}</a></div>
+<div class="l-head"><h2>{tr('Ready now', 'מוכן עכשיו')}</h2><a href="collection.html#ready">{tr('All ready pieces', 'לכל הרהיטים המוכנים')}</a></div>
 <p class="muted" style="margin:-8px 0 24px;max-width:560px">{tr('Finished pieces already in the workshop. One of each.', 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.')}</p>
 <div class="products" data-ready></div>
 </div>
 </section>
 <section class="l-section" id="products">
 <div class="wrap">
-<div class="l-head"><h2>{tr('All <span class="serif">products</span>', 'כל <span class="serif">המוצרים</span>')}</h2></div>
-<div class="products" data-all></div>
+<div class="l-head"><h2>{tr('New in the workshop', 'חדש בסדנה')}</h2><a href="collection.html">{tr('All products', 'לכל המוצרים')}</a></div>
+<div class="products" data-new></div>
 </div>
 </section>
 <section class="l-section" data-str>
 <div class="wrap str">
 <div class="str-copy">
 <p class="eyebrow">{tr('SHOP THE ROOM', 'קנו את החדר')}</p>
-<h2>{tr('A balcony in <span class="serif">Tel Aviv</span>', 'מרפסת <span class="serif">בתל אביב</span>')}</h2>
+<h2>{tr('A balcony in Tel Aviv', 'מרפסת בתל אביב')}</h2>
 <p class="muted" style="margin:18px 0 0">{tr('Four pieces that turned a small balcony into the favourite room in the flat. Tap a point to see each one.', 'ארבעה רהיטים שהפכו מרפסת קטנה לחדר האהוב בבית. לחצו על נקודה כדי לראות כל אחד.')}</p>
 <div class="spot-card" data-str-card aria-live="polite"></div>
 </div>
@@ -203,7 +207,7 @@ def home():
 </div>
 </div>
 </section>
-<section class="l-section">
+<section class="l-section" style="padding-bottom:64px">
 <div class="wrap">
 <a href="plans.html" class="plans-band">
 <div style="flex:1 1 520px">
@@ -212,13 +216,6 @@ def home():
 </div>
 <span class="pb-cta">{tr('See the plans', 'לתוכניות הבנייה')}</span>
 </a>
-</div>
-</section>
-<section class="l-section" style="padding-bottom:40px">
-<div class="wrap">
-<div class="l-head"><h2>{tr('In your homes', 'אצלכם בבית')}</h2><a href="#">{tr('@shoresh on Instagram', '@shoresh באינסטגרם')}</a></div>
-<div class="ig"><div class="ph" style="background:#55606A"></div><div class="ph" style="background:#4E5A52"></div><div class="ph" style="background:#5B5F66"></div><div class="ph" style="background:#3F4A44"></div><div class="ph" style="background:#606A62"></div><div class="ph" style="background:#4A5560"></div></div>
-<p class="muted small" style="margin:12px 0 0">{tr('Customer photos go here, with their permission.', 'כאן ייכנסו תמונות של לקוחות, באישורם.')}</p>
 </div>
 </section>
 '''
@@ -230,7 +227,7 @@ def collection():
 <p class="eyebrow" data-coll-eyebrow hidden>{tr('SHOP', 'חנות')}</p>
 <h1 class="page-title" data-coll-title>{tr('Shop', 'חנות')}</h1>
 <p class="muted" style="margin:16px 0 0;max-width:560px" data-coll-line></p>
-<p style="margin:16px 0 0" data-coll-all hidden><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></p>
+<nav class="cat-chips" data-cat-chips aria-label="{tr('Categories', 'קטגוריות')}"></nav>
 <h2 class="sr-only">{tr('Products', 'מוצרים')}</h2>
 <p class="muted small" style="margin:24px 0 18px" data-coll-count aria-live="polite"></p>
 <div class="products" data-collection></div>

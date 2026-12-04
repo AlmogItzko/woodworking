@@ -15,7 +15,7 @@
 
   var T = HE ? {
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
-    everything: 'חנות', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו, מגיעים כקיט קל להרכבה עם הוראות מלאות, ונשלחים לכל הארץ. אפשר להוסיף הרכבה בתשלום.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
+    everything: 'חנות', allChip: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו, מגיעים כקיט קל להרכבה עם הוראות מלאות, ונשלחים לכל הארץ. אפשר להוסיף הרכבה בתשלום.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
     waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
@@ -23,7 +23,7 @@
     notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
-    everything: 'Shop', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
+    everything: 'Shop', allChip: 'All', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
     waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
@@ -54,6 +54,20 @@
   function hashId() { var h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ } return h.trim(); }
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
   function room(id) { return byId(SHOP.rooms, id) || {}; }
+  /* shop categories (a product can be in more than one). Override with SHOP.categories in site-data.js if needed.
+     rooms: product rooms that belong; match: words in the product id/name; not: words that keep a product out. */
+  var CATS = SHOP.categories || [
+    { id: 'home', name: 'Home furniture', name_he: 'רהיטים לבית', line: 'Beds, nightstands, shelves and tables for inside the home.', line_he: 'מיטות, שידות, מדפים ושולחנות לתוך הבית.', rooms: ['bedroom', 'living', 'dining', 'kitchen'], notCare: ['board'] },
+    { id: 'outdoor', name: 'Balcony and garden', name_he: 'מרפסת וגינה', line: 'Benches, tables, planters and pergolas that live outside.', line_he: 'ספסלים, שולחנות, אדניות ופרגולות שחיים בחוץ.', rooms: ['outdoor'] },
+    { id: 'tables', name: 'Tables and benches', name_he: 'שולחנות וספסלים', line: 'Dining, coffee and balcony tables, and benches.', line_he: 'שולחנות אוכל, קפה ומרפסת, וספסלים.', match: ['table', 'bench', 'שולחן', 'ספסל'] },
+    { id: 'small', name: 'Small items and gifts', name_he: 'פריטים קטנים ומתנות', line: 'Boards, stools and small pieces, good as gifts.', line_he: 'קרשים, שרפרפים ופריטים קטנים, מתאימים גם למתנה.', rooms: ['gifts'], care: ['board'], match: ['stool', 'שרפרף'] }
+  ];
+  function inCat(p, c) {
+    var txt = [p.id, p.name, p.name_he].join(' ').toLowerCase();
+    if (c.notCare && c.notCare.indexOf(p.care) > -1) return false;
+    return (c.rooms || []).indexOf(p.room) > -1 || (c.care || []).indexOf(p.care) > -1 ||
+      (c.match || []).some(function (w) { return txt.indexOf(w) > -1; });
+  }
   function src(p) { return /^(https?:)?\/\//.test(p) ? p : ROOT + p; }
 
   /* photo block: real <img> when a photo exists, labelled placeholder otherwise; falls back if the file is missing */
@@ -129,7 +143,22 @@
     var readySec = readyBox.closest('section'); if (readySec) readySec.hidden = !readyList.length;
   }
   var fresh = $('[data-new]');
-  if (fresh) PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
+  if (fresh) {
+    var newList = PRODUCTS.filter(function (p) { return p.isNew; });
+    newList.concat(PRODUCTS.filter(function (p) { return !p.isNew; })).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
+    if (!PRODUCTS.length) fresh.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+  }
+  var catBox = $('[data-cats]');
+  if (catBox) CATS.forEach(function (c) {
+    var list = PRODUCTS.filter(function (p) { return inCat(p, c); });
+    if (!list.length) return;
+    var ph = (list.filter(function (p) { return p.photos && p.photos[0]; })[0] || {}).photos;
+    var a = document.createElement('a');
+    a.className = 'cat'; a.href = 'collection.html#' + c.id;
+    a.innerHTML = photoHTML(ph && ph[0], TONES[(list[0] || {}).room] || '#55606A', L(c, 'name')).replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '').replace(/ alt="[^"]*"/, ' alt=""') +
+      '<span class="cat-name">' + esc(L(c, 'name')) + '</span><span class="cat-count">' + esc(T.pieces(list.length)) + '</span>';
+    catBox.appendChild(a);
+  });
 
   var strRoot = $('[data-str]');
   if (strRoot && STR) {
@@ -158,16 +187,24 @@
   var coll = $('[data-collection]');
   if (coll) {
     var items = PRODUCTS.map(function (p) { var el = productCard(p); coll.appendChild(el); return { p: p, el: el }; });
+    var chips = $('[data-cat-chips]');
+    if (chips) chips.innerHTML = [{ id: 'all', name: T.allChip, name_he: T.allChip }].concat(CATS.filter(function (c) { return PRODUCTS.some(function (p) { return inCat(p, c); }); }))
+      .concat(PRODUCTS.some(function (p) { return p.ready; }) ? [{ id: 'ready', name: T.readyTitle, name_he: T.readyTitle }] : [])
+      .map(function (c) { return '<a class="chip" data-cat="' + c.id + '" href="collection.html' + (c.id === 'all' ? '' : '#' + c.id) + '">' + esc(L(c, 'name')) + '</a>'; }).join('');
+    // the 'all' chip has no hash: clicking it from a filtered view must re-filter
+    if (chips) chips.addEventListener('click', function (e) { var a = e.target.closest('a[data-cat="all"]'); if (a && location.hash) { e.preventDefault(); history.pushState(null, '', 'collection.html'); apply(); } });
     if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
     var apply = function () {
-      var cur = hashId(); if (!room(cur).id && cur !== 'ready') cur = 'all';
-      var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : room(cur), n = 0;
-      items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
-      var allLink = $('[data-coll-all]'); if (allLink) allLink.hidden = cur === 'all';
+      var cur = hashId(), cat = byId(CATS, cur);
+      if (!cat && !room(cur).id && cur !== 'ready') cur = 'all';
+      // old links (#gifts, #bedroom …) still work as room filters
+      var r = cur === 'ready' ? { name: T.readyTitle, name_he: T.readyTitle, line: T.readyLine, line_he: T.readyLine } : cat || room(cur), n = 0;
+      items.forEach(function (it) { var ok = cur === 'all' || (cur === 'ready' ? it.p.ready : cat ? inCat(it.p, cat) : it.p.room === cur); it.el.hidden = !ok; if (ok) n++; });
+      $$('[data-cat-chips] a').forEach(function (a) { var on = a.getAttribute('data-cat') === cur; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       // all products: the title is just 'Shop' (no 'All' heading); a filtered view shows 'Shop' above the filter name
       var eb = $('[data-coll-eyebrow]'); if (eb) eb.hidden = cur === 'all';
       $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
-      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : L(r, 'line') + T.roomLine;
+      $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : cat ? L(cat, 'line') : L(r, 'line') + T.roomLine;
       $('[data-coll-count]').textContent = T.pieces(n);
     };
     window.addEventListener('hashchange', apply);

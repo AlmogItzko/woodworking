@@ -17,7 +17,7 @@ async def main():
                 await pg.goto('file:///home/claude/site/' + pre + 'index.html'); await pg.wait_for_timeout(500)
                 vis = await pg.evaluate("!document.getElementById('ready').hidden")
                 cards = await pg.locator('[data-ready] .product').count()
-                need(await pg.locator('[data-all] .product').count() > 0, f'{lang} home: all-products grid is empty')
+                need(await pg.locator('[data-new] .product').count() == 4, f'{lang} home: "new in the workshop" should show 4 pieces')
                 need(vis == (n > 0) and cards == n, f'{lang} home ready section (expected {n}, got {cards}, visible {vis})')
                 if n:
                     badges = await pg.locator('#products .ready-badge').count()
