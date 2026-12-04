@@ -17,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
@@ -25,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Everything', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
+    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
@@ -38,7 +38,16 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
-  function wa(text) { return 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(text); }
+  // on a product or plan page, every WhatsApp message also carries the item name and its link, so the owner sees what it is about
+  var WA_ITEM = null;
+  function itemUrl(id) { return location.href.split('#')[0].split('?')[0] + '#' + encodeURIComponent(id); }
+  function wa(text) {
+    if (WA_ITEM) text += (text.indexOf(WA_ITEM.name) === -1 ? '\n' + T.waAbout + WA_ITEM.name : '') + '\n' + WA_ITEM.url;
+    return 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(text);
+  }
+  function waDefault(a) { return wa(a.getAttribute('data-wa') || (HE ? 'שלום! יש לי שאלה.' : 'Hi! I have a question.')); }
+  function setWaItem(name, id) { WA_ITEM = { name: name, url: itemUrl(id) }; $$('[data-wa]').forEach(function (a) { a.href = waDefault(a); }); }
+  window.shoreshWa = wa;
   // the address bar encodes Hebrew and spaces (%D7%9E…), so decode before comparing ids
   function hashId() { var h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ } return h.trim(); }
   function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
@@ -57,10 +66,9 @@
   /* ---------- global ---------- */
   var tog = $('.menu-toggle'), nav = $('.nav');
   if (tog && nav) tog.addEventListener('click', function () { var o = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); });
-  $$('[data-wa]').forEach(function (a) {
-    a.href = wa(a.getAttribute('data-wa') || (HE ? 'שלום! יש לי שאלה.' : 'Hi! I have a question.'));
-    a.target = '_blank'; a.rel = 'noopener';
-  });
+  $$('[data-wa]').forEach(function (a) { a.href = waDefault(a); a.target = '_blank'; a.rel = 'noopener'; });
+  // links added later (e.g. the 'orders closed' box) get the item link too
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-wa]'); if (a) a.href = waDefault(a); }, true);
   $$('[data-email]').forEach(function (a) { a.href = 'mailto:' + SITE.email; a.textContent = SITE.email; });
   $$('[data-phone]').forEach(function (a) { a.href = 'tel:' + String(SITE.phone).replace(/[^\d+]/g, ''); a.textContent = SITE.phone; });
   $$('[data-year]').forEach(function (e) { e.textContent = new Date().getFullYear(); });
@@ -234,6 +242,7 @@
     if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
     if (prod) {
     document.title = L(prod, 'name') + ' | ' + (SITE.brand || '');
+    setWaItem(L(prod, 'name'), prod.id);
     var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
     ['name', 'meta', 'desc', 'wood'].forEach(function (k) { set(k, L(prod, k)); });
     set('dims', sizeText(prod));
@@ -425,6 +434,7 @@
     var id = hashId() || 'balcony-bench';
     var plan = byId(PLANS, id) || PLANS[0];
     document.title = L(plan, 'name') + ' | ' + (SITE.brand || '');
+    setWaItem(L(plan, 'name'), plan.id);
     $$('[data-plan]').forEach(function (e) {
       var k = e.getAttribute('data-plan'), v;
       if (k === 'price') v = CO.priceText(plan, 'digital');
