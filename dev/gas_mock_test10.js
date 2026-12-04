@@ -45,5 +45,11 @@ sent.length = 0; ctx.sendNewsletter({ title: 'עוד עדכון', body: 'x' });
 assert.ok(!sent.some(m => m.to === 'a@x.com'), 'removed people get nothing');
 // joins again from the site → back on the list
 sub('a@x.com', 'he'); assert.strictEqual(N.rows[1][4], '', 're-subscribed');
+// manual removal from the menu (asked by reply / WhatsApp): selected rows 3-4 (b@x.com, c@x.com) + header row ignored
+const nRem = ctx.newsletterRemoveRows_(N, 1, 4);
+assert.strictEqual(nRem, 3, 'a, b, c rows counted (header skipped)');
+assert.ok(N.rows[2][4] instanceof Date && N.rows[3][4] instanceof Date, 'b and c marked as removed');
+sent.length = 0; ctx.sendNewsletter({ title: 'עדכון שלישי', body: 'x' });
+assert.ok(!sent.some(m => ['a@x.com', 'b@x.com', 'c@x.com'].includes(m.to)), 'manually removed people get nothing');
 console.log('gas_mock_test10: newsletter sending OK');
 `);
