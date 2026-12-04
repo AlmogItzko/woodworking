@@ -15,17 +15,17 @@
 
   var T = HE ? {
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
-    everything: 'חנות', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו ומסופקים בכל הארץ.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
+    everything: 'חנות', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו, מגיעים כקיט קל להרכבה עם הוראות מלאות, ונשלחים לכל הארץ. אפשר להוסיף הרכבה בתשלום.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'כלולה במחיר', asmOptional: 'לא חובה, בתוספת תשלום', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה'
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
-    everything: 'Shop', allLine: 'Every piece, built to order in our workshop and delivered in Israel.', roomLine: '. Built to order and delivered in Israel.',
+    everything: 'Shop', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Included', asmOptional: 'Optional, extra charge', backShop: 'Back to the shop', noItems: 'No products to show right now.',
+    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop'
@@ -174,6 +174,19 @@
     apply();
   }
 
+  /* pickup place: SITE.shipping.pickup.city (+ address → map link). Without them: just 'pickup from the workshop'. */
+  function pickupPlace() {
+    var pk = (SITE.shipping || {}).pickup || {}, city = L(pk, 'city'), addr = L(pk, 'address');
+    var map = pk.mapUrl || (addr || city ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([pk.address_he || pk.address, pk.city_he || pk.city].filter(Boolean).join(', ')) : '');
+    return { city: city, addr: addr, map: map };
+  }
+  window.shoreshPickup = pickupPlace;
+  function deliveryHTML() {
+    var pp0 = pickupPlace(), place = pp0.addr ? pp0.addr + (pp0.city && pp0.addr.indexOf(pp0.city) === -1 ? ', ' + pp0.city : '') : pp0.city;
+    return esc(T.deliveryLine + (place ? (HE ? ' ' + T.pickupIn + place : T.pickupIn + place) : '') + '.') +
+      (pp0.map ? ' <a href="' + esc(pp0.map) + '" target="_blank" rel="noopener">' + esc(T.mapLink) + '<span class="sr-only">' + esc(HE ? ' (נפתח בחלון חדש)' : ' (opens in a new tab)') + '</span></a>' : '');
+  }
+
   /* fixed product size: [length, depth, height] in cm → "120 × 45 × 46 cm" */
   function sizeText(p) {
     var parts = (p.size || []).filter(function (n) { return n !== null && n !== undefined && n !== ''; });
@@ -252,16 +265,15 @@
     set('dims', sizeText(prod));
     set('lead', prod.ready ? T.readyLead + (L(prod, 'readyNote') ? ' · ' + L(prod, 'readyNote') : '') : prod.leadWeeks ? prod.leadWeeks + T.weeks : '—');
     set('care', (CARE[prod.care] || {})[HE ? 'he' : 'en'] || '');
+    var dl = $('[data-p="delivery"]', pp); if (dl) dl.innerHTML = deliveryHTML();
     var fitBox = $('[data-fit]', pp), fit = fitHTML(prod);
     if (fitBox && fit) { $('[data-fit-body]', fitBox).innerHTML = fit; fitBox.hidden = false; }
     set('price', CO.priceText(prod, 'physical'));
     // kit price + optional paid assembly
     var asm = prod.assemblyPrice, asmOn = (SITE.assembly || {}).enabled !== false && asm !== null && asm !== undefined && asm !== '';
-    var pn = $('[data-p="priceNote"]', pp);
-    if (pn && asmOn && prod.price) { pn.textContent = T.kitNote; pn.hidden = false; }
     var ar = $('[data-p-row="assembly"]', pp), ad = $('[data-p="assembly"]', pp);
     if (ad) {
-      if (asmOn) ad.textContent = Number(asm) === 0 ? T.asmFree : T.asmOptional + ' · +' + CO.priceText({ price: Number(asm) }, 'physical');
+      if (asmOn) ad.textContent = Number(asm) === 0 ? T.asmFree : T.asmOptional + ' · \u2066+' + CO.priceText({ price: Number(asm) }, 'physical') + '\u2069';
       else { ad.hidden = true; if (ar) ar.hidden = true; }
     }
     // finish choice (up to 2) + optional second coat, chosen in the order form

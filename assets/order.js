@@ -7,14 +7,14 @@
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
     closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
-    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר (קיט)', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
+    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'הקופון כבר נוצל עד הסוף.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה', onlyFor: 'הוא חל על: '
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
-    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price (kit)', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
+    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has been fully used.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
@@ -23,6 +23,7 @@
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
   // 'outdoor,dining' → 'מרפסת וגינה, פינת אוכל ושבת' (category names from SHOP.rooms in site-data.js, in the page language)
   function roomNames(ids) { return String(ids || '').split(',').map(function (id) { var r = ((window.SHOP || {}).rooms || []).filter(function (x) { return x.id === id.trim(); })[0]; return r ? L(r, 'name') : ''; }).filter(Boolean).join(', '); }
+  function pickupWhere() { var p = window.shoreshPickup ? window.shoreshPickup() : {}; return p.city ? (HE ? ' ב' : ' in ') + p.city : ''; }
   function money(n) { return SYM + Number(n).toLocaleString(HE ? 'he-IL' : 'en-US'); }
   function day(s) { var d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString(HE ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -102,7 +103,7 @@
       });
       if (pick) html += '<fieldset class="field full choice"><legend>' + esc(T.how) + '</legend>' +
         '<label><input type="radio" name="delivery" value="delivery" checked> ' + esc(T.deliver) + '</label>' +
-        '<label><input type="radio" name="delivery" value="pickup"> ' + esc(T.pickup) + ' · ' + esc(SH.pickup.price ? money(SH.pickup.price) : T.free) + '</label></fieldset>';
+        '<label><input type="radio" name="delivery" value="pickup"> ' + esc(T.pickup + pickupWhere()) + ' · ' + esc(SH.pickup.price ? money(SH.pickup.price) : T.free) + '</label></fieldset>';
       else html += '<input type="hidden" name="delivery" value="delivery">';
       html += '<div class="field full" data-zone-field><label for="' + idp + '-zone">' + esc(T.zone) + ' <span aria-hidden="true" class="req">*</span></label>' +
         '<select id="' + idp + '-zone" data-zone required><option value="">' + esc(T.choose) + '</option>' + opts.join('') + '</select>' +

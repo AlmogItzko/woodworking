@@ -260,16 +260,16 @@ def product():
 <dt>{tr('Made in', 'זמן ייצור')}</dt><dd data-p="lead"></dd>
 <dt data-p-row="finish">{tr('Finish', 'גימור')}</dt><dd data-p="finish"></dd>
 <dt data-p-row="assembly">{tr('Assembly', 'הרכבה')}</dt><dd data-p="assembly"></dd>
-<dt>{tr('Delivery', 'משלוח')}</dt><dd>{tr('Delivery anywhere in Israel, or pickup from the workshop.', 'משלוח לכל הארץ, או איסוף עצמי מהסדנה.')}</dd>
+<dt>{tr('Delivery', 'משלוח')}</dt><dd data-p="delivery">{tr('Anywhere in Israel, or pickup from the workshop.', 'לכל הארץ, או איסוף עצמי מהסדנה.')}</dd>
 </dl>
 <div class="btn-row">
 <a class="btn btn-accent" data-pay hidden></a>
 <a class="btn btn-accent" href="#order">{tr('Order', 'להזמנה')}</a>
 <a class="btn btn-ghost" data-order-wa>{WA_ICON}{tr('Ask on WhatsApp', 'שאלה בוואטסאפ')}</a>
 </div>
-<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')} <a href="terms.html#cancel">{tr('Cancellation policy', 'מדיניות ביטול')}</a></p>
+<p class="notice">{tr('Each piece is made to order. We confirm details and send a payment link before we start.', 'כל רהיט נבנה לפי הזמנה. נאשר איתכם את הפרטים ונשלח קישור לתשלום לפני שמתחילים.')}</p>
 <details class="care fit" data-fit hidden open><summary>{tr('Will it fit?', 'האם זה ייכנס?')}</summary><div data-fit-body></div></details>
-<details class="care"><summary>{tr('Care instructions', 'הוראות טיפוח')}</summary><p data-p="care"></p></details>
+<details class="care"><summary>{tr('Care instructions', 'הוראות תחזוקה')}</summary><p data-p="care"></p></details>
 <p class="plan-teaser" data-plan-teaser hidden><a href="#">{tr('Prefer to build it yourself? Get the plan with a 3D build guide', 'מעדיפים לבנות לבד? לתוכנית הבנייה עם הדמיה בתלת־ממד')}</a></p>
 </div>
 </div>
@@ -284,6 +284,7 @@ def product():
 <div class="wrap">
 <div class="l-head"><h2>{tr('You might also like', 'אולי יעניין אתכם גם')}</h2><a href="collection.html">{tr('See everything', 'לכל המוצרים')}</a></div>
 <div class="products" data-related></div>
+<p class="small muted page-end-note">{tr('Changed your mind after ordering?', 'שיניתם את דעתכם אחרי ההזמנה?')} <a href="terms.html#cancel">{tr('Cancellation and returns policy', 'מדיניות ביטול והחזרות')}</a></p>
 </div>
 </section>
 </div>
@@ -423,6 +424,7 @@ def studio():
         (tr('Are the plans in metric?', 'התוכניות במילימטרים?'), tr('Yes. Every plan has millimetres and inches, and lists materials for Israeli, European and US lumber sizes.', 'כן. בכל תוכנית יש מילימטרים ואינצ\'ים, ורשימת חומרים לפי מידות העץ בישראל, באירופה ובארה"ב.')),
         (tr('Do I need a full workshop?', 'צריך סדנה מלאה?'), tr('No. Each plan lists the exact tools, and many need only a drill and a saw.', 'לא. בכל תוכנית מפורטים הכלים המדויקים, ורבות מהן דורשות רק מקדחה ומסור.')),
         (tr('Can I sell what I build?', 'מותר למכור את מה שבניתי?'), tr('Yes, you may sell pieces you build from our plans. You may not share, resell or republish the plan files.', 'כן, מותר למכור רהיטים שבניתם לפי התוכניות. אסור לשתף, למכור או לפרסם את הקבצים עצמם.')),
+        (tr('How do the pieces arrive?', 'איך הרהיטים מגיעים?'), tr('As an easy-to-assemble kit: the parts are cut, sanded and finished, with clear step-by-step instructions. Prefer us to put it together? Add assembly at your home when you order, for an extra charge.', 'כקיט קל להרכבה: החלקים חתוכים, מלוטשים ומגומרים, עם הוראות ברורות צעד אחר צעד. מעדיפים שנרכיב? אפשר להוסיף בהזמנה הרכבה אצלכם בבית, בתשלום.')),
         (tr('How long does a finished piece take?', 'כמה זמן לוקח לקבל רהיט מוגמר?'), tr('Usually 1 to 6 weeks, depending on the piece. Each product page shows its time.', 'בדרך כלל שבוע עד שישה שבועות, לפי הרהיט. בכל עמוד מוצר מופיע הזמן שלו.')),
     ]
     faq_html = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in faq)
