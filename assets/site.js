@@ -38,6 +38,8 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
+  // brand name in the page language, taken from the page's own <title> (e.g. 'מוצר | שורש'), so Hebrew tabs say שורש
+  var TITLE_BRAND = (document.title.split(' | ')[1] || SITE.brand || '').trim();
   // on a product or plan page, every WhatsApp message also carries the item name and its link, so the owner sees what it is about
   var WA_ITEM = null;
   function itemUrl(id) { return location.href.split('#')[0].split('?')[0] + '#' + encodeURIComponent(id); }
@@ -243,7 +245,7 @@
     var prod = byId(PRODUCTS, pid) || (pid ? null : PRODUCTS[0]);
     if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
     if (prod) {
-    document.title = L(prod, 'name') + ' | ' + (SITE.brand || '');
+    document.title = L(prod, 'name') + ' | ' + TITLE_BRAND;
     setWaItem(L(prod, 'name'), prod.id);
     var set = function (k, v) { $$('[data-p="' + k + '"]', pp).forEach(function (e) { e.textContent = v; }); };
     ['name', 'meta', 'desc', 'wood'].forEach(function (k) { set(k, L(prod, k)); });
@@ -435,7 +437,7 @@
     window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') location.reload(); });
     var id = hashId() || 'balcony-bench';
     var plan = byId(PLANS, id) || PLANS[0];
-    document.title = L(plan, 'name') + ' | ' + (SITE.brand || '');
+    document.title = L(plan, 'name') + ' | ' + TITLE_BRAND;
     setWaItem(L(plan, 'name'), plan.id);
     $$('[data-plan]').forEach(function (e) {
       var k = e.getAttribute('data-plan'), v;
