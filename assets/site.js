@@ -449,7 +449,7 @@
       var f = t.querySelector('input[name="name"]') || t; if (f === t) t.setAttribute('tabindex', '-1');
       f.focus({ preventScroll: true });
     });
-    window.addEventListener('hashchange', function () { if (!document.getElementById(hashId())) location.reload(); });
+    window.addEventListener('hashchange', function () { if (!document.getElementById(hashId())) { window.scrollTo({ top: 0, behavior: 'instant' }); location.reload(); } });   // another product: open it at the top
   }
   }
 
@@ -504,7 +504,7 @@
   /* ---------- plan page ---------- */
   var planRoot = $('[data-plan-page]');
   if (planRoot) {
-    window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') location.reload(); });
+    window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') { window.scrollTo({ top: 0, behavior: 'instant' }); location.reload(); } });
     var id = hashId() || 'balcony-bench';
     var plan = byId(PLANS, id) || PLANS[0];
     document.title = L(plan, 'name') + ' | ' + TITLE_BRAND;
