@@ -77,6 +77,7 @@ node dev/gas_mock_test6.js && python3 dev/finish_test.py   # finish choice + coa
 python3 dev/fit_test.py                 # 'Will it fit?' drawing on big pieces
 node dev/gas_mock_test7.js              # orders export with filters + orders per product (Apps Script)
 python3 dev/wa_link_test.py             # WhatsApp messages carry the product/plan link
+python3 dev/wrap_pad_test.py            # page content keeps its side margins (no text touching the window edge)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
@@ -127,3 +128,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-04: Product page photo gallery: swipe, arrows, counter, keyboard, synced thumbnails.
 - 2026-12-04 10:40 (scheduled run, branch auto/2026-12-04-1040-sheet-tasks): 'Will it fit?' drawing on dining table/bed/coffee table pages; gallery arrows point outward in Hebrew; finish + coats as two dropdowns with default finishes (צבע אטום / חצי שקוף / לכה שקופה) and a 3rd Sheet finish (Code.gs needs owner deploy + setup); product-3_2.jpg 358→296 KB; new test dev/fit_test.py; 5 suggestions added to the to-do Sheet.
 - 2026-12-04 12:39 (scheduled run, branch auto/2026-12-04-1239-sheet-tasks): Orders Sheet export to PDF with filters (product, status, delivery, area, finish, coupon) + 'orders per product' tab (Code.gs needs owner paste + new version, no setup); WhatsApp messages from product/plan pages include the item link; shop page title 'חנות' instead of 'הכול'; new tests dev/gas_mock_test7.js, dev/wa_link_test.py (added to section 7 list); review: no broken links or console errors; 5 suggestions added to the to-do Sheet.
+- 2026-12-04 14:40 (scheduled run, branch auto/2026-12-04-1440-site-review): no BACKLOG tasks; site review: breadcrumb on product/plan pages lined up with the content on wide screens, Hebrew tab titles end with 'שורש'; no broken links or console errors; new test dev/wrap_pad_test.py; 6 suggestions added to the to-do Sheet (1 from review: fill [placeholders]; 5 from other sites).
