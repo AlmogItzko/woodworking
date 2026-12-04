@@ -187,7 +187,7 @@ function doGet(e) {
     const found = findCoupon_(p.code);
     if (!found) return json_({ ok: false, reason: 'notfound' });
     const r = validateCoupon(found.c, { productId: clean_(p.product), room: clean_(p.room), subtotal: num_(p.subtotal), now: new Date() });
-    return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min });
+    return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
   if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
@@ -769,16 +769,30 @@ function computeCuts(rows, L, W, H) {
 /** c: {code, active, type, value, from, until, max, used, min, appliesTo}. ctx: {productId, room, subtotal, now} */
 function validateCoupon(c, ctx) {
   const now = ctx.now || new Date();
-  if (String(c.active).trim() !== 'כן') return { ok: false, reason: 'inactive' };
-  const day = function (d) { if (!d) return null; const x = new Date(d); return isNaN(x) ? null : new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+  // "פעיל": כן / V (תיבת סימון) / TRUE / yes
+  const act = String(c.active === true ? 'כן' : c.active).trim().toLowerCase();
+  if (['כן', 'true', 'yes', 'v', '✓', '1'].indexOf(act) === -1) return { ok: false, reason: 'inactive' };
+  // תאריך מהגיליון: אובייקט תאריך, או טקסט בפורמט 31/12/2027 (יום/חודש/שנה)
+  const day = function (d) {
+    if (!d) return null;
+    const m = typeof d === 'string' && d.trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    const x = m ? new Date(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(d);
+    return isNaN(x) ? null : new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  };
   const today = day(now), from = day(c.from), until = day(c.until);
   if (from && today < from) return { ok: false, reason: 'notyet' };
   if (until && today > until) return { ok: false, reason: 'expired' };
   if (c.max !== '' && c.max !== null && c.max !== undefined && Number(c.used || 0) >= Number(c.max)) return { ok: false, reason: 'used' };
-  const scope = String(c.appliesTo || '').split(',').map(function (x) { return x.trim(); }).filter(String);
-  if (scope.length && scope.indexOf(ctx.productId) === -1 && scope.indexOf(ctx.room) === -1) return { ok: false, reason: 'notapplicable' };
+  // "חל על": מזהי מוצרים ו/או קטגוריות, מופרדים בפסיק. קטגוריה בעברית ('מרפסת וגינה') או באנגלית ('outdoor')
+  const norm = function (x) { x = String(x || '').trim(); return (ROOMS[x] || x).toLowerCase(); };
+  const scope = String(c.appliesTo || '').split(/[,،;]/).map(norm).filter(String);
+  if (scope.length && scope.indexOf(norm(ctx.productId)) === -1 && scope.indexOf(norm(ctx.room)) === -1) {
+    const slugs = Object.keys(ROOMS).map(function (k) { return ROOMS[k]; });
+    return { ok: false, reason: 'notapplicable', scope: scope.filter(function (x) { return slugs.indexOf(x) > -1; }).join(',') };
+  }
   if (c.min && ctx.subtotal && Number(ctx.subtotal) < Number(c.min)) return { ok: false, reason: 'min', min: Number(c.min) };
-  const type = c.type === 'אחוז' ? 'percent' : c.type === 'סכום' ? 'amount' : c.type === 'משלוח חינם' ? 'shipping' : '';
+  const ty = String(c.type || '').trim();
+  const type = ty === 'אחוז' ? 'percent' : ty === 'סכום' ? 'amount' : ty === 'משלוח חינם' ? 'shipping' : '';
   if (!type) return { ok: false, reason: 'inactive' };
   const value = Number(c.value) || 0;
   const label = type === 'percent' ? value + '%' : type === 'amount' ? '₪' + value : 'משלוח חינם';
