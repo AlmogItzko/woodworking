@@ -11,15 +11,15 @@
     var HE = (document.documentElement.lang || '').indexOf('he') === 0;
     var PRODUCTS = window.PRODUCTS || [], PLANS = window.PLANS || [], M = window.Model3D;
     var ROOT = document.documentElement.getAttribute('data-root') || '';
-    var T = HE ? { measureNow: 'לחצו על נקודת ההתחלה בתמונה…', measure2: 'עכשיו על נקודת הסוף…', measured: 'נמדד. הרהיט בגודל אמיתי (בקירוב).', needPhoto: 'קודם העלו תמונה.', noPieces: 'אין כרגע רהיטים להצגה.', size: 'מידות: ', cm: ' ס"מ' }
-      : { measureNow: 'Tap the start point on the photo…', measure2: 'Now the end point…', measured: 'Measured. The piece is now at its real size (roughly).', needPhoto: 'Upload a photo first.', noPieces: 'No pieces to show right now.', size: 'Size: ', cm: ' cm' };
+    var T = HE ? { measureNow: 'לחצו על נקודת ההתחלה בתמונה…', measure2: 'עכשיו על נקודת הסוף…', measured: 'נמדד. הרהיט בגודל אמיתי (בקירוב).', needPhoto: 'קודם העלו תמונה.', noPieces: 'אין כרגע רהיטים להצגה.', loadFail: 'הרהיטים לא נטענו. רעננו את העמוד ונסו שוב.', size: 'מידות: ', cm: ' ס"מ' }
+      : { measureNow: 'Tap the start point on the photo…', measure2: 'Now the end point…', measured: 'Measured. The piece is now at its real size (roughly).', needPhoto: 'Upload a photo first.', noPieces: 'No pieces to show right now.', loadFail: 'The pieces didn’t load. Refresh the page and try again.', size: 'Size: ', cm: ' cm' };
     var $ = function (s) { return root.querySelector(s); };
     var L = function (o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; };
     var canvas = $('[data-room-canvas]'), piece = $('[data-room-piece]'), sel = $('#rm-product'), size = $('#rm-size'), turn = $('#rm-turn');
     var line = $('[data-room-line]'), msg = $('[data-measure-msg]'), cmIn = $('#rm-cm'), link = $('[data-room-product-link]');
     var modelOf = function (p) { var pl = p.plan && PLANS.filter(function (x) { return x.id === p.plan; })[0]; return pl && M && M.MODELS[pl.model] ? pl.model : ''; };
     var list = PRODUCTS.filter(function (p) { return modelOf(p) || (p.photos && p.photos[0]); });
-    if (!list.length) { sel.innerHTML = '<option>' + T.noPieces + '</option>'; sel.disabled = true; return; }
+    if (!list.length) { sel.innerHTML = '<option>' + (window.PRODUCTS_FAILED ? T.loadFail : T.noPieces) + '</option>'; sel.disabled = true; return; }
     sel.innerHTML = list.map(function (p, i) { return '<option value="' + i + '">' + String(L(p, 'name')).replace(/</g, '&lt;') + '</option>'; }).join('');
     var want = decodeURIComponent(location.hash.slice(1) || '');
     list.forEach(function (p, i) { if (p.id === want) sel.value = String(i); });

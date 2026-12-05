@@ -91,6 +91,7 @@ python3 dev/nav_test.py                 # moving between pages: language switch,
 python3 dev/mobile_test.py              # phones: 2 products per row, text boxes ≥16px, footer links 44px, footer clear of floating buttons
 python3 dev/form_errors_test.py         # forms: errors stay in their own form, network error / broken answer / slow answer
 python3 dev/phone_test.py               # order form refuses wrong/partial phone numbers (he/en, 390/1280); status page asks for the full phone
+python3 dev/load_fail_test.py           # Sheet down: 'couldn't load, try again' (not 'not found'), Try again reloads; wrong link still 'not found'
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.

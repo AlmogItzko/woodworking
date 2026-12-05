@@ -37,18 +37,20 @@
 
   document.documentElement.classList.add('products-loading');
   var done = false;
-  function finish(list, settings) {
+  function finish(list, settings, failed) {
     if (done) return; done = true;
+    // the Sheet didn't answer and there is no saved copy: pages say 'couldn't load, try again', not 'not found'
+    if (failed && !(list && list.length)) window.PRODUCTS_FAILED = true;
     document.documentElement.classList.remove('products-loading');
     useList(list, settings);
   }
-  var timer = setTimeout(function () { finish(cached ? cached.list : [], cached && cached.settings); }, 10000);
+  var timer = setTimeout(function () { finish(cached ? cached.list : [], cached && cached.settings, true); }, 10000);
   fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=products')
     .then(function (r) { return r.json(); })
     .then(function (d) {
       clearTimeout(timer);
       if (d && d.ok && Array.isArray(d.products)) { writeCache(d.products, d.settings); finish(d.products, d.settings); }
-      else finish(cached ? cached.list : [], cached && cached.settings);
+      else finish(cached ? cached.list : [], cached && cached.settings, true);
     })
-    .catch(function () { clearTimeout(timer); finish(cached ? cached.list : [], cached && cached.settings); });
+    .catch(function () { clearTimeout(timer); finish(cached ? cached.list : [], cached && cached.settings, true); });
 })();
