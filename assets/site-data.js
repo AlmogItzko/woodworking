@@ -6,7 +6,7 @@
 window.SITE = {
   brand: 'shoresh',
   whatsapp: '972545410844',          // international format, no + or spaces
-  email: 'hello@example.com',        // TODO
+  email: 'almog.itzko@gmail.com',
   phone: '054-5410844',
 
   /* ---------- SITE PHOTOS (files in photos/site/) ----------
