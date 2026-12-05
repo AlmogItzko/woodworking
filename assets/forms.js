@@ -5,12 +5,12 @@
   var HE = (document.documentElement.lang || '').indexOf('he') === 0;
   var SITE = window.SITE || {}, CFG = SITE.forms || { provider: 'none' };
   var T = HE ? {
-    required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין.',
+    required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין, למשל 050-1234567 (מחו״ל: עם + וקידומת המדינה).', telChars: 'מספר טלפון יכול להכיל רק ספרות, רווחים ומקפים.', telShort: 'חסרות ספרות במספר הטלפון. למשל: 050-1234567.', telLong: 'יש יותר מדי ספרות במספר הטלפון. למשל: 050-1234567.',
     consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…', sentTitle: 'ההזמנה התקבלה!', sentId: 'מספר הזמנה: ', sentMail: 'שלחנו אישור עם כל הפרטים לכתובת ', sentNext: 'נבדוק את ההזמנה ונחזור אליכם תוך יום עבודה עם אישור סופי וקישור לתשלום. עדיין לא חויבתם.', sentSpam: 'לא רואים את המייל? כדאי לבדוק בתיקיית הספאם.', backShop: 'חזרה לחנות', trackOrder: 'מה מצב ההזמנה שלי?',
     ok_order: 'תודה! ההודעה התקבלה ונחזור אליכם תוך יום עבודה.', ok_newsletter: 'נרשמתם! תוכנית הבנייה בדרך אליכם במייל.',
     fail: 'השליחה לא הצליחה. נסו שוב, או כתבו לנו בוואטסאפ.', notConnected: 'הטופס תקין, אבל עדיין לא מחובר לשירות שליחה (הגדרה ב-site-data.js). לבינתיים אפשר לכתוב לנו בוואטסאפ.'
   } : {
-    required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number.',
+    required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number, e.g. 050-123 4567, or from abroad with + and the country code.', telChars: 'A phone number can only contain digits, spaces and dashes.', telShort: 'This phone number is missing digits. Example: 050-123 4567.', telLong: 'This phone number has too many digits. Example: 050-123 4567.',
     consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…', sentTitle: 'Order received!', sentId: 'Order number: ', sentMail: 'We’ve emailed a confirmation with all the details to ', sentNext: 'We’ll review your order and get back to you within one working day with a final confirmation and a payment link. You have not been charged.', sentSpam: 'Can’t see the email? Check your spam folder.', backShop: 'Back to the shop', trackOrder: 'Track my order',
     ok_order: 'Thank you! We got your message and will reply within a working day.', ok_newsletter: 'You’re in! The free plan is on its way to your inbox.',
     fail: 'Sending failed. Please try again, or message us on WhatsApp.', notConnected: 'The form is valid but not connected to a sending service yet (set it in site-data.js). Meanwhile, message us on WhatsApp.'
@@ -28,12 +28,29 @@
     else { el.textContent = ''; el.hidden = true; f.removeAttribute('aria-invalid'); }
     if (desc.length) f.setAttribute('aria-describedby', desc.join(' ')); else f.removeAttribute('aria-describedby');
   }
+  // Israeli numbers: mobile/VoIP 05X/07X + 7 digits, landline 02/03/04/08/09 + 7 digits; +972 / 00972 / 972 accepted.
+  // Other countries: + (or 00) and 8–15 digits. Returns '' when OK, else 'chars' | 'short' | 'long' | 'bad'.
+  function phoneProblem(v) {
+    v = String(v || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+    if (/[^\d\s()+.\-]/.test(v) || /.\+/.test(v)) return 'chars';
+    var d = v.replace(/\D/g, ''), intl = /^(\+|00)/.test(v);
+    if (intl && /^00/.test(v)) d = d.slice(2);
+    if (intl || /^972/.test(d)) {
+      if (/^972/.test(d)) d = '0' + d.slice(3).replace(/^0/, '');
+      else return d.length < 8 ? 'short' : d.length > 15 ? 'long' : '';
+    }
+    if (d.length < 2) return 'short';
+    if (d.charAt(0) !== '0') return 'bad';
+    var len = /^0[57]/.test(d) ? 10 : /^0[2-489]/.test(d) ? 9 : 0;
+    if (!len) return 'bad';
+    return d.length < len ? 'short' : d.length > len ? 'long' : '';
+  }
   function check(f) {
     var v = (f.value || '').trim();
     if (f.type === 'checkbox') return f.required && !f.checked ? T.consent : '';
     if (f.required && !v) return T.required;
     if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return T.email;
-    if (v && f.type === 'tel' && !/^[+()\d\s-]{7,}$/.test(v)) return T.tel;
+    if (v && f.type === 'tel') { var pp = phoneProblem(v); if (pp) return pp === 'chars' ? T.telChars : pp === 'short' ? T.telShort : pp === 'long' ? T.telLong : T.tel; }
     if (v && f.type === 'number' && !(parseFloat(v) > 0)) return T.num;
     return '';
   }
