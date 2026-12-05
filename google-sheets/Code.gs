@@ -1061,7 +1061,7 @@ function sendNewsletter(m) {
   m = m || {};
   if (!String(m.title || '').trim() || !String(m.body || '').trim()) throw new Error('חסרים כותרת וטקסט בעברית.');
   if (m.test) {
-    MailApp.sendEmail(owner_(), 'פרסומת: ' + m.title + ' (בדיקה)', '', { htmlBody: newsletterHtml_(m, 'he', owner_()) + (m.title_en ? '<hr>' + newsletterHtml_(m, 'en', owner_()) : ''), name: CONFIG.BUSINESS_NAME });
+    MailApp.sendEmail(owner_(), 'פרסומת: ' + CONFIG.BUSINESS_NAME + ' · ' + m.title + ' (בדיקה)', '', { htmlBody: newsletterHtml_(m, 'he', owner_()) + (m.title_en ? '<hr>' + newsletterHtml_(m, 'en', owner_()) : ''), name: CONFIG.BUSINESS_NAME });
     return { sent: 1, left: 0, test: true };
   }
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
@@ -1075,7 +1075,7 @@ function sendNewsletter(m) {
   all.forEach(function (x) {
     if (sent >= quota - 5) return;   // משאירים כמה מיילים להזמנות של היום
     const lang = x.lang === 'en' && m.title_en && m.body_en ? 'en' : 'he';
-    const subj = (lang === 'en' ? 'פרסומת / Ad: ' + m.title_en : 'פרסומת: ' + m.title);
+    const subj = (lang === 'en' ? 'פרסומת / Ad: ' + CONFIG.BUSINESS_NAME + ' · ' + m.title_en : 'פרסומת: ' + CONFIG.BUSINESS_NAME + ' · ' + m.title);
     MailApp.sendEmail(x.email, subj, '', { htmlBody: newsletterHtml_(m, lang, x.email), name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
     sh.getRange(x.row, NEWS_COL.LAST).setValue(key + ' · ' + fmtDate_(new Date()));
     sent++;
@@ -1093,7 +1093,7 @@ function showNewsletterDialog() {
     'button{padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}button.ghost{background:#fff;color:#14181D;border:1px solid #14181D}' +
     'button[disabled]{background:#888;cursor:wait}#msg{margin-top:12px;line-height:1.5}.err{color:#9B1C12}</style></head><body>' +
     '<p style="margin:0">רשומים פעילים: <b>' + n + '</b>' + (quota !== '' ? ' · אפשר לשלוח היום עוד: <b>' + quota + '</b> מיילים' : '') + '</p>' +
-    '<p class="hint">הנושא יתחיל ב"פרסומת:" וכל מייל יכלול קישור להסרה (חובה לפי החוק). מי שכבר קיבל עדכון עם אותה כותרת לא יקבל שוב.</p>' +
+    '<p class="hint">הנושא יתחיל ב"פרסומת: ' + CONFIG.BUSINESS_NAME + ' ·" וכל מייל יכלול קישור להסרה (חובה לפי החוק). מי שכבר קיבל עדכון עם אותה כותרת לא יקבל שוב.</p>' +
     '<label for="t">כותרת (נושא המייל)</label><input id="t" placeholder="למשל: שולחן האוכל החדש עלה לאתר">' +
     '<label for="b">טקסט</label><textarea id="b" placeholder="כמה שורות. שורה ריקה = פסקה חדשה."></textarea>' +
     '<label for="l">קישור לכפתור (לא חובה)</label><input id="l" dir="ltr" placeholder="' + esc_(CONFIG.SITE_URL) + 'product.html#…">' +
