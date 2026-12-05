@@ -203,7 +203,7 @@ function doGet(e) {
     return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
   if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
-  if (p.action === 'unsubscribe') return unsubscribePage_(unsubscribe(p.e, p.t), p.l);
+  if (p.action === 'unsubscribe') return p.format === 'json' ? json_(unsubscribe(p.e, p.t)) : unsubscribePage_(unsubscribe(p.e, p.t), p.l);
   if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
@@ -1021,6 +1021,8 @@ function newsToken_(email) {
 function webAppUrl_() { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } }
 /** קישור הסרה מהרשימה (ייחודי לכל כתובת, אי אפשר לנחש אותו) */
 function unsubscribeUrl_(email, lang) {
+  // דף ההסרה באתר (עובד גם למי שמחובר לכמה חשבונות Google; קישור ישיר ל-Apps Script נפתח שם כ"Sorry, unable to open the file")
+  if (CONFIG.SITE_URL) return CONFIG.SITE_URL + (lang === 'en' ? 'en/' : '') + 'unsubscribe.html?e=' + encodeURIComponent(email) + '&t=' + newsToken_(email);
   const base = webAppUrl_();
   return base ? base + '?action=unsubscribe&e=' + encodeURIComponent(email) + '&t=' + newsToken_(email) + '&l=' + (lang === 'en' ? 'en' : 'he') : '';
 }

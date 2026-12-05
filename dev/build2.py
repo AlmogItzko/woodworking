@@ -3,6 +3,7 @@ import pathlib, importlib.util, shutil
 OUT = pathlib.Path('/home/claude/site')
 LANG = 'he'
 def tr(en, he): return he if LANG == 'he' else en
+NOINDEX = '\n<meta name="robots" content="noindex">'
 def R(): return '' if LANG == 'he' else '../'
 
 ICON_PREV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
@@ -28,7 +29,7 @@ def head(name, title, desc, theme, cur, over):
 <meta charset="utf-8">
 {BASE404 if name == '404.html' else ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="{desc}">
+<meta name="description" content="{desc}">{NOINDEX if name == 'unsubscribe.html' else ''}
 {'' if he_only else f'<link rel="alternate" hreflang="{"en" if LANG == "he" else "he"}" href="{other}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
@@ -489,6 +490,23 @@ def status_page():
 <script src="{R()}assets/status.js" defer></script>
 '''
 
+def unsubscribe_page():
+    return f'''
+<section class="l-section" style="padding-top:64px">
+<div class="wrap status-wrap">
+<p class="eyebrow">{tr('EMAIL UPDATES', 'עדכונים במייל')}</p>
+<h1 class="page-title">{tr('Unsubscribe', 'הסרה מרשימת התפוצה')}</h1>
+<div data-unsub>
+<p class="muted subtitle" style="margin:16px 0 28px" data-unsub-text>{tr('Press the button to stop getting our email updates.', 'לחצו על הכפתור כדי להפסיק לקבל מאיתנו עדכונים במייל.')}</p>
+<p><button class="btn btn-accent" type="button" data-unsub-btn>{tr('Unsubscribe me', 'הסירו אותי מהרשימה')}</button></p>
+<p class="form-status" data-status role="status"></p>
+</div>
+<p class="muted small" style="margin:32px 0 0"><a href="index.html">{tr('Back to the home page', 'חזרה לדף הבית')}</a></p>
+</div>
+</section>
+<script src="{R()}assets/unsubscribe.js" defer></script>
+'''
+
 def newsletter_page():
     items = [(tr('New pieces first', 'רהיטים חדשים ראשונים'), tr('When a new piece or plan goes up, subscribers hear first.', 'כשרהיט או תוכנית חדשים עולים לאתר, הרשומים שומעים ראשונים.')),
              (tr('Ready-now pieces', 'רהיטים מוכנים במלאי'), tr('Display pieces and one-offs from the workshop, often at a lower price.', 'דגמי תצוגה ויחידות בודדות מהסדנה, לפעמים במחיר מופחת.')),
@@ -573,6 +591,7 @@ for LANG in ('he', 'en'):
     page('newsletter.html', tr('Email updates | shoresh', 'עדכונים במייל | שורש'), tr('New pieces, ready-now pieces and a free build plan, by email.', 'רהיטים חדשים, רהיטים מוכנים ותוכנית בנייה במתנה, במייל.'), newsletter_page())
     page('room.html', tr('See it in your room | shoresh', 'איך זה ייראה אצלכם | שורש'), tr('Place our furniture on a photo of your room.', 'מניחים את הרהיט על תמונה של החדר שלכם.'), room_page())
     page('status.html', tr('Order status | shoresh', 'מצב ההזמנה | שורש'), tr('Check the status of your order with your order number and phone.', 'בדיקת מצב ההזמנה לפי מספר הזמנה וטלפון.'), status_page())
+    page('unsubscribe.html', tr('Unsubscribe | shoresh', 'הסרה מרשימת התפוצה | שורש'), tr('Stop getting email updates.', 'הסרה מרשימת התפוצה.'), unsubscribe_page())
     page('studio.html', tr('Studio and contact | shoresh', 'הסטודיו ויצירת קשר | שורש'), tr('The workshop, ordering a finished piece, and FAQ.', 'הסדנה, הזמנת רהיט מוגמר ושאלות נפוצות.'), studio(), cur='studio')
     if LANG == 'he':
         page('404.html', 'העמוד לא נמצא | שורש', 'העמוד לא נמצא.', notfound())

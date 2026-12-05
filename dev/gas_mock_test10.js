@@ -31,15 +31,22 @@ assert.deepStrictEqual(r, { sent: 2, left: 1 }, 'keeps 5 emails for orders');
 assert.ok(sent.every(m => /^פרסומת/.test(m.subj)), 'subject starts with פרסומת');
 const en = sent.find(m => m.to === 'b@x.com'); assert.ok(en && /New table/.test(en.subj) && /Unsubscribe/.test(en.html) && en.html.includes('dir="ltr"'), 'English version');
 const he = sent.find(m => m.to === 'a@x.com'); assert.ok(/להסרה מרשימת התפוצה/.test(he.html) && he.html.includes('<p style="margin:0 0 12px">שורה 2</p>'), 'Hebrew + paragraphs');
-const link = he.html.match(/href="([^"]*action=unsubscribe[^"]*)"/)[1].replace(/&amp;/g, '&');
+const link = he.html.match(/href="([^"]*unsubscribe[.]html[?][^"]*)"/)[1].replace(/&amp;/g, '&');
+assert.ok(link.startsWith('https://almogitzko.github.io/woodworking/unsubscribe.html?e=a%40x.com&t='), 'link goes to the site page, not script.google.com');
+assert.ok(en.html.includes('woodworking/en/unsubscribe.html?'), 'English link → en/ page');
 // next day: the rest only, not the same people twice
 quota = 100; sent.length = 0;
 r = JSON.parse(JSON.stringify(ctx.sendNewsletter({ title: 'שולחן חדש', body: 'x' })));
 assert.deepStrictEqual(r, { sent: 1, left: 0 }); assert.strictEqual(sent[0].to, 'c@x.com');
 // unsubscribe link: valid token removes; wrong token doesn't
 const q = Object.fromEntries(new URL(link).searchParams);
-ctx.doGet({ parameter: Object.assign({}, q, { t: 'nope' }) }); assert.ok(/לא תקין/.test(pageHtml));
-ctx.doGet({ parameter: q }); assert.ok(/הוסרת/.test(pageHtml));
+// the site page calls ?action=unsubscribe&format=json
+const js = (o) => JSON.parse(ctx.doGet({ parameter: Object.assign({ action: 'unsubscribe', format: 'json' }, o) }).s);
+assert.strictEqual(js(Object.assign({}, q, { t: 'nope' })).ok, false, 'wrong token refused');
+assert.ok(!(N.rows[1][4] instanceof Date), 'not removed by a wrong token');
+// old links straight to the web app still work (HTML page)
+ctx.doGet({ parameter: Object.assign({ action: 'unsubscribe' }, q, { t: 'nope' }) }); assert.ok(/לא תקין/.test(pageHtml));
+assert.strictEqual(js(q).ok, true, 'valid token removes');
 assert.ok(N.rows[1][4] instanceof Date, 'marked as removed');
 sent.length = 0; ctx.sendNewsletter({ title: 'עוד עדכון', body: 'x' });
 assert.ok(!sent.some(m => m.to === 'a@x.com'), 'removed people get nothing');
