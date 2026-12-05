@@ -209,8 +209,29 @@ function doGet(e) {
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
 }
 
+/** אותה בדיקת טלפון כמו באתר (assets/forms.js): נייד/VoIP 05X/07X + 7 ספרות, קווי 02/03/04/08/09 + 7 ספרות,
+ *  +972 / 00972 / 972; מחו"ל: + או 00 ו-8–15 ספרות. מחזיר '' כשתקין, אחרת 'chars' | 'short' | 'long' | 'bad'. */
+function phoneProblem_(v) {
+  v = String(v || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+  if (/[^\d\s()+.\-]/.test(v) || /.\+/.test(v)) return 'chars';
+  let d = v.replace(/\D/g, '');
+  const intl = /^(\+|00)/.test(v);
+  if (intl && /^00/.test(v)) d = d.slice(2);
+  if (intl || /^972/.test(d)) {
+    if (/^972/.test(d)) d = '0' + d.slice(3).replace(/^0/, '');
+    else return d.length < 8 ? 'short' : d.length > 15 ? 'long' : '';
+  }
+  if (d.length < 2) return 'short';
+  if (d.charAt(0) !== '0') return 'bad';
+  const len = /^0[57]/.test(d) ? 10 : /^0[2-489]/.test(d) ? 9 : 0;
+  if (!len) return 'bad';
+  return d.length < len ? 'short' : d.length > len ? 'long' : '';
+}
+
 function saveOrder_(p) {
   if (!clean_(p.name) || !clean_(p.phone)) return { ok: false, error: 'missing name or phone' };
+  const phoneBad = phoneProblem_(p.phone);
+  if (phoneBad) return { ok: false, error: 'invalid phone', field: 'phone', reason: phoneBad };   // האתר מציג את הודעת הטלפון
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const id = nextOrderId_(sh);
   const product = getProduct_(clean_(p.product_id));

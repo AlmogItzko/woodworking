@@ -181,6 +181,14 @@
         form.reset();
         document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
       }).catch(function (err) {
+        var tel = err && err.field === 'phone' && form.querySelector('[type=tel]');
+        if (tel) {
+          // the Sheet refused the phone (e.g. an old cached page without the check): show it on the phone field
+          var r = err.reason;
+          setError(tel, r === 'chars' ? T.telChars : r === 'short' ? T.telShort : r === 'long' ? T.telLong : T.tel);
+          status.textContent = T.fix; status.dataset.state = 'error'; tel.focus();
+          return;
+        }
         if (err && err.closed) {
           // ordering was closed in the Sheet after this page loaded
           try { localStorage.removeItem('shoresh-products'); } catch (e) { /* storage off */ }

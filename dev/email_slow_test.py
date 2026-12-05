@@ -26,12 +26,12 @@ async def main():
             for w in (390, 1280):
                 ctx = await b.new_context(viewport={'width': w, 'height': 900})
                 await ctx.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
-                posts = []; delay = {'s': 0}
+                posts = []; delay = {'s': 0}; ans = {'j': {'ok': True, 'id': 'SH-777'}}
                 async def sheet(r):
                     if r.request.method != 'POST': return await r.abort()
                     posts.append(parse_qs(r.request.post_data or ''))
                     await asyncio.sleep(delay['s'])
-                    try: await r.fulfill(body=json.dumps({'ok': True, 'id': 'SH-777'}), content_type='application/json')
+                    try: await r.fulfill(body=json.dumps(ans['j']), content_type='application/json')
                     except Exception: pass
                 await ctx.route('https://script.google.com/**', sheet)
                 await ctx.route('https://fonts.**', lambda r: r.abort())
@@ -63,6 +63,15 @@ async def main():
                         await fb.click(); await pg.wait_for_timeout(100)
                         good = await pg.input_value('#po-email') == fix and await pg.locator('#po-email-err:not([hidden])').count() == 0 and box['height'] >= 24
                     check(good, f'{tag}: typo {e} → «{err}», fix button sets {fix}')
+                # the Sheet refuses the phone (old cached page) → message on the phone field, nothing else lost
+                ans['j'] = {'ok': False, 'error': 'invalid phone', 'field': 'phone', 'reason': 'short'}
+                await pg.fill('#po-email', 'dana@gmail.com'); await btn.click(); await pg.wait_for_timeout(500)
+                perr = await pg.locator('#po-phone-err').inner_text() if await pg.locator('#po-phone-err:not([hidden])').count() else ''
+                focused = await pg.evaluate('document.activeElement.id')
+                check(('חסרות' in perr or 'missing' in perr) and focused == 'po-phone' and not await btn.is_disabled() and await pg.input_value('#po-name') == 'Test',
+                      f'{tag}: Sheet refuses the phone → «{perr}» on the phone field, focus there')
+                posts.clear(); ans['j'] = {'ok': True, 'id': 'SH-777'}
+                await pg.fill('#po-phone', '050-7654321')
                 # slow answer + spaces around email
                 await pg.evaluate("document.querySelector('#order form')._slowMs = 1200")
                 delay['s'] = 3.2
