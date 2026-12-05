@@ -34,7 +34,7 @@ console.log('export:', JSON.stringify(r), '| file:', pdfName);
 assert.strictEqual(r.count, 2); assert.ok(/report\\.pdf/.test(r.url)); assert.strictEqual(trashed[0], true, 'temporary doc trashed');
 const doc = docLog.map(e => e.text).join('\\n');
 console.log(doc.split('\\n').slice(-12).join('\\n'));
-assert.ok(/SH-1 \\| .* \\| A \\| ספסל \\| שולם \\| ₪2,150/.test(doc), 'order row with total');
+assert.ok(/SH-1 \\| .* \\| A \\| ספסל \\| [^|]+ \\| [^|]+ \\| [^|]+ \\| שולם \\| ₪2,150/.test(doc), 'order row with total (finish, delivery, assembly columns before status)');
 assert.ok(/SH-2 .* לא נקבע|₪5,000/.test(doc));
 assert.ok(!/SH-3/.test(doc.split('הזמנות').pop()), 'cancelled not listed');
 // empty range -> no file

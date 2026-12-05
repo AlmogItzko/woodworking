@@ -699,6 +699,17 @@ function orderTotal_(r) {
     : n(g('מחיר (₪)')) + n(g('דמי משלוח (₪)')) + n(g('מחיר הרכבה (₪)')) + n(g('תוספת גימור (₪)'));
 }
 
+/** שורה בטבלת ההזמנות בדוח ה-PDF: גם גימור (+ שכבות), אופן קבלה (+ אזור) והרכבה. */
+const EXPORT_ORDER_HEADERS = ['מספר', 'תאריך', 'לקוח', 'מוצר', 'גימור', 'אופן קבלה', 'הרכבה', 'סטטוס', 'סה"כ'];
+function exportOrderRow_(r, money) {
+  const g = function (h) { return orderCell_(r, h); }, total = orderTotal_(r);
+  const pickup = g('אופן קבלה') === 'איסוף עצמי';
+  const finish = g('גימור') ? g('גימור') + (Number(g('שכבות גימור')) === 2 ? ' · 2 שכבות' : '') : '—';
+  const delivery = pickup ? 'איסוף עצמי' : 'משלוח' + (g('אזור משלוח') ? ' · ' + g('אזור משלוח') : '');
+  const assembly = g('הרכבה') === 'כן' ? 'כן' + (Number(num_(g('מחיר הרכבה (₪)'))) ? ' · ' + money(Number(num_(g('מחיר הרכבה (₪)')))) : '') : pickup ? '—' : 'לא';
+  return [g('מספר הזמנה'), fmtDate_(r[COL['תאריך'] - 1]), g('שם'), g('מוצר'), finish, delivery, assembly, g('סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
+}
+
 /** תיאור המסננים שנבחרו, לשורת הכותרת בדוח. */
 function describeFilters_(f) {
   const fmt = function (str) { const p = String(str).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
@@ -774,6 +785,7 @@ function exportOrdersPdf(opts) {
   const body = doc.getBody();
   body.clear();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
+  if (body.setPageWidth) body.setPageWidth(842).setPageHeight(595);   // A4 לרוחב: 9 עמודות בטבלת ההזמנות
   const para = function (text, heading) { const p = body.appendParagraph(text); p.setLeftToRight(false); if (heading) p.setHeading(heading); return p; };
   para(CONFIG.BUSINESS_NAME + ' — דוח הזמנות', DocumentApp.ParagraphHeading.TITLE);
   para(desc + ' · הופק ' + fmtDate_(new Date()));
@@ -793,10 +805,7 @@ function exportOrdersPdf(opts) {
     })), true);
   }
   para('הזמנות', DocumentApp.ParagraphHeading.HEADING2);
-  table_(body, [['מספר', 'תאריך', 'לקוח', 'מוצר', 'סטטוס', 'סה"כ']].concat(rows.map(function (r) {
-    const total = orderTotal_(r);
-    return [g(r, 'מספר הזמנה'), fmtDate_(g(r, 'תאריך')), g(r, 'שם'), g(r, 'מוצר'), g(r, 'סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
-  })), true);
+  table_(body, [EXPORT_ORDER_HEADERS].concat(rows.map(function (r) { return exportOrderRow_(r, money); })), true);
   doc.saveAndClose();
   const file = DriveApp.getFileById(doc.getId());
   const name = 'דוח הזמנות ' + (opts.from || 'התחלה') + ' עד ' + (opts.to || 'היום') + (desc.indexOf(' · ') !== -1 ? ' (מסונן)' : '');
