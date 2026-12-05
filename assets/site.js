@@ -81,7 +81,15 @@
 
   /* ---------- global ---------- */
   var tog = $('.menu-toggle'), nav = $('.nav');
-  if (tog && nav) tog.addEventListener('click', function () { var o = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+  if (tog && nav) {
+    var setNav = function (o) { nav.classList.toggle('open', o); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+    tog.addEventListener('click', function () { setNav(!nav.classList.contains('open')); });
+    // close the phone menu after a link is chosen (a same-page link like 'צור קשר' left it open over the content),
+    // with Esc (focus back on the menu button), or with a tap outside it
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) setNav(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { setNav(false); tog.focus(); } });
+    document.addEventListener('click', function (e) { if (nav.classList.contains('open') && !nav.contains(e.target) && !tog.contains(e.target)) setNav(false); });
+  }
   $$('[data-wa]').forEach(function (a) { a.href = waDefault(a); a.target = '_blank'; a.rel = 'noopener'; });
   // links added later (e.g. the 'orders closed' box) get the item link too
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-wa]'); if (a) a.href = waDefault(a); }, true);
