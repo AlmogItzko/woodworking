@@ -7,6 +7,7 @@ let pdfName = ''; let dialogHtml = '';
 ctx.DriveApp.getFileById = () => ({ moveTo() {}, getAs: () => 'blob', setTrashed() {} });
 const folder = { getName: () => 'שורש — דפי עבודה', createFile: () => ({ setName(n) { pdfName = n; return this; }, getUrl: () => 'https://drive/report.pdf' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
+folder.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });   // sub-folders (דוחות / דפי עבודה / <month>) resolve to the same mock folder
 ctx.Session = { getScriptTimeZone: () => 'Asia/Jerusalem' };
 ctx.HtmlService = { createHtmlOutput: h => { dialogHtml = h; return { setWidth() { return this; }, setHeight() { return this; } }; } };
 ctx.SpreadsheetApp.getUi = () => ({ alert: m => log.push('ALERT ' + m), createMenu: () => chain, showModalDialog() {} });

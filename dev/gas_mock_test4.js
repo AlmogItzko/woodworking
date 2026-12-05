@@ -8,6 +8,7 @@ const trashed = []; let pdfName = '';
 ctx.DriveApp.getFileById = () => ({ moveTo() {}, getAs: () => 'blob', setTrashed: v => trashed.push(v) });
 const folder = { getName: () => 'שורש — דפי עבודה', createFile: () => ({ setName(n) { pdfName = n; return this; }, getUrl: () => 'https://drive/report.pdf' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
+folder.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });   // sub-folders (דוחות / דפי עבודה / <month>) resolve to the same mock folder
 ctx.setup();
 const O = sheets['הזמנות'];
 const H = vm.runInContext('ORDER_HEADERS', ctx);

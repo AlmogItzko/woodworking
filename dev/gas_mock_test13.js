@@ -12,6 +12,7 @@ ctx.ScriptApp = {
 };
 const folder = { getName: () => 'f', createFile: () => ({ setName(n) { pdfNames.push(n); this.n = n; return this; }, getUrl() { return 'https://drive/' + this.n; }, getBlob: () => 'pdfblob' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
+folder.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });   // sub-folders (דוחות / דפי עבודה / <month>) resolve to the same mock folder
 const create0 = ctx.DocumentApp.create; ctx.DocumentApp.create = n => { docNames.push(n); return create0(n); };
 ctx.setup();
 triggers = []; created = 0;   // setup's onEdit trigger is not part of this test

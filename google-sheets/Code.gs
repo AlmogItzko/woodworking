@@ -156,7 +156,7 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('לא').setBackground('#F8D7D3').setFontColor('#9B1C12').setRanges([openCell]).build()
   ]);
   st.getRange(2, 3, st.getLastRow() - 1, 1).setWrap(true).setFontColor('#555555');
-  getFolder_();
+  try { organizeDrive(); } catch (e) { console.error(e); getFolder_(); }   // תיקיות + "קרא אותי"; מעביר קבצים ישנים
   clearProductsCache_();
   // הודעה שלא חוסמת: חלון alert היה ממתין ללחיצה בלשונית הגיליון, וכשמריצים מהעורך זה נתקע עד מגבלת 6 הדקות.
   notify_('ההתקנה הושלמה. עכשיו: Deploy → New deployment → Web app (ראו מדריך).');
@@ -171,6 +171,7 @@ function onOpen() {
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
     .addItem('ארכיון: הזמנות שהסתיימו', 'showArchiveDialog')
+    .addItem('סידור תיקיית הדרייב', 'organizeDrive')
     .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
     .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
     .addItem('הסרה מרשימת התפוצה (שורות מסומנות)', 'removeSelectedFromNewsletter')
@@ -778,12 +779,12 @@ function exportOrdersPdf(opts) {
   const ss = SpreadsheetApp.getActive(), orders = ss.getSheetByName(SHEETS.ORDERS);
   const all = orders && orders.getLastRow() > 1 ? orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
   const rows = filterOrders(all, opts);
-  const folder = getFolder_();
-  if (!rows.length) return { count: 0, url: '', folder: folder.getName() };
+  const folder = reportsFolder_();
+  if (!rows.length) return { count: 0, url: '', folder: '' };
   const desc = describeFilters_(opts);
   const name = 'דוח הזמנות ' + (opts.from || 'התחלה') + ' עד ' + (opts.to || 'היום') + (desc.indexOf(' · ') !== -1 ? ' (מסונן)' : '');
   const pdf = ordersPdf_(rows, 'דוח הזמנות', desc, folder, name);
-  return { count: rows.length, url: pdf.getUrl(), folder: folder.getName() };
+  return { count: rows.length, url: pdf.getUrl(), folder: CONFIG.FOLDER_NAME + ' / ' + DRIVE_DIRS.REPORTS + ' / ' + folder.getName() };
 }
 
 /** PDF של רשימת הזמנות (סיכום, לפי מוצר, טבלת הזמנות), לרוחב. נשמר ב-folder בשם name.pdf; מחזיר את קובץ ה-PDF. */
@@ -843,10 +844,7 @@ function archivableRows(rows, before) {
   return out;
 }
 
-function archiveFolder_() {
-  const main = getFolder_(), it = main.getFoldersByName(ARCHIVE_FOLDER);
-  return it.hasNext() ? it.next() : main.createFolder(ARCHIVE_FOLDER);
-}
+function archiveFolder_() { return subFolder_(getFolder_(), ARCHIVE_FOLDER); }
 
 function showArchiveDialog() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
@@ -973,7 +971,7 @@ function createWorkOrder_(row) {
   const o = readOrder_(row);
   const product = getProduct_(o.productId) || {};
   const cuts = computeCuts(loadTemplate_(o.productId), o.L * 10, o.W * 10, o.H * 10);
-  const folder = getFolder_();
+  const folder = workFolder_(o.date);
   const doc = DocumentApp.create(workplanName_(o.id));
   const body = doc.getBody();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(40).setMarginRight(40);
@@ -1526,6 +1524,63 @@ function colorStatuses_(sh) {
 function getFolder_() {
   const it = DriveApp.getFoldersByName(CONFIG.FOLDER_NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(CONFIG.FOLDER_NAME);
+}
+/* ======================= סדר בתיקיית הדרייב ======================= */
+// שורש — דפי עבודה/
+//   דפי עבודה/<שנה-חודש>/   ← <מספר הזמנה>_workplan.pdf + הקובץ לעריכה (לפי חודש ההזמנה)
+//   דוחות/<שנה>/            ← ייצוא הזמנות ל-PDF
+//   ארכיון הזמנות/          ← הזמנות שהסתיימו (PDF + גיליון)
+//   קרא אותי                ← הסבר קצר על המבנה
+const DRIVE_DIRS = { WORK: 'דפי עבודה', REPORTS: 'דוחות', ARCHIVE: 'ארכיון הזמנות' };
+const DRIVE_README = 'קרא אותי — מה יש בתיקייה';
+function subFolder_(parent, name) { const it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
+function monthKey_(d) { d = d instanceof Date && !isNaN(d) ? d : new Date(); return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM'); }
+function workFolder_(orderDate) { return subFolder_(subFolder_(getFolder_(), DRIVE_DIRS.WORK), monthKey_(orderDate)); }
+function reportsFolder_() { return subFolder_(subFolder_(getFolder_(), DRIVE_DIRS.REPORTS), monthKey_(new Date()).slice(0, 4)); }
+
+/** לאן שייך קובץ ישן שנמצא ישר בתיקייה הראשית (לפי השם). null = להשאיר. */
+function driveTarget(name) {
+  name = String(name || '');
+  if (/_workplan(\.pdf)?$/.test(name) || /^דף עבודה /.test(name)) return 'work';
+  if (/^דוח הזמנות /.test(name)) return 'reports';
+  if (/^ארכיון הזמנות /.test(name)) return 'archive';
+  return null;
+}
+
+/** תפריט שורש ← "סידור תיקיית הדרייב": מעביר קבצים ישנים לתיקיות, ויוצר "קרא אותי". בטוח להריץ שוב. */
+function organizeDrive() {
+  const main = getFolder_(), files = main.getFiles();
+  const moved = { work: 0, reports: 0, archive: 0 };
+  while (files.hasNext()) {
+    const f = files.next(), t = driveTarget(f.getName());
+    if (!t) continue;
+    const created = f.getDateCreated ? f.getDateCreated() : new Date();
+    const dest = t === 'work' ? workFolder_(created)
+      : t === 'reports' ? subFolder_(subFolder_(main, DRIVE_DIRS.REPORTS), monthKey_(created).slice(0, 4))
+      : subFolder_(main, DRIVE_DIRS.ARCHIVE);
+    f.moveTo(dest); moved[t]++;
+  }
+  driveReadme_(main);
+  const msg = 'התיקייה בדרייב סודרה: ' + moved.work + ' דפי עבודה, ' + moved.reports + ' דוחות, ' + moved.archive + ' קבצי ארכיון הועברו לתיקיות.';
+  notify_(msg);
+  return moved;
+}
+
+function driveReadme_(main) {
+  if (main.getFilesByName(DRIVE_README).hasNext()) return;
+  const doc = DocumentApp.create(DRIVE_README), body = doc.getBody();
+  const p = function (t, h) { const x = body.appendParagraph(t); x.setLeftToRight(false); if (h) x.setHeading(h); return x; };
+  p('מה יש בתיקייה "' + CONFIG.FOLDER_NAME + '"', DocumentApp.ParagraphHeading.TITLE);
+  p('את הקבצים כאן יוצר הגיליון של ההזמנות (תפריט "שורש"). לא צריך לסדר אותם ביד.');
+  p(DRIVE_DIRS.WORK + ' / <שנה-חודש>', DocumentApp.ParagraphHeading.HEADING2);
+  p('דף עבודה לכל הזמנה: <מספר הזמנה>_workplan.pdf להדפסה, ולידו קובץ באותו שם לעריכה. נוצר כדקה אחרי שההזמנה מגיעה, ומסודר לפי חודש ההזמנה.');
+  p(DRIVE_DIRS.REPORTS + ' / <שנה>', DocumentApp.ParagraphHeading.HEADING2);
+  p('קובצי PDF מ"ייצוא הזמנות ל-PDF (עם מסננים)".');
+  p(DRIVE_DIRS.ARCHIVE, DocumentApp.ParagraphHeading.HEADING2);
+  p('הזמנות שהסתיימו והוצאו מהלשונית "הזמנות" (תפריט "ארכיון: הזמנות שהסתיימו"): PDF לקריאה וגיליון עם כל הפרטים.');
+  p('קבצים ישנים שנשארו בתיקייה הראשית: תפריט "שורש" ← "סידור תיקיית הדרייב" מעביר אותם למקום.');
+  doc.saveAndClose();
+  DriveApp.getFileById(doc.getId()).moveTo(main);
 }
 function owner_() { return CONFIG.OWNER_EMAIL || Session.getEffectiveUser().getEmail(); }
 function clean_(v) { return String(v === undefined || v === null ? '' : v).trim().slice(0, 2000); }
