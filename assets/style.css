@@ -442,6 +442,8 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .theme-dark .check input{accent-color:#FF9F43}
 .theme-dark [aria-invalid="true"]{border-color:#FFB4AB !important;box-shadow:0 0 0 1px #FFB4AB}
 .newsletter-form{max-width:460px}
+.email-fix{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:4px 2px;min-height:24px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.form-status a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* sending animation: spinner in the button + moving bar under it */
 .btn[aria-busy="true"]{cursor:progress;transform:none}
 .btn[aria-busy="true"]::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:send-spin .8s linear infinite}
