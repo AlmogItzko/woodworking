@@ -4,7 +4,7 @@ When setup is done:
 - Every order from the website arrives as a row in the Sheet, and you get an email.
 - Every newsletter sign-up goes to its own tab.
 - Marking an order **"אושר"** (approved) emails the customer the total and a payment link.
-- Marking an order **"שולם"** (paid) creates a work sheet (PDF) with every cut for that product. It is saved to Drive and emailed to you.
+- Every new order gets a work sheet (PDF named `<order number>_workplan.pdf`) with every cut, finish + coats, delivery or pickup and assembly, about a minute after it arrives (the **דף עבודה** column shows `בהכנה…` until then). It is saved to Drive, linked in the row and emailed to you. Marking **"שולם"** (paid) makes it only if it wasn't made yet; to refresh it after changes use the menu *יצירת דף עבודה לשורה המסומנת*.
 
 Time needed: about 15 minutes. You need a Google account (ideally the business account).
 
@@ -81,9 +81,9 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 ## Step 6: Test
 1. On the website, open a product page and send a test order.
 2. Check the shop shows only your products from the מוצרים (products) tab.
-3. Within a few seconds of ordering: a new row in **הזמנות** (orders), with the size and price already filled in, and a "הזמנה חדשה SH-…" (new order) email.
+3. Within a few seconds of ordering: a new row in **הזמנות** (orders), with the size and price already filled in, and a "הזמנה חדשה SH-…" (new order) email. About a minute later the **דף עבודה** (work sheet) column changes from `בהכנה…` to a link, and you get an email with `SH-…_workplan.pdf`. (The first time, Google may ask you to allow the script to manage triggers: allow it.)
 4. Change the row's status to **"אושר"** (approved). The test email address gets a confirmation email.
-5. Change the status to **"שולם"** (paid). Within about 30 seconds you get an email with the work sheet PDF, and its link appears in the **דף עבודה** (work sheet) column.
+5. Change the status to **"שולם"** (paid). The work sheet is not made again (it already exists).
 6. Sign up to the newsletter on the website and check the address appears in **ניוזלטר** (newsletter).
 
 ---
@@ -115,11 +115,17 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
   - *סיכום כל ההזמנות* (summary of all orders): counts orders by status, paid revenue, open (unpaid) amount, coupon discounts, shipping, and totals per product and per month. The full table is written to a tab called **סיכום הזמנות** (created on first use, refreshed every time); cancelled orders are not counted in the sums.
   - *סיכום כל ההזמנות* (summarize all orders): fills the **סיכום הזמנות** tab (by status, paid / open amounts, discounts, shipping, per product, per month) and shows a short popup.
   - *כמה הזמנות לכל מוצר* (orders per product): fills the **הזמנות לפי מוצר** tab: for each product, how many orders, how many are open (not paid yet), in work (paid, not delivered yet), delivered/closed, and the total amount. Cancelled orders are not counted. Run it again to refresh.
-  - *ייצוא הזמנות ל-PDF (עם מסננים)* (export orders to PDF with filters): dates (empty = no limit), product, status (one status, or the groups open / in work / paid), delivery or pickup, delivery area, finish, coupon (with / without / a code), and optionally cancelled orders. Click **יצירת PDF**. The PDF has the chosen filters at the top, a summary, a per-product table and the list of orders; it is saved in the Drive folder **"שורש — דפי עבודה"**.
+  - *ייצוא הזמנות ל-PDF (עם מסננים)* (export orders to PDF with filters): dates (empty = no limit), product, status (one status, or the groups open / in work / paid), delivery or pickup, delivery area, finish, coupon (with / without / a code), and optionally cancelled orders. Click **יצירת PDF**. The PDF has the chosen filters at the top, a summary, a per-product table and the list of orders (with finish + coats, delivery or pickup + area, assembly), on a landscape page; it is saved in the Drive folder **"שורש — דפי עבודה" → "דוחות" → year**.
+  - *סידור תיקיית הדרייב* (tidy the Drive folder): see the Drive folder notes below.
+  - *ארכיון: הזמנות שהסתיימו* (archive finished orders): orders with status נמסר / נסגר / בוטל (optionally only those from before a date) are saved in the Drive folder **"שורש — דפי עבודה" → "ארכיון הזמנות"** as a PDF and as a Google Sheet with every column, and only then removed from **הזמנות**. Open and in-work orders stay. Order numbers keep counting (never repeat). Archived orders no longer show on the website's 'Where is my order?' page, and the summary / per-product menus then count only the orders left in the tab.
   - *שליחת עדכון לרשימת התפוצה (ניוזלטר)* (send an update to the newsletter list): write a title and text (optional button link and English version), click 'test to me' first, then 'send to all'. It goes only to people with **כן** in 'הסכמה לדיוור' and nothing in 'הוסר מהרשימה'; every email has a one-click unsubscribe link that fills 'הוסר מהרשימה' automatically. Nobody gets the same update twice; with a free Gmail account about 100 people a day, the rest go the next time you click send.
   - *הסרה מרשימת התפוצה (שורות מסומנות)* (remove from the list): for people who ask by reply, WhatsApp or phone. In the **ניוזלטר** tab select their row (or several rows) and choose this; it writes today's date in 'הוסר מהרשימה'. Someone who signs up again on the site is put back on the list.
   - *התקנה מחדש* (re-run setup): adds new tabs and columns after a code update. It does not delete data.
-- Work sheets are saved in Drive in the folder **"שורש — דפי עבודה"**: a Google Doc to edit and a PDF to print.
+- Drive folder **"שורש — דפי עבודה"** is kept in sub-folders (a short **"קרא אותי"** doc in it explains them):
+  - **דפי עבודה / <year-month>**: each order's `<order number>_workplan.pdf` to print + a Google Doc with the same name to edit (by order month).
+  - **דוחות / <year>**: PDFs from *ייצוא הזמנות ל-PDF*.
+  - **ארכיון הזמנות**: archived orders (PDF + Sheet).
+  - Menu *סידור תיקיית הדרייב* (also run by `setup`) moves older loose files into these folders and creates the "קרא אותי" doc. Safe to run again; other files are left alone.
 
 ### Approving an order
 1. Check the order. The price is already filled in from the Products tab. Correct **דמי משלוח (₪)** (shipping fee) if needed.

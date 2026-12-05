@@ -7,6 +7,7 @@ let pdfName = ''; let dialogHtml = '';
 ctx.DriveApp.getFileById = () => ({ moveTo() {}, getAs: () => 'blob', setTrashed() {} });
 const folder = { getName: () => 'שורש — דפי עבודה', createFile: () => ({ setName(n) { pdfName = n; return this; }, getUrl: () => 'https://drive/report.pdf' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
+folder.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });   // sub-folders (דוחות / דפי עבודה / <month>) resolve to the same mock folder
 ctx.Session = { getScriptTimeZone: () => 'Asia/Jerusalem' };
 ctx.HtmlService = { createHtmlOutput: h => { dialogHtml = h; return { setWidth() { return this; }, setHeight() { return this; } }; } };
 ctx.SpreadsheetApp.getUi = () => ({ alert: m => log.push('ALERT ' + m), createMenu: () => chain, showModalDialog() {} });
@@ -15,7 +16,7 @@ const O = sheets['הזמנות'];
 const H = vm.runInContext('ORDER_HEADERS', ctx);
 const row = o => H.map(h => o[h] === undefined ? '' : o[h]);
 O.rows.push(
-  row({ 'מספר הזמנה': 'SH-1', 'תאריך': new Date(2026, 10, 1, 9), 'סטטוס': 'שולם', 'שם': 'A', 'מוצר': 'ספסל', 'מחיר (₪)': 2000, 'סה"כ לתשלום (₪)': 2150, 'אופן קבלה': 'משלוח', 'אזור משלוח': 'מרכז', 'גימור': 'לכה שקופה', 'קופון': 'WELCOME10' }),
+  row({ 'מספר הזמנה': 'SH-1', 'תאריך': new Date(2026, 10, 1, 9), 'סטטוס': 'שולם', 'שם': 'A', 'מוצר': 'ספסל', 'מחיר (₪)': 2000, 'סה"כ לתשלום (₪)': 2150, 'אופן קבלה': 'משלוח', 'אזור משלוח': 'מרכז', 'גימור': 'לכה שקופה', 'שכבות גימור': 2, 'הרכבה': 'כן', 'מחיר הרכבה (₪)': 350, 'קופון': 'WELCOME10' }),
   row({ 'מספר הזמנה': 'SH-2', 'תאריך': new Date(2026, 10, 30, 23, 30), 'סטטוס': 'חדש', 'שם': 'B', 'מוצר': 'מיטה', 'מחיר (₪)': 5000, 'אופן קבלה': 'איסוף עצמי', 'גימור': 'צבע אטום' }),
   row({ 'מספר הזמנה': 'SH-3', 'תאריך': new Date(2026, 10, 15), 'סטטוס': 'בוטל', 'שם': 'C', 'מוצר': 'מיטה', 'מחיר (₪)': 5000 }),
   row({ 'מספר הזמנה': 'SH-4', 'תאריך': new Date(2026, 11, 1, 0, 5), 'סטטוס': 'נמסר', 'שם': 'D', 'מוצר': 'ספסל', 'מחיר (₪)': 2000, 'אופן קבלה': 'משלוח', 'אזור משלוח': 'צפון' }),
@@ -64,6 +65,13 @@ const doc = docLog.map(e => e.text).join('\\n');
 assert.ok(/כל התאריכים · סטטוס: שולמו · מוצר: ספסל/.test(doc), 'filters in title');
 assert.ok(/ספסל \\| 3 \\| 0 \\| 2 \\| 1 \\| ₪6,150/.test(doc), 'per-product table');
 assert.ok(!/SH-2/.test(doc), 'other product not listed');
+// orders table: finish (+ coats), delivery (+ area), assembly (+ price)
+assert.ok(/מספר \\| תאריך \\| לקוח \\| מוצר \\| גימור \\| אופן קבלה \\| הרכבה \\| סטטוס \\| סה"כ/.test(doc), 'orders table headers');
+assert.ok(/SH-1 \\| [^|]+ \\| A \\| ספסל \\| לכה שקופה · 2 שכבות \\| משלוח · מרכז \\| כן · ₪350 \\| שולם \\| ₪2,150/.test(doc), 'SH-1 row: finish, delivery, assembly\\n' + doc);
+assert.ok(/SH-4 \\| [^|]+ \\| D \\| ספסל \\| — \\| משלוח · צפון \\| לא \\| נמסר/.test(doc), 'SH-4 row: no finish, no assembly');
+docLog.length = 0;
+assert.strictEqual(ctx.exportOrdersPdf({ delivery: 'איסוף עצמי' }).count, 1);
+assert.ok(/SH-2 \\| [^|]+ \\| B \\| מיטה \\| צבע אטום \\| איסוף עצמי \\| — \\| חדש \\| ₪5,000/.test(docLog.map(e => e.text).join('\\n')), 'pickup row: assembly —');
 assert.ok(/\\(מסונן\\)\\.pdf$/.test(pdfName), 'file name marks filtered: ' + pdfName);
 // empty result -> no file
 assert.strictEqual(ctx.exportOrdersPdf({ product: 'שולחן' }).count, 0);

@@ -10,7 +10,7 @@
   var url = (SITE.forms || {}).provider === 'sheets' && ((SITE.forms || {}).sheets || {}).url;
   var q = new URLSearchParams(location.search), email = (q.get('e') || '').trim(), token = (q.get('t') || '').trim();
   var T = HE ? {
-    btn: 'הסירו אותי מהרשימה', working: 'מסיר…', done: 'הוסרת מרשימת התפוצה. לא יישלחו אלייך עוד מיילים.',
+    btn: 'הסירו אותי מהרשימה', working: 'מסיר…', done: 'הכתובת הוסרה מרשימת התפוצה. לא יישלחו אליה עוד מיילים.',
     bad: 'הקישור לא תקין או חסר. אפשר להשיב לכל מייל שלנו או לכתוב לנו בוואטסאפ ונסיר אותך ידנית.',
     error: 'לא ניתן להסיר כרגע. נסו שוב בעוד רגע, או השיבו לכל מייל שלנו ונסיר אותך ידנית.', who: 'הכתובת: '
   } : {
@@ -19,6 +19,8 @@
     error: 'We can’t remove you right now. Please try again in a moment, or reply to any of our emails and we’ll do it by hand.', who: 'Address: '
   };
   function say(t, state) { msg.textContent = t; msg.dataset.state = state || ''; }
+  // The button disappears when the request ends: move focus to the result so screen readers read it.
+  function finish(t) { btn.hidden = true; text.textContent = t; say(''); text.tabIndex = -1; text.focus(); }
   if (!email || !token) { btn.hidden = true; text.textContent = T.bad; return; }
   var who = document.createElement('p'); who.className = 'muted small'; who.style.margin = '-16px 0 20px';
   who.appendChild(document.createTextNode(T.who)); var b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = email; who.appendChild(b);
@@ -31,8 +33,7 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         clearTimeout(timer); btn.removeAttribute('aria-busy');
-        if (j && j.ok) { btn.hidden = true; text.textContent = T.done; say(''); }
-        else { btn.hidden = true; text.textContent = T.bad; say(''); }
+        finish(j && j.ok ? T.done : T.bad);
       })
       .catch(function () { clearTimeout(timer); btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = T.btn; say(T.error, 'error'); });
   });
