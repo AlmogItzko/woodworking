@@ -101,6 +101,7 @@ python3 dev/unsub_test.py               # unsubscribe page: button, done / bad l
 python3 dev/email_check_test.py         # order + newsletter forms: wrong/typo emails refused with 'Did you mean …?', domain lookup
 python3 dev/percoat_test.py             # order form + product page: finish price per coat (1 coat = price, 2 coats = twice)
 node dev/gas_mock_test13.js             # work plan (<order>_workplan.pdf) made in the background for every new order (Apps Script)
+node dev/gas_mock_test14.js             # archive finished orders (PDF + Sheet copy in Drive, rows removed, order numbers don't repeat) (Apps Script)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.

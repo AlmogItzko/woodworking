@@ -170,6 +170,7 @@ function onOpen() {
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
+    .addItem('ארכיון: הזמנות שהסתיימו', 'showArchiveDialog')
     .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
     .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
     .addItem('הסרה מרשימת התפוצה (שורות מסומנות)', 'removeSelectedFromNewsletter')
@@ -779,17 +780,23 @@ function exportOrdersPdf(opts) {
   const rows = filterOrders(all, opts);
   const folder = getFolder_();
   if (!rows.length) return { count: 0, url: '', folder: folder.getName() };
-  const s = summarizeOrders(rows);
-  const g = function (r, h) { return r[COL[h] - 1]; };
-  const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
   const desc = describeFilters_(opts);
-  const doc = DocumentApp.create('דוח הזמנות ' + desc);
+  const name = 'דוח הזמנות ' + (opts.from || 'התחלה') + ' עד ' + (opts.to || 'היום') + (desc.indexOf(' · ') !== -1 ? ' (מסונן)' : '');
+  const pdf = ordersPdf_(rows, 'דוח הזמנות', desc, folder, name);
+  return { count: rows.length, url: pdf.getUrl(), folder: folder.getName() };
+}
+
+/** PDF של רשימת הזמנות (סיכום, לפי מוצר, טבלת הזמנות), לרוחב. נשמר ב-folder בשם name.pdf; מחזיר את קובץ ה-PDF. */
+function ordersPdf_(rows, title, desc, folder, name) {
+  const s = summarizeOrders(rows);
+  const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
+  const doc = DocumentApp.create(title + ' ' + desc);
   const body = doc.getBody();
   body.clear();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
   if (body.setPageWidth) body.setPageWidth(842).setPageHeight(595);   // A4 לרוחב: 9 עמודות בטבלת ההזמנות
   const para = function (text, heading) { const p = body.appendParagraph(text); p.setLeftToRight(false); if (heading) p.setHeading(heading); return p; };
-  para(CONFIG.BUSINESS_NAME + ' — דוח הזמנות', DocumentApp.ParagraphHeading.TITLE);
+  para(CONFIG.BUSINESS_NAME + ' — ' + title, DocumentApp.ParagraphHeading.TITLE);
   para(desc + ' · הופק ' + fmtDate_(new Date()));
   para('סיכום', DocumentApp.ParagraphHeading.HEADING2);
   table_(body, [
@@ -810,10 +817,95 @@ function exportOrdersPdf(opts) {
   table_(body, [EXPORT_ORDER_HEADERS].concat(rows.map(function (r) { return exportOrderRow_(r, money); })), true);
   doc.saveAndClose();
   const file = DriveApp.getFileById(doc.getId());
-  const name = 'דוח הזמנות ' + (opts.from || 'התחלה') + ' עד ' + (opts.to || 'היום') + (desc.indexOf(' · ') !== -1 ? ' (מסונן)' : '');
   const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName(name + '.pdf');
   file.setTrashed(true);   // רק ה-PDF נשמר
-  return { count: rows.length, url: pdf.getUrl(), folder: folder.getName() };
+  return pdf;
+}
+
+/* ======================= ארכיון הזמנות שהסתיימו ======================= */
+// תפריט שורש ← "ארכיון: הזמנות שהסתיימו". הזמנות בסטטוס נמסר / נסגר / בוטל (אפשר: רק מלפני תאריך) נשמרות
+// בתיקייה "ארכיון הזמנות" (בתוך תיקיית שורש בדרייב) כ-PDF + כגיליון עם כל העמודות, ורק אז נמחקות מהלשונית "הזמנות".
+// הזמנות פתוחות ובעבודה לא זזות. מספרי ההזמנה ממשיכים לרוץ (לא חוזרים על עצמם).
+const ARCHIVE_STATUSES = ['נמסר', 'נסגר', 'בוטל'];
+const ARCHIVE_FOLDER = 'ארכיון הזמנות';
+
+/** אילו שורות (אינדקסים במערך) עוברות לארכיון. before = 'yyyy-MM-dd' (לא כולל), ריק = בלי הגבלת תאריך. */
+function archivableRows(rows, before) {
+  const lim = before ? new Date(String(before) + 'T00:00:00') : null;
+  if (before && isNaN(lim)) throw new Error('תאריך לא תקין');
+  const out = [];
+  rows.forEach(function (r, i) {
+    if (!String(r[COL['מספר הזמנה'] - 1] || '').trim()) return;
+    if (ARCHIVE_STATUSES.indexOf(String(r[COL['סטטוס'] - 1]).trim()) === -1) return;
+    if (lim) { const d = r[COL['תאריך'] - 1]; if (!(d instanceof Date) || d >= lim) return; }
+    out.push(i);
+  });
+  return out;
+}
+
+function archiveFolder_() {
+  const main = getFolder_(), it = main.getFoldersByName(ARCHIVE_FOLDER);
+  return it.hasNext() ? it.next() : main.createFolder(ARCHIVE_FOLDER);
+}
+
+function showArchiveDialog() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const all = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
+  const n = archivableRows(all, '').length;
+  const html = '<!doctype html><html dir="rtl" lang="he"><head><base target="_top"><style>' +
+    'body{font-family:Arial,sans-serif;font-size:14px;color:#14181D;margin:4px;line-height:1.5}label{display:block;margin:12px 0 4px;font-weight:bold}' +
+    'input[type=date]{font-size:14px;padding:6px;width:100%;box-sizing:border-box}.hint{color:#555;font-size:12px}' +
+    'button{margin-top:16px;padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}' +
+    'button[disabled]{background:#888;cursor:wait}#msg{margin-top:14px}#msg a{color:#0B57D0;font-weight:bold}.err{color:#9B1C12}</style></head><body>' +
+    '<p>הזמנות שהסתיימו (' + ARCHIVE_STATUSES.join(' / ') + ') נשמרות בתיקייה "' + ARCHIVE_FOLDER + '" בדרייב, כ-PDF וכגיליון עם כל הפרטים, ואז יורדות מהלשונית "' + SHEETS.ORDERS + '". הזמנות פתוחות ובעבודה נשארות.</p>' +
+    '<p><b>יש עכשיו ' + n + ' הזמנות שהסתיימו.</b></p>' +
+    '<label for="before">רק הזמנות מלפני תאריך (לא חובה)</label><input type="date" id="before">' +
+    '<div class="hint">ריק = כל ההזמנות שהסתיימו. אחרי הארכיון, דף "מה מצב ההזמנה שלי?" באתר לא ימצא אותן.</div>' +
+    '<button id="go" type="button"' + (n ? '' : ' disabled') + '>העברה לארכיון</button><div id="msg" role="status"></div>' +
+    '<script>var b=document.getElementById("go"),m=document.getElementById("msg");' +
+    'b.onclick=function(){b.disabled=true;m.className="";m.textContent="שומר בארכיון…";' +
+    'google.script.run.withSuccessHandler(function(r){' +
+    'if(!r.count){b.disabled=false;m.textContent="אין הזמנות שהסתיימו לפני התאריך הזה.";return;}' +
+    'm.textContent=r.count+" הזמנות עברו לארכיון. ";var a=document.createElement("a");a.href=r.pdf;a.target="_blank";a.textContent="PDF";m.appendChild(a);' +
+    'm.appendChild(document.createTextNode(" · "));var c=document.createElement("a");c.href=r.sheet;c.target="_blank";c.textContent="גיליון";m.appendChild(c);})' +
+    '.withFailureHandler(function(e){b.disabled=false;m.className="err";m.textContent=e.message||String(e);})' +
+    '.archiveOrders({before:document.getElementById("before").value});};</script></body></html>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(400), 'ארכיון הזמנות');
+}
+
+/** שומר את ההזמנות שהסתיימו בארכיון (PDF + גיליון) ומוחק אותן מהלשונית. מחזיר { count, pdf, sheet, folder }. */
+function archiveOrders(opts) {
+  opts = opts || {};
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const read = function () { return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues() : []; };
+  const all = read(), idx = archivableRows(all, opts.before);
+  const folder = archiveFolder_();
+  if (!idx.length) return { count: 0, pdf: '', sheet: '', folder: folder.getName() };
+  const rows = idx.map(function (i) { return all[i]; });
+  const tz = Session.getScriptTimeZone(), stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH-mm');
+  const name = 'ארכיון הזמנות ' + stamp;
+  // 1. גיליון עם כל העמודות (אפשר לחפש בו ולהעתיק בחזרה)
+  const copy = SpreadsheetApp.create(name), tab = copy.getSheets()[0];
+  tab.setName(SHEETS.ORDERS);
+  tab.getRange(1, 1, 1, ORDER_HEADERS.length).setValues([ORDER_HEADERS]).setFontWeight('bold');
+  tab.getRange(2, 1, rows.length, ORDER_HEADERS.length).setValues(rows);
+  tab.setFrozenRows(1);
+  DriveApp.getFileById(copy.getId()).moveTo(folder);
+  // 2. PDF לקריאה ולהדפסה
+  const desc = rows.length + ' הזמנות שהסתיימו' + (opts.before ? ' · מלפני ' + String(opts.before).split('-').reverse().join('/') : '');
+  const pdf = ordersPdf_(rows, 'ארכיון הזמנות', desc, folder, name);
+  // 3. רק אחרי ששניהם נשמרו: מחיקה מהלשונית לפי מספר הזמנה (נעילה קצרה, שהזמנה חדשה לא תיכנס באמצע)
+  const ids = rows.map(function (r) { return String(r[COL['מספר הזמנה'] - 1]).trim(); });
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    nextOrderId_(sh, true);                       // זוכר את המספר האחרון לפני המחיקה
+    const now = read();
+    for (let i = now.length - 1; i >= 0; i--) {
+      const r = now[i];
+      if (ids.indexOf(String(r[COL['מספר הזמנה'] - 1]).trim()) !== -1 && ARCHIVE_STATUSES.indexOf(String(r[COL['סטטוס'] - 1]).trim()) !== -1) sh.deleteRow(i + 2);
+    }
+  } finally { lock.releaseLock(); }
+  return { count: rows.length, pdf: pdf.getUrl(), sheet: copy.getUrl(), folder: folder.getName() };
 }
 
 /* ======================= ספירת הזמנות לכל מוצר (לשונית) ======================= */
@@ -1393,11 +1485,16 @@ function markPaidFromProvider_(p) {
   if (!hasWorkplan_(sh, row)) createWorkOrder_(row);
   return { ok: true };
 }
-function nextOrderId_(sh) {
+/** המספר הבא. נשמר גם המספר האחרון (Script Properties), כדי שאחרי ארכיון המספרים לא יחזרו. justSave = רק לשמור את הגבוה ביותר. */
+function nextOrderId_(sh, justSave) {
   const year = new Date().getFullYear();
   const prefix = 'SH-' + year + '-';
   const last = sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().flat().map(String).filter(function (x) { return x.indexOf(prefix) === 0; });
-  const n = last.reduce(function (m, x) { return Math.max(m, parseInt(x.slice(prefix.length), 10) || 0); }, 0) + 1;
+  let max = last.reduce(function (m, x) { return Math.max(m, parseInt(x.slice(prefix.length), 10) || 0); }, 0);
+  const props = typeof PropertiesService !== 'undefined' ? PropertiesService.getScriptProperties() : null, key = 'lastOrder' + year;
+  if (props) max = Math.max(max, parseInt(props.getProperty(key), 10) || 0);
+  const n = justSave ? max : max + 1;
+  if (props) props.setProperty(key, String(n));
   return prefix + ('000' + n).slice(-4);
 }
 function table_(body, rows, header) {
