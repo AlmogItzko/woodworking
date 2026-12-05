@@ -16,7 +16,7 @@ async def main():
         print('  describedby:', await pg.get_attribute('#po-name','aria-describedby'))
         await pg.fill('#po-name','בדיקה'); await pg.fill('#po-phone','abc'); await pg.click('#order [type=submit]'); await pg.wait_for_timeout(200)
         print('bad phone ->', await pg.evaluate("[...document.querySelectorAll('#order .field-error:not([hidden])')].map(e=>e.textContent)"))
-        await pg.fill('#po-phone','050-1234567'); await pg.fill('#po-email','test@example.com'); await pg.check('#order [name="delivery"][value="pickup"]'); await pg.click('#order [type=submit]'); await pg.wait_for_timeout(300)
+        await pg.fill('#po-phone','050-1234567'); await pg.fill('#po-email','test.user@gmail.com'); await pg.check('#order [name="delivery"][value="pickup"]'); await pg.click('#order [type=submit]'); await pg.wait_for_timeout(300)
         print('valid ->', await pg.inner_text('#order [data-status]'))
         print('hidden product field:', await pg.input_value('#order input[name=product]'))
         await pg.screenshot(path='/home/claude/shots/he-product.png', full_page=False)

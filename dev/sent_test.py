@@ -19,7 +19,7 @@ async def main():
             await pg.fill('#po-name','דנה כהן'); await pg.fill('#po-phone','0501234567'); await pg.check('#order [name="delivery"][value="pickup"]')
             await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)
             print(u, '| no email ->', await pg.evaluate("[...document.querySelectorAll('#order .field-error:not([hidden])')].map(e=>e.textContent)"))
-            await pg.fill('#po-email','dana@example.com'); await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)
+            await pg.fill('#po-email','dana.test@gmail.com'); await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(300)
             print('  while sending, button:', await pg.inner_text('#order button[type=submit]'))
             await pg.wait_for_timeout(1500)
             if fl: print('  failure ->', await pg.inner_text('#order [data-status]'))

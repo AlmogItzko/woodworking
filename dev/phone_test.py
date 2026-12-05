@@ -41,7 +41,7 @@ async def main():
                 await ctx.route('https://fonts.**', lambda r: r.abort())
                 pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.goto(BASE + lang + 'product.html#balcony-bench'); await pg.wait_for_timeout(900)
-                await pg.fill('#po-name', 'Test'); await pg.fill('#po-email', 'test@example.com')
+                await pg.fill('#po-name', 'Test'); await pg.fill('#po-email', 'test.user@gmail.com')
                 await pg.check('#order [name="delivery"][value="pickup"]')
                 btn = pg.locator('#order [type=submit]')
                 if w == 1280:

@@ -228,10 +228,110 @@ function phoneProblem_(v) {
   return d.length < len ? 'short' : d.length > len ? 'long' : '';
 }
 
+// ---- Email check (same rules as assets/forms.js; the site also looks the domain up) ----------------------------------------------------------------------------------
+// 1) format (one @, English letters, no spaces, real-looking domain, length limits)
+// 2) the ending must be a real one (.com, .co.il, .net …); a typo like .commm / .con gets 'did you mean'
+// 3) near-misses of big providers (gmial.com, gmail.commm, fdsfdgmail.com, gmail.co.il …) get 'did you mean'
+// 4) on Send (and when leaving the field) the domain is looked up (Google public DNS): no such domain,
+//    or it can't receive email → refused. If the lookup can't be done, the address is accepted.
+var EM_GOOD = ['gmail.com', 'googlemail.com', 'walla.co.il', 'walla.com', 'hotmail.com', 'hotmail.co.il', 'hotmail.co.uk', 'outlook.com', 'outlook.co.il', 'live.com', 'live.co.uk', 'msn.com',
+  'yahoo.com', 'yahoo.co.uk', 'ymail.com', 'rocketmail.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'protonmail.com', 'proton.me', 'pm.me', 'gmx.com', 'gmx.net', 'gmx.de', 'web.de',
+  'mail.com', 'email.com', 'mail.ru', 'yandex.ru', 'yandex.com', 'zoho.com', 'fastmail.com', 'hey.com', 'tutanota.com', 'tuta.io', 'bezeqint.net', 'netvision.net.il', '012.net.il', 'zahav.net.il', 'smile.net.il', 'inter.net.il', 'nana10.co.il', 'post.bgu.ac.il', 'mail.huji.ac.il', 'tauex.tau.ac.il', 'campus.technion.ac.il'];
+var EM_MAIN = ['gmail.com', 'walla.co.il', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'bezeqint.net', 'netvision.net.il', 'zahav.net.il', 'protonmail.com', 'aol.com'];
+// real endings people use (+ every 2-letter country ending below). Anything else is checked by the lookup.
+var EM_TLD = ('com net org edu gov mil int info biz name pro mobi app dev io ai co me tv cc ws xyz online site store shop tech blog art design studio space live life world today news media email '
+  + 'cloud digital agency company center group solutions services network systems works zone club family center house home land city global academy school education university college '
+  + 'photo photography gallery music video film games fun team social chat link click page website web one top vip win best bio eco green energy farm garden wood furniture build construction '
+  + 'consulting marketing finance capital ventures fund money law legal health care clinic dental fitness yoga travel tours hotel restaurant cafe kitchen wine beer fashion style shoes jewelry '
+  + 'events wedding love gift gifts toys kids baby pet dog farm codes software tools engineering industries properties realty estate rentals parts supply supplies plus cool ninja guru expert '
+  + 'rocks run red blue pink black gold land jobs careers work biz church foundation ngo charity sarl gmbh ltd inc llc srl ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj '
+  + 'bm bn bo br bs bt bw by bz ca cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg er es et eu fi fj fk fm fo fr ga gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy '
+  + 'hk hm hn hr ht hu id ie il im in iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc '
+  + 'ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv '
+  + 'tw tz ua ug uk us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw').split(' ');
+var EM_TLD_COMMON = ['com', 'net', 'org', 'co.il', 'org.il', 'net.il', 'ac.il', 'gov.il', 'muni.il', 'k12.il', 'co.uk', 'io', 'info', 'me', 'biz', 'edu', 'de', 'fr', 'us', 'ca', 'ru', 'il'];
+var EM_PLACEHOLDER = ['example.com', 'example.org', 'example.net', 'example.co.il', 'test.com', 'domain.com', 'email.co.il', 'mail.co.il'];
+function lev(a, b) {           // edit distance, a swap of two letters counts as 1
+  var d = [], i, j;
+  for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (j = 0; j <= b.length; j++) d[0][j] = j;
+  for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function emSplit(dom) {        // 'mail.walla.co.il' → { name: 'walla', tld: 'co.il' }
+  var p = dom.split('.'), two = p.slice(-2).join('.');
+  var tld = p.length > 2 && /^(co|org|net|ac|gov|muni|k12|com|edu)\.[a-z]{2}$/.test(two) ? two : p[p.length - 1];
+  var rest = dom.slice(0, dom.length - tld.length - 1).split('.');
+  return { name: rest[rest.length - 1] || '', tld: tld };
+}
+function emTldOk(tld) { return EM_TLD.indexOf(tld.split('.').pop()) >= 0; }
+// the big provider this domain is probably a typo of ('' = none)
+function emNear(dom) {
+  if (EM_GOOD.indexOf(dom) >= 0) return '';
+  var s = emSplit(dom), best = '', bd = 99;
+  EM_MAIN.forEach(function (g) {
+    var gs = emSplit(g), dd = lev(dom, g);
+    if (dd <= (g.length >= 9 ? 2 : 1) && dd < bd) { best = g; bd = dd; }                              // gmial.com, gmail.commm
+    else if (dom.length > g.length && dom.slice(-g.length) === g && dom.slice(-g.length - 1, -g.length) !== '.' && bd > 3) { best = g; bd = 3; }   // fdsfdgmail.com
+    else if (s.name === gs.name && bd > 4) { best = g; bd = 4; }                                      // gmail.co.il
+    else if (gs.name.length >= 5 && s.name.length >= 4 && lev(s.name, gs.name) <= (gs.name.length >= 7 ? 2 : 1) && bd > 5) { best = g; bd = 5; }   // gmial.co.il, wala.co.il
+  });
+  return best;
+}
+// '' = OK, else { code, fix? }  codes: chars noat format long tld typo placeholder
+function emailCheck(v) {
+  v = String(v || '').trim().replace(/^mailto:/i, '');
+  if (!v) return '';
+  if (/[^\x21-\x7e]/.test(v)) return { code: 'chars' };
+  var at = v.indexOf('@');
+  if (at < 0) {
+    var low = v.toLowerCase();
+    for (var i = 0; i < EM_GOOD.length; i++) { var g = EM_GOOD[i]; if (low.length > g.length && low.slice(-g.length) === g) return { code: 'noat', fix: v.slice(0, -g.length).replace(/[.]$/, '') + '@' + g }; }
+    return { code: 'noat' };
+  }
+  if (v.indexOf('@', at + 1) >= 0) return { code: 'format' };
+  var local = v.slice(0, at), dom = v.slice(at + 1).toLowerCase();
+  if (/,/.test(dom) && !/,.*,/.test(dom)) { var cfix = local + '@' + dom.replace(',', '.'); if (!emailCheck(cfix) || emailCheck(cfix).code === 'typo') return { code: 'format', fix: cfix }; }
+  if (/\.$/.test(dom) && dom.length > 1) return { code: 'format', fix: local + '@' + dom.replace(/\.+$/, '') };
+  if (/^www\./.test(dom) && dom.split('.').length > 2) return { code: 'typo', fix: local + '@' + dom.slice(4) };
+  if (v.length > 254 || local.length > 64) return { code: 'long' };
+  if (!/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+$/.test(local) || /^\.|\.$|\.\./.test(local)) return { code: 'format' };
+  if (dom.indexOf('.') < 0) {
+    for (var j = 0; j < EM_MAIN.length; j++) if (lev(dom, emSplit(EM_MAIN[j]).name) <= 1) return { code: 'typo', fix: local + '@' + EM_MAIN[j] };
+    return { code: 'format' };
+  }
+  var labels = dom.split('.');
+  if (labels.some(function (l) { return !l || l.length > 63 || !/^[a-z0-9-]+$/.test(l) || /^-|-$/.test(l); })) return { code: 'format' };
+  var near = emNear(dom);
+  if (near) return { code: 'typo', fix: local + '@' + near };
+  var tldLast = labels[labels.length - 1];
+  if (!/^[a-z]{2,}$/.test(tldLast) && !/^xn--[a-z0-9-]+$/.test(tldLast)) return { code: 'format' };
+  if (EM_PLACEHOLDER.indexOf(dom) >= 0) return { code: 'placeholder' };
+  if (!emTldOk(tldLast) && !/^xn--/.test(tldLast)) {
+    // unknown ending: a near miss of a common one is a typo (.commm → .com); others are left to the lookup
+    var s = emSplit(dom), base = dom.slice(0, dom.length - s.tld.length - 1), bt = '', bd = 99;
+    EM_TLD_COMMON.forEach(function (t) { var dd = lev(s.tld, t); if (dd < bd) { bd = dd; bt = t; } });
+    if (bd <= 2 && base) return { code: 'tld', fix: local + '@' + base + '.' + bt, tld: s.tld };
+    return { code: 'tldcheck', tld: tldLast };
+  }
+  return '';
+}
+
+/** שגיאות אימייל שאין עליהן ויכוח (פורמט, אותיות, חסר @, ארוך, כתובת לדוגמה). '' = תקין. */
+function emailHardProblem_(v) {
+  const r = emailCheck(v);
+  return r && ['chars', 'noat', 'format', 'long', 'placeholder'].indexOf(r.code) >= 0 ? r.code : '';
+}
+
 function saveOrder_(p) {
   if (!clean_(p.name) || !clean_(p.phone)) return { ok: false, error: 'missing name or phone' };
   const phoneBad = phoneProblem_(p.phone);
   if (phoneBad) return { ok: false, error: 'invalid phone', field: 'phone', reason: phoneBad };   // האתר מציג את הודעת הטלפון
+  const emailBad = clean_(p.email) ? emailHardProblem_(clean_(p.email)) : '';
+  if (emailBad) return { ok: false, error: 'invalid email', field: 'email', reason: emailBad };    // האתר מציג את הודעת האימייל
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const id = nextOrderId_(sh);
   const product = getProduct_(clean_(p.product_id));
@@ -354,7 +454,7 @@ function finishLine_(o, he, money) {
 
 function saveNewsletter_(p) {
   const email = clean_(p.email);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'bad email' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || emailHardProblem_(email)) return { ok: false, error: 'bad email', field: 'email', reason: emailHardProblem_(email) || 'format' };
   if (p.consent !== 'yes') return { ok: false, error: 'no consent' };
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
   const existing = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat().map(String);

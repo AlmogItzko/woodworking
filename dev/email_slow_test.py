@@ -56,7 +56,7 @@ async def main():
                 for e, fix in TYPO.items():
                     await pg.fill('#po-email', e); await btn.click(); await pg.wait_for_timeout(120)
                     err = await pg.locator('#po-email-err').inner_text()
-                    fb = pg.locator('#po-email-err .email-fix')
+                    fb = pg.locator('#po-email-err .email-fix:not(.email-keep)')
                     good = fix in err and await fb.count() == 1 and not posts
                     if good:
                         box = await fb.bounding_box()

@@ -48,7 +48,7 @@ async def main():
             # order form
             await pg.goto(BASE + lang + 'product.html#balcony-bench'); await pg.wait_for_timeout(800)
             btn = pg.locator('#order [type=submit]'); label = (await btn.inner_text()).strip()
-            await pg.fill('#po-name', 'Test'); await pg.fill('#po-phone', '050-1234567'); await pg.fill('#po-email', 'test@example.com')
+            await pg.fill('#po-name', 'Test'); await pg.fill('#po-phone', '050-1234567'); await pg.fill('#po-email', 'test.user@gmail.com')
             await pg.check('#order [name="delivery"][value="pickup"]')
             for m in ('abort', 'html'):
                 mode['m'] = m
