@@ -123,6 +123,12 @@ Each run, in order:
    - accessibility (WCAG 2.2 AA / IS 5568), text styles (`dev/type_audit.py`), layout overflow, speed.
    Fix clear problems yourself. Add anything else as a row with status SUGGESTION, **only about improving existing pages and features**.
 4. **Do not propose new features, new pages, or ideas from other sites.** The owner will direct new work himself.
+   **Exception, focus until 2026-12-12 (owner, 2026-12-05): order management in the Google Sheet.** Goal: the owner sees at a glance what is new, what he is working on, what is most urgent, what is late or waiting (payment, delivery). In each run, after BACKLOG tasks:
+   - read `google-sheets/Code.gs` (orders tab, statuses, menu, summary/export, emails) and the mock tests, and look for what makes daily order handling slow or unclear;
+   - add up to 3 SUGGESTION rows per run, each one concrete and small (what the owner sees, which tab/menu, one example), e.g. an urgency/priority column with colours, a 'today' view sorted by urgency, a morning summary email, dates per status, overdue warnings, delivery calendar, workload per week;
+   - before adding, read the existing rows (all statuses) and do not repeat or re-word one that exists, was Declined or Saved For Later;
+   - do not build them: they wait for the owner to move them to BACKLOG. Bugs found in the existing order code: fix them (with mock tests) as usual.
+   After 2026-12-12 this exception ends and rule 4 applies fully again.
 5. Add a line to the change log below.
 
 **Branches (scheduled runs):** every run works on its own new branch, never directly on the default branch (`main`).
@@ -167,3 +173,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-05 22:10 (manual): email check much stricter (order + newsletter forms): wrong endings (.commm/.con), typos of big providers incl. junk before them (fdsfdgmail.com, gmail.commm, gmail.co.il, wala.co.il, gmail without ending) → 'Did you mean …?' + fix button (+ 'my address is correct'); missing @, comma, www., trailing dot, example addresses, too long → message; on Send the domain is looked up (Google public DNS): no such domain or no mail → refused; lookup unavailable → accepted. Code.gs refuses clear format errors too. Files: assets/forms.js, google-sheets/Code.gs; new test dev/email_check_test.py; browser tests now use gmail.com test addresses. Needs Code.gs paste + New version.
 - 2026-12-05 22:40 (manual): finishes in the מוצרים tab: one list column 'גימורים' (comma-separated) + 'גימורים באנגלית' + one 'מחיר לשכבה (₪)' (1 coat = price, 2 coats = twice; both coats the same finish) replace גימור א/ב/ג, their prices and 'מחיר שכבה שנייה'. setup migrates an old Sheet (names joined, price per coat = old second-coat price or finish A price, old columns deleted). Site: price shown on the coats dropdown and as '+₪X per coat' on the product page. Files: google-sheets/Code.gs, SETUP.md, assets/site.js, assets/order.js, assets/site-data.js (comment only); tests dev/gas_mock_test6.js (rewritten), new dev/percoat_test.py. Needs Code.gs paste + run setup + New version.
 - 2026-12-05 22:50 (manual): מוצרים tab: removed columns 'גימור' and 'ימי עבודה משוערים' (setup deletes them from an existing Sheet; product reading now by column name). Files: google-sheets/Code.gs, SETUP.md; tests updated. Needs Code.gs paste + run setup + New version.
+- 2026-12-05 (owner): until 2026-12-12 the scheduled runs suggest order-management improvements (urgency, new / in work / late at a glance), see section 8 rule 4.
