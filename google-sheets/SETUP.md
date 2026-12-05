@@ -56,8 +56,6 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 | שם (name) | Hebrew name, shown on the site |
 | אורך / עומק / גובה (ס"מ) (length / depth / height, cm) | The fixed size. Shown on the site and used as **L**, **W**, **H** in cut templates |
 | עץ (wood) | Hebrew, shown on the site and the work sheet |
-| גימור (finish) | Work sheet only |
-| ימי עבודה משוערים (estimated work days) | Private, for your planning |
 | הערות לייצור (production notes) | **Private.** Work sheet only, never sent to the website |
 | מחיר (₪) (price) | Fixed **kit** price (self-assembly). Empty = "price on request". This is also the price written into each order |
 | הצג באתר (show on site) | `כן` (yes) or `לא` (no). Empty = shown. Use `לא` to hide a product without deleting it |

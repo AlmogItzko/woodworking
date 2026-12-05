@@ -50,8 +50,8 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   // "מלאי או ייצור": לרהיט שמסומן "מוכן במלאי" הלקוח בוחר: "מהמלאי" (הרהיט הגמור מהסדנה) או "ייצור חדש".
   'מלאי או ייצור'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
-// עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
-const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
+// עמודות 1–8: ייצור והזמנות. עמודות 9 ואילך: מה שמוצג באתר. "הערות לייצור" לא נשלחות לאתר.
+const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'הערות לייצור', 'מחיר (₪)',
   'הצג באתר', 'חדר', 'חדש', 'שם באנגלית', 'תיאור', 'תיאור באנגלית', 'עץ באנגלית', 'הערת מידה', 'הערת מידה באנגלית',
   'זמן הכנה (שבועות)', 'סוג טיפול', 'תמונות', 'תוכנית בנייה',
   // "מוכן במלאי" = כן: רהיט גמור שכבר נמצא בסדנה (דגם תצוגה, החזרה, יחידה אחת). מופיע באתר תחת "מוכן עכשיו".
@@ -107,6 +107,7 @@ function setup() {
   const products = getOrCreate_(ss, SHEETS.PRODUCTS, PRODUCT_HEADERS);
   products.setFrozenRows(1);
   migrateFinishColumns_(products);
+  removeOldProductColumns_(products);
   // גיליון קיים: עדכון שמות העמודות והוספת עמודת המחיר (בלי לגעת בנתונים)
   products.getRange(1, 1, 1, PRODUCT_HEADERS.length).setValues([PRODUCT_HEADERS]).setFontWeight('bold').setBackground('#F1EDE6');
   const yesNo = SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build();
@@ -116,7 +117,7 @@ function setup() {
   products.getRange(2, PCOL['חדר'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(ROOMS), true).build());
   products.getRange(2, PCOL['סוג טיפול'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(CARE_TYPES), true).build());
   if (products.getLastRow() < 2) {
-    products.appendRow(['balcony-bench', 'ספסל מרפסת עם אחסון', 120, 45, 46, 'איורוקו', 'שמן חוץ, 2 שכבות', 4, 'לבדוק ישרות הארגז לפני הדבקת הרצפה', '',
+    products.appendRow(['balcony-bench', 'ספסל מרפסת עם אחסון', 120, 45, 46, 'איורוקו', 'לבדוק ישרות הארגז לפני הדבקת הרצפה', '',
       'כן', 'מרפסת וגינה', 'כן', 'Balcony bench with storage', 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
       'Seats two, hides the cushions inside, and shrugs off sun and sea air.', 'Iroko', '', '', '3–4', 'חוץ', '', 'balcony-bench']);
   }
@@ -360,7 +361,6 @@ function saveOrder_(p) {
   }
   row[COL['מחיר (₪)'] - 1] = price;
   row[COL['עץ'] - 1] = clean_(p.wood) || (product ? product.wood : '');
-  row[COL['גימור'] - 1] = product ? product.finish : '';
   // גימור ושכבות: המחיר נלקח מלשונית "מוצרים" (לא מהאתר)
   const fin = finishFor_(product, p, notes);
   if (fin.name) row[COL['גימור'] - 1] = fin.name;
@@ -464,6 +464,13 @@ function migrateFinishColumns_(sh) {
     .map(at).filter(function (i) { return i >= 0; }).sort(function (a, b) { return b - a; })
     .forEach(function (i) { sh.deleteColumn(i + 1); });
   return true;
+}
+
+/** עמודות שהוסרו מלשונית מוצרים ("גימור", "ימי עבודה משוערים"): נמחקות מגיליון קיים בהרצת setup. */
+function removeOldProductColumns_(sh) {
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  ['גימור', 'ימי עבודה משוערים'].map(function (h) { return head.indexOf(h); }).filter(function (i) { return i >= 0; })
+    .sort(function (a, b) { return b - a; }).forEach(function (i) { sh.deleteColumn(i + 1); });
 }
 
 /** שם הגימור בשפת הלקוח (בגיליון נשמר בעברית) */
@@ -1333,7 +1340,8 @@ function getProduct_(id) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.PRODUCTS);
   if (!id || !sh || sh.getLastRow() < 2) return null;
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PRODUCT_HEADERS.length).getValues().filter(function (x) { return String(x[0]).trim() === id; })[0];
-  return r ? { id: r[0], name: r[1], L: r[2], W: r[3], H: r[4], wood: r[5], finish: r[6], days: r[7], notes: r[8], price: num_(r[9]),
+  const c = function (h) { return r[PCOL[h]]; };
+  return r ? { id: c('מזהה מוצר'), name: c('שם'), L: c('אורך (ס"מ)'), W: c('עומק (ס"מ)'), H: c('גובה (ס"מ)'), wood: c('עץ'), finish: '', notes: c('הערות לייצור'), price: num_(c('מחיר (₪)')),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
     finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן',
     layer2Price: coatPrice_(r) } : null;

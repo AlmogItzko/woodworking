@@ -79,5 +79,11 @@ const t = ctx.computeTotal(1000, '10%', 100, 200, 150);
 assert.strictEqual(t.total, 1000 - 100 + 200 + 150 + 100);
 const s = ctx.summarizeOrders([O.rows[1].map((v, i) => i === col('סה"כ לתשלום (₪)') ? '' : (i === col('סטטוס') ? 'חדש' : v))]);
 console.log('summary open:', s.open); assert.strictEqual(s.open, 2400 + 150 + 300);
+// removed columns 'גימור' + 'ימי עבודה משוערים' in an old Sheet: setup deletes them, the other data moves left
+{ const OLD2 = PH.slice(0, pcol('עץ') + 1).concat(['גימור', 'ימי עבודה משוערים'], PH.slice(pcol('עץ') + 1));
+  const row = OLD2.map(() => ''); row[0] = 'x-1'; row[1] = 'שם'; row[OLD2.indexOf('גימור')] = 'שמן'; row[OLD2.indexOf('ימי עבודה משוערים')] = 4; row[OLD2.indexOf('מחיר (₪)')] = 999; row[OLD2.indexOf('גימורים')] = 'לכה';
+  P.rows = [OLD2, row]; ctx.setup();
+  assert.deepStrictEqual(P.rows[0].slice(0, PH.length), PH, 'headers after removing columns');
+  assert.strictEqual(P.rows[1][pcol('מחיר (₪)')], 999); assert.strictEqual(P.rows[1][pcol('גימורים')], 'לכה'); assert.ok(P.rows[1].indexOf('שמן') < 0 && P.rows[1].indexOf(4) < 0); }
 console.log('ALL FINISH TESTS PASSED');
 `);
