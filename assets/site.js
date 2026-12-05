@@ -504,8 +504,10 @@
   /* ---------- plan page ---------- */
   var planRoot = $('[data-plan-page]');
   if (planRoot) {
-    window.addEventListener('hashchange', function () { if (location.hash.length > 1 && location.hash !== '#buy') { window.scrollTo({ top: 0, behavior: 'instant' }); location.reload(); } });
-    var id = hashId() || 'balcony-bench';
+    window.addEventListener('hashchange', function () { if (location.hash.length > 1 && !document.getElementById(hashId())) { window.scrollTo({ top: 0, behavior: 'instant' }); location.reload(); } });
+    var id = hashId();
+    if (id && document.getElementById(id)) id = '';   // e.g. #buy or #main from an old link
+    id = id || 'balcony-bench';
     var plan = byId(PLANS, id) || PLANS[0];
     document.title = L(plan, 'name') + ' | ' + TITLE_BRAND;
     setWaItem(L(plan, 'name'), plan.id);
@@ -539,5 +541,20 @@
     if (fin && finished) fin.href = 'product.html#' + finished.id; else if (fin) fin.href = 'collection.html';
     var more = $('[data-more]');
     if (more) PLANS.filter(function (p) { return p.id !== plan.id; }).slice(0, 3).forEach(function (p) { more.appendChild(planCard(p)); });
+  }
+
+  /* Pages whose address holds an item or filter (#coffee-table, #outdoor): in-page links (skip link, 'Built. Get the plan')
+     scroll and move focus without changing the address, so the page doesn't switch to another item or drop the filter. */
+  if (pp || planRoot || coll || $('[data-room-product-link]')) {
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button) return;
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      var t = a && a.getAttribute('href').length > 1 && document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      e.preventDefault();
+      t.scrollIntoView({ behavior: document.documentElement.classList.contains('a11y-motion') ? 'auto' : 'smooth', block: 'start' });
+      if (!t.matches('a[href],button,input,select,textarea,[tabindex]')) t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+    });
   }
 })();

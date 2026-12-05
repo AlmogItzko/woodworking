@@ -41,6 +41,15 @@ async def main():
                 await link.click(); await pg.wait_for_timeout(1000)
                 y = await pg.evaluate('scrollY')
                 check(here().endswith(target.split('#')[1]) and y < 50, f'{vw} {page} → {target}: opens at the top (scrollY {y})')
+            # in-page links (skip link, 'Built. Get the plan / Order yours') keep the item or filter in the address
+            for page, sel in [('plan.html#coffee-table', 'a.skip'), ('plan.html#coffee-table', '[data-done]'), ('product.html#coffee-table', 'a.skip'),
+                              ('product.html#coffee-table', '[data-done]'), ('collection.html#outdoor', 'a.skip'), ('en/plan.html#oak-bed', 'a.skip')]:
+                await pg.goto(BASE + page); await pg.wait_for_timeout(700)
+                h = (await pg.inner_text('h1')).strip()
+                await pg.evaluate(f"document.querySelector('{sel}').click()"); await pg.wait_for_timeout(900)
+                foc = await pg.evaluate('document.activeElement.id || document.activeElement.tagName')
+                await pg.reload(); await pg.wait_for_timeout(700)
+                check(here() == page and (await pg.inner_text('h1')).strip() == h, f'{vw} {page} {sel}: stays on «{h}» (focus {foc}), also after reload')
             await ctx.close()
         check(not errs, 'no page errors ' + str(errs[:2]))
         await b.close()
