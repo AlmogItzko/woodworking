@@ -558,7 +558,7 @@
 
   /* Pages whose address holds an item or filter (#coffee-table, #outdoor): in-page links (skip link, 'Built. Get the plan')
      scroll and move focus without changing the address, so the page doesn't switch to another item or drop the filter. */
-  if (pp || planRoot || coll || $('[data-room-product-link]')) {
+  if (pp || planRoot || coll || $('[data-room-product-link]') || document.querySelector('base')) {   // + 404 page (has a <base>)
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button) return;
       var a = e.target.closest && e.target.closest('a[href^="#"]');
