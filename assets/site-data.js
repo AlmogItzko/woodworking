@@ -221,8 +221,9 @@ window.SHOP = {
    size: [length, depth, height] in cm. Fixed: the customer cannot change it. Use null for a size that does not apply.
    sizeNote / sizeNote_he: optional short note shown after the size (e.g. "per panel").
    price: fixed kit price in ₪ (number). null = shown as "price on request" until you set it.
-   finishes: optional finish choice in the order form, up to 3 (otherwise SITE.finishOptions is used): [{ key: 'a', name: '…', name_he: '…', price: 0 }] (price 0 = included, number = extra).
+   finishes: optional finish choice in the order form (otherwise SITE.finishOptions is used): [{ key: 'a', name: '…', name_he: '…', price: 0 }] (price 0 = included, number = extra).
    layer2Price: optional price for a second coat (null/missing = price confirmed with the customer, 0 = free).
+   perCoat: true = one price per coat for every finish (Sheet column 'מחיר לשכבה'): price shown on the coats choice; each finish price = layer2Price = the price per coat.
    assemblyPrice: optional assembly price in ₪ (null/missing = no assembly option, 0 = free).
    photos: list of { src: 'photos/products/oak-bed-1.jpg', alt: '…', alt_he: '…' }. First photo = main photo.
    Leave photos empty to show placeholders. Use the photo tool (tools/photo-tool.html) to prepare files. */

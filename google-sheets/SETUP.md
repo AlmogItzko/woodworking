@@ -72,10 +72,9 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 | תמונות (photos) | Photo paths in the website folder, e.g. `photos/products/oak-shelf-1.jpg`. Several = separate with commas. First = main photo. Upload the photo files to GitHub |
 | תוכנית בנייה (build plan) | Optional: the ID of a matching plan, e.g. `wall-shelf`, to show a "Get the plan" link |
 | מחיר הרכבה (₪) (assembly price) | Optional assembly add-on. Empty = no assembly offered for this product. `0` = assembly included free. A number = extra charge. This price (not the website's) is written into the order |
-| גימור א / ב / ג (finish A / B / C) | Finish dropdown in the order form (up to 3; column ג is at the end of the tab). Hebrew name; empty = that finish isn't offered. With no finishes, the site offers its default list (צבע אטום / צבע חצי שקוף / לכה שקופה, price confirmed with the customer; not on boards) |
-| גימור א/ב/ג באנגלית (finish A/B/C in English) | Name shown on the English site |
-| מחיר גימור א/ב/ג (₪) (finish A/B/C price) | Extra charge for that finish. Empty or `0` = included |
-| מחיר שכבה שנייה (₪) (second coat price) | The customer always chooses 1 or 2 coats. Empty = second-coat price confirmed with the customer. `0` = second coat free. A number = extra charge |
+| גימורים (finishes) | Finish dropdown in the order form. A list separated by commas, e.g. `צבע אטום, צבע חצי שקוף, לכה שקופה`. The customer picks one finish and 1 or 2 coats; both coats are the same finish. Empty = the site offers its default list (צבע אטום / צבע חצי שקוף / לכה שקופה, price confirmed with the customer; not on boards) |
+| גימורים באנגלית (finishes in English) | The same list in English, in the same order (optional; missing names show in Hebrew) |
+| מחיר לשכבה (₪) (price per coat) | One price for every finish, per coat: 1 coat = this price, 2 coats = twice. Empty = price confirmed with the customer. `0` = included |
 
 - Anything sent from a browser can be altered, so each order takes its size and price from this tab, not from the website.
 - If you change a price, an order placed in the next few minutes may show the old price on the site. The Sheet still records the new price and adds an internal note.
@@ -136,7 +135,8 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
 - Customers choose **משלוח עד הבית** (delivery) or **איסוף עצמי מהסדנה** (pickup). The order shows this in **אופן קבלה** (how received).
 - Products are priced as **kits for self-assembly**. If the product has an assembly price, customers can tick **הרכבה** (assembly) for that extra amount. Not available with pickup.
 - The order shows **הרכבה** (yes/no) and **מחיר הרכבה (₪)**. The total, the emails and the work sheet include it.
-- **Finish and coats:** the order form has two dropdowns: finish and coats (1 or 2). Empty **מחיר שכבה שנייה** = second-coat price confirmed with the customer. The order's **גימור** column gets the chosen finish, **שכבות גימור** gets 1 or 2, and **תוספת גימור (₪)** gets finish price + second coat (from the מוצרים tab, not the website). The total, the emails and the work sheet include it. Coupons apply to the product price only.
+- **Finish and coats:** the order form has two dropdowns: finish (from **גימורים**) and coats (1 or 2), with the price on the coats choice. The order's **גימור** column gets the chosen finish, **שכבות גימור** gets 1 or 2, and **תוספת גימור (₪)** gets **מחיר לשכבה** × coats (from the מוצרים tab, not the website). Empty **מחיר לשכבה** = price confirmed with the customer (a note is added in **הערות פנימיות**). The total, the emails and the work sheet include it. Coupons apply to the product price only.
+- **Older Sheets (גימור א / ב / ג columns):** running **setup** once moves them to the new layout: the names become one **גימורים** list, **מחיר לשכבה** takes the old **מחיר שכבה שנייה** (or **מחיר גימור א** if that was empty), and the old columns are deleted. Check the price per coat afterwards.
 - To offer assembly only in some areas later: in `site-data.js`, `assembly: { zones: ['center', 'sharon'] }` (zone ids from `shipping.zones`).
 
 ### Cancelling

@@ -89,12 +89,14 @@
     var iso = function (t) { return '\u2066' + t + '\u2069'; };   // keeps '+₪150' in order inside Hebrew option text
     var plusTxt = function (v) { return known(v) ? ' · ' + iso(Number(v) ? '+' + money(Number(v)) : T.incl) : ''; };
     var fkey = function (f, i) { return f.key || 'abc'.charAt(i); };
+    // perCoat (Sheet: one finish list + 'מחיר לשכבה'): the price sits on the coats choice (1 coat = price, 2 coats = twice), not on each finish
+    var perCoat = form.hasAttribute('data-per-coat');
     if (fins.length) html += '<div class="field full finish-row" data-finish-field>' +
       '<div class="finish-col"><label for="' + idp + '-finish">' + esc(T.finish) + '</label><select id="' + idp + '-finish" name="finish">' + fins.map(function (f, i) {
-        return '<option value="' + esc(fkey(f, i)) + '">' + esc(L(f, 'name') + plusTxt(f.price)) + '</option>';
+        return '<option value="' + esc(fkey(f, i)) + '">' + esc(L(f, 'name') + (perCoat ? '' : plusTxt(f.price))) + '</option>';
       }).join('') + '</select></div>' +
       '<div class="finish-col"><label for="' + idp + '-layers">' + esc(T.layers) + '</label><select id="' + idp + '-layers" name="layers">' +
-      '<option value="1">' + esc(T.layer1) + '</option><option value="2">' + esc(T.layer2 + (l2 === null ? '' : plusTxt(l2))) + '</option></select></div>' +
+      '<option value="1">' + esc(T.layer1 + (perCoat ? plusTxt(l2) : '')) + '</option><option value="2">' + esc(T.layer2 + (l2 === null ? '' : plusTxt(perCoat ? 2 * l2 : l2))) + '</option></select></div>' +
       '</div><input type="hidden" name="finish_name" value=""><input type="hidden" name="finish_price" value=""><input type="hidden" name="layer_price" value=""><input type="hidden" name="finish_extra" value="">';
     // a piece that is also in stock ('מוכן במלאי'): take the finished one, or have a new one made
     if (form.hasAttribute('data-ready')) {
@@ -196,8 +198,13 @@
       var stk = form.querySelector('[name="stock"]:checked'); if (stk) rows.push([T.stockRow, stk.value === 'stock' ? T.stockRowYes : T.stockRowNew]);
       rows.push([asmBox ? T.kit : T.item, price ? money(price) : T.priceTbd]);
       if (asmBox && asmBox.checked) rows.push([T.asmRow, asm ? money(asm) : T.asmFree]);
-      if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), !known(fin.price) ? T.tbd : Number(fin.price) ? money(Number(fin.price)) : T.incl]);
-      if (two) rows.push([T.layer2Row, l2 === null ? T.tbd : l2 ? money(l2) : T.incl]);
+      if (fin && perCoat) {
+        var nc = two ? 2 : 1, tot = known(fin.price) ? Number(fin.price) * nc : null;
+        rows.push([T.finish + ': ' + L(fin, 'name') + ' · ' + (two ? T.layer2 : T.layer1), tot === null ? T.tbd : tot ? money(tot) : T.incl]);
+      } else {
+        if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), !known(fin.price) ? T.tbd : Number(fin.price) ? money(Number(fin.price)) : T.incl]);
+        if (two) rows.push([T.layer2Row, l2 === null ? T.tbd : l2 ? money(l2) : T.incl]);
+      }
       if (zoneSel) rows.push([pk ? T.pickupRow : T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
       if (applied) rows.push([T.disc, applied.type === 'shipping' ? T.free : (price ? '−' + money(disc) : applied.label)]);
       var sure = price && (ship === 0 || ship > 0 || !zoneSel);
