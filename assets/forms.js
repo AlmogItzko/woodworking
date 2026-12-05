@@ -8,11 +8,15 @@
     required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין, למשל 050-1234567 (מחו״ל: עם + וקידומת המדינה).', telChars: 'מספר טלפון יכול להכיל רק ספרות, רווחים ומקפים.', telShort: 'חסרות ספרות במספר הטלפון. למשל: 050-1234567.', telLong: 'יש יותר מדי ספרות במספר הטלפון. למשל: 050-1234567.',
     consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…', sentTitle: 'ההזמנה התקבלה!', sentId: 'מספר הזמנה: ', sentMail: 'שלחנו אישור עם כל הפרטים לכתובת ', sentNext: 'נבדוק את ההזמנה ונחזור אליכם תוך יום עבודה עם אישור סופי וקישור לתשלום. עדיין לא חויבתם.', sentSpam: 'לא רואים את המייל? כדאי לבדוק בתיקיית הספאם.', backShop: 'חזרה לחנות', trackOrder: 'מה מצב ההזמנה שלי?',
     ok_order: 'תודה! ההודעה התקבלה ונחזור אליכם תוך יום עבודה.', ok_newsletter: 'נרשמתם! תוכנית הבנייה בדרך אליכם במייל.',
+    emailChars: 'כתובת אימייל נכתבת באותיות אנגליות, בלי רווחים. למשל name@gmail.com.', emailTypo: 'האם התכוונתם ל-', emailFix: 'כן, לתקן',
+    slowOrder: 'עדיין שולחים… אם קיבלתם מייל אישור, ההזמנה התקבלה. אחרת ', slowOrderLink: 'כתבו לנו בוואטסאפ', slowOrderWa: 'שלום, שלחתי הזמנה באתר ולא קיבלתי אישור.', slowOther: 'עדיין שולחים… החיבור איטי, אפשר להמשיך לחכות.',
     fail: 'השליחה לא הצליחה. נסו שוב, או כתבו לנו בוואטסאפ.', notConnected: 'הטופס תקין, אבל עדיין לא מחובר לשירות שליחה (הגדרה ב-site-data.js). לבינתיים אפשר לכתוב לנו בוואטסאפ.'
   } : {
     required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number, e.g. 050-123 4567, or from abroad with + and the country code.', telChars: 'A phone number can only contain digits, spaces and dashes.', telShort: 'This phone number is missing digits. Example: 050-123 4567.', telLong: 'This phone number has too many digits. Example: 050-123 4567.',
     consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…', sentTitle: 'Order received!', sentId: 'Order number: ', sentMail: 'We’ve emailed a confirmation with all the details to ', sentNext: 'We’ll review your order and get back to you within one working day with a final confirmation and a payment link. You have not been charged.', sentSpam: 'Can’t see the email? Check your spam folder.', backShop: 'Back to the shop', trackOrder: 'Track my order',
     ok_order: 'Thank you! We got your message and will reply within a working day.', ok_newsletter: 'You’re in! The free plan is on its way to your inbox.',
+    emailChars: 'An email address uses English letters and no spaces, like name@gmail.com.', emailTypo: 'Did you mean ', emailFix: 'Yes, fix it',
+    slowOrder: 'Still sending… If you got a confirmation email, your order arrived. If not, ', slowOrderLink: 'message us on WhatsApp', slowOrderWa: 'Hello, I sent an order on the website and didn’t get a confirmation.', slowOther: 'Still sending… The connection is slow; you can keep waiting.',
     fail: 'Sending failed. Please try again, or message us on WhatsApp.', notConnected: 'The form is valid but not connected to a sending service yet (set it in site-data.js). Meanwhile, message us on WhatsApp.'
   };
 
@@ -24,7 +28,15 @@
       (f.type === 'checkbox' ? f.closest('label') || f : f).insertAdjacentElement('afterend', el);
     }
     var desc = (f.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== id; });
-    if (msg) { el.textContent = msg; el.hidden = false; f.setAttribute('aria-invalid', 'true'); desc.push(id); }
+    if (msg && typeof msg === 'object') {
+      // 'Did you mean …?' + a button that puts the suggested address in the field
+      el.textContent = ''; el.appendChild(document.createTextNode(msg.text.slice(0, -msg.fix.length - 1)));
+      var b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = msg.fix; el.appendChild(b); el.appendChild(document.createTextNode('? '));
+      var fixBtn = document.createElement('button'); fixBtn.type = 'button'; fixBtn.className = 'email-fix'; fixBtn.textContent = T.emailFix;
+      fixBtn.addEventListener('click', function () { f.value = msg.fix; setError(f, check(f)); f.focus(); });
+      el.appendChild(fixBtn);
+    }
+    if (msg) { if (typeof msg !== 'object') el.textContent = msg; el.hidden = false; f.setAttribute('aria-invalid', 'true'); desc.push(id); }
     else { el.textContent = ''; el.hidden = true; f.removeAttribute('aria-invalid'); }
     if (desc.length) f.setAttribute('aria-describedby', desc.join(' ')); else f.removeAttribute('aria-describedby');
   }
@@ -45,11 +57,34 @@
     if (!len) return 'bad';
     return d.length < len ? 'short' : d.length > len ? 'long' : '';
   }
+  // Email: one @, English letters/digits only, a real-looking domain (labels, dot, 2+ letter ending).
+  // Common typos of big providers (gmial.com, gmail.co, walla.co.i …) get a 'Did you mean …?' with a fix button.
+  var EMAIL_DOMAINS = ['gmail.com', 'walla.co.il', 'walla.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'outlook.co.il', 'hotmail.co.il', 'bezeqint.net', 'netvision.net.il', '012.net.il', 'zahav.net.il', 'me.com', 'msn.com', 'aol.com', 'protonmail.com', 'proton.me'];
+  var EMAIL_TYPOS = { 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.co.il': 'gmail.com', 'gmail.il': 'gmail.com', 'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmali.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmil.com': 'gmail.com', 'gimail.com': 'gmail.com', 'googlemail.co': 'googlemail.com',
+    'walla.co': 'walla.co.il', 'walla.co.i': 'walla.co.il', 'walla.il': 'walla.co.il', 'wala.co.il': 'walla.co.il', 'walla.com.il': 'walla.co.il',
+    'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'homail.com': 'hotmail.com', 'hotmal.com': 'hotmail.com',
+    'outlook.co': 'outlook.com', 'outlook.con': 'outlook.com', 'outlok.com': 'outlook.com', 'outloo.com': 'outlook.com',
+    'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com',
+    'icloud.co': 'icloud.com', 'icloud.con': 'icloud.com', 'iclod.com': 'icloud.com', 'icoud.com': 'icloud.com' };
+  function emailSuggest(v) {
+    var at = v.lastIndexOf('@'); if (at < 1) return '';
+    var dom = v.slice(at + 1).toLowerCase();
+    if (EMAIL_DOMAINS.indexOf(dom) >= 0) return '';
+    var fix = EMAIL_TYPOS[dom];
+    return fix ? v.slice(0, at + 1) + fix : '';
+  }
+  function emailProblem(v) {
+    if (/[^\x21-\x7e]/.test(v)) return T.emailChars;            // Hebrew letters, spaces, other scripts
+    var m = /^([A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+)@([A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})$/.exec(v);
+    if (!m || /^\.|\.$|\.\./.test(m[1]) || m[2].split('.').some(function (l) { return !l || /^-|-$/.test(l); })) return T.email;
+    var sug = emailSuggest(v);
+    return sug ? { text: T.emailTypo + sug + '?', fix: sug } : '';
+  }
   function check(f) {
     var v = (f.value || '').trim();
     if (f.type === 'checkbox') return f.required && !f.checked ? T.consent : '';
     if (f.required && !v) return T.required;
-    if (v && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return T.email;
+    if (v && f.type === 'email') { var ep = emailProblem(v); if (ep) return ep; }
     if (v && f.type === 'tel') { var pp = phoneProblem(v); if (pp) return pp === 'chars' ? T.telChars : pp === 'short' ? T.telShort : pp === 'long' ? T.telLong : T.tel; }
     if (v && f.type === 'number' && !(parseFloat(v) > 0)) return T.num;
     return '';
@@ -109,11 +144,22 @@
       fields.forEach(function (f) { var m = check(f); setError(f, m); if (m && !first) first = f; });
       if (first) { status.textContent = T.fix; status.dataset.state = 'error'; first.focus(); return; }
       var btn = form.querySelector('[type=submit]');
+      fields.forEach(function (f) { if (f.type === 'email') f.value = f.value.trim(); });
       var data = new FormData(form);
       if (data.get('bot-field')) return; // spam
       status.textContent = T.sending; status.dataset.state = 'sending';
       var btnText = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = T.sending; btn.setAttribute('aria-busy', 'true'); }
+      // very slow answer: keep waiting (no double orders), but say what to do after ~40 s
+      var slowTimer = setTimeout(function () {
+        if (status.dataset.state !== 'sending') return;
+        if (kind === 'order') {
+          status.textContent = T.slowOrder;
+          var a = document.createElement('a'); a.textContent = T.slowOrderLink; a.setAttribute('data-wa', T.slowOrderWa);
+          a.href = 'https://wa.me/' + (SITE.whatsapp || '') + '?text=' + encodeURIComponent(T.slowOrderWa + ' ' + location.href); a.target = '_blank'; a.rel = 'noopener';
+          status.appendChild(a); status.appendChild(document.createTextNode('.'));
+        } else status.textContent = T.slowOther;
+      }, form._slowMs || 40000);
       send(form, kind, data).then(function (res) {
         if (kind === 'order') {
           var email = String(data.get('email') || '').trim();
@@ -135,6 +181,14 @@
         form.reset();
         document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
       }).catch(function (err) {
+        var tel = err && err.field === 'phone' && form.querySelector('[type=tel]');
+        if (tel) {
+          // the Sheet refused the phone (e.g. an old cached page without the check): show it on the phone field
+          var r = err.reason;
+          setError(tel, r === 'chars' ? T.telChars : r === 'short' ? T.telShort : r === 'long' ? T.telLong : T.tel);
+          status.textContent = T.fix; status.dataset.state = 'error'; tel.focus();
+          return;
+        }
         if (err && err.closed) {
           // ordering was closed in the Sheet after this page loaded
           try { localStorage.removeItem('shoresh-products'); } catch (e) { /* storage off */ }
@@ -142,7 +196,7 @@
           status.textContent = (document.documentElement.lang === 'he' ? O.closedMessage_he : O.closedMessage) || T.fail;
         } else status.textContent = err === 'nocfg' ? T.notConnected : T.fail;
         status.dataset.state = 'error';
-      }).then(function () { if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
+      }).then(function () { clearTimeout(slowTimer); if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
     });
   });
 })();

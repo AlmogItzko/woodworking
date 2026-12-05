@@ -39,8 +39,8 @@ async def main():
                         n = await pg.evaluate(f'({COLS})("{sel}")')
                         if n:
                             check(n == 2 if phone else n >= 3, f'{tag} {sel} {n} per row')
-                    n = await pg.evaluate(f'({COLS})("[data-catalogue]")')  # build plans keep one wide card per row on phones
-                    if n and phone: check(n == 1, f'{tag} plan cards {n} per row')
+                    n = await pg.evaluate(f'({COLS})("[data-catalogue]")')  # build plans: also 2 per row on phones (owner task 2026-12-05)
+                    if n and phone: check(n == 2, f'{tag} plan cards {n} per row')
                     r = await pg.evaluate(CHECK)
                     check(not r['scroll'], f'{tag} no horizontal scroll')
                     if phone:
