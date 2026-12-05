@@ -26,7 +26,7 @@ def head(name, title, desc, theme, cur, over):
 <html lang="{LANG}" dir="{'rtl' if LANG == 'he' else 'ltr'}" data-root="{R()}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+{BASE404 if name == '404.html' else ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
 {'' if he_only else f'<link rel="alternate" hreflang="{"en" if LANG == "he" else "he"}" href="{other}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,6 +101,11 @@ def foot():
 </body>
 </html>
 '''
+
+# GitHub Pages shows 404.html at the wrong address itself (e.g. /woodworking/en/old-page), so its relative links and
+# styles would point into a folder that doesn't exist. This sets the site root as the base for every link on that page.
+BASE404 = """<script>(function(){var p=location.pathname,i=p.indexOf('/woodworking/');if(location.protocol!=='file:')document.write('<base href="'+(i>=0?p.slice(0,i+13):'/')+'">');})();</script>
+"""
 
 def page(name, title, desc, body, cur=None, theme='theme-light', over=False):
     folder = OUT if LANG == 'he' else OUT / 'en'

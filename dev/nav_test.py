@@ -50,6 +50,12 @@ async def main():
                 foc = await pg.evaluate('document.activeElement.id || document.activeElement.tagName')
                 await pg.reload(); await pg.wait_for_timeout(700)
                 check(here() == page and (await pg.inner_text('h1')).strip() == h, f'{vw} {page} {sel}: stays on «{h}» (focus {foc}), also after reload')
+            # the 'Built. Order yours / Get the plan' badge is hidden until the build ends, but shows when a keyboard user tabs onto it
+            for page in ('plan.html#coffee-table', 'en/product.html#dining-table'):
+                await pg.goto(BASE + page); await pg.wait_for_timeout(700)
+                await pg.focus('[data-done]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(600)
+                op = await pg.evaluate("document.activeElement.matches('[data-done]') ? getComputedStyle(document.activeElement).opacity : 'not focused'")
+                check(op == '1', f'{vw} {page}: done badge visible on keyboard focus (opacity {op})')
             await ctx.close()
         check(not errs, 'no page errors ' + str(errs[:2]))
         await b.close()

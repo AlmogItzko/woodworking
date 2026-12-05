@@ -17,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'חנות', allChip: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו, מגיעים כקיט קל להרכבה עם הוראות מלאות, ונשלחים לכל הארץ. אפשר להוסיף הרכבה בתשלום.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.', loadFail: 'לא הצלחנו לטעון את המוצרים כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', loadFailTitle: 'המוצר לא נטען', retry: 'נסו שוב',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה', orNew: '. או רהיט חדש: '
@@ -25,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Shop', allChip: 'All', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.',
+    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.', loadFail: 'We couldn’t load the products right now. Check your internet connection and try again.', loadFailTitle: 'The product didn’t load', retry: 'Try again',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop', orNew: '. Or a new one: '
@@ -137,11 +137,18 @@
     return art;
   }
 
+  // empty list: either there really are no products, or the Sheet didn't answer (then offer 'try again')
+  var emptyNote = function () {
+    if (!window.PRODUCTS_FAILED) return '<p class="muted">' + esc(T.noItems) + '</p>';
+    return '<p class="muted load-fail" role="status">' + esc(T.loadFail) + ' <a href="" data-retry>' + esc(T.retry) + '</a></p>';
+  };
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) { e.preventDefault(); location.reload(); } });
+
   /* ---------- home ---------- */
   var all = $('[data-all]');
   if (all) {
     PRODUCTS.forEach(function (p) { all.appendChild(productCard(p)); });
-    if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+    if (!PRODUCTS.length) all.insertAdjacentHTML('afterend', emptyNote());
   }
   // "Ready now": finished pieces already in the workshop ("מוכן במלאי" = כן in the Sheet); hidden when there are none
   var readyBox = $('[data-ready]');
@@ -154,7 +161,7 @@
   if (fresh) {
     var newList = PRODUCTS.filter(function (p) { return p.isNew; });
     newList.concat(PRODUCTS.filter(function (p) { return !p.isNew; })).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
-    if (!PRODUCTS.length) fresh.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+    if (!PRODUCTS.length) fresh.insertAdjacentHTML('afterend', emptyNote());
   }
   var catBox = $('[data-cats]');
   if (catBox) CATS.forEach(function (c) {
@@ -202,7 +209,7 @@
       .map(function (c) { return '<a class="chip" data-cat="' + c.id + '" href="collection.html' + (c.id === 'all' ? '' : '#' + c.id) + '">' + esc(L(c, 'name')) + '</a>'; }).join('');
     // the 'all' chip has no hash: clicking it from a filtered view must re-filter
     if (chips) chips.addEventListener('click', function (e) { var a = e.target.closest('a[data-cat="all"]'); if (a && location.hash) { e.preventDefault(); history.pushState(null, '', 'collection.html'); apply(); } });
-    if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', '<p class="muted">' + esc(T.noItems) + '</p>');
+    if (!PRODUCTS.length) coll.insertAdjacentHTML('afterend', emptyNote());
     var apply = function () {
       var cur = hashId(), cat = byId(CATS, cur);
       if (!cat && !room(cur).id && cur !== 'ready' && cur !== 'deals') cur = 'all';
@@ -304,7 +311,13 @@
     var pid = hashId();
     if (pid && document.getElementById(pid)) pid = '';   // e.g. #order from an old link
     var prod = byId(PRODUCTS, pid) || (pid ? null : PRODUCTS[0]);
-    if (!prod) { pp.innerHTML = '<div class="wrap" style="padding:160px 0 120px"><h1>' + esc(T.noProduct) + '</h1><p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>'; prod = null; }
+    if (!prod) {
+      var failed = window.PRODUCTS_FAILED;
+      pp.innerHTML = '<div class="wrap" style="padding-top:160px;padding-bottom:120px"><h1>' + esc(failed ? T.loadFailTitle : T.noProduct) + '</h1>' +
+        (failed ? '<p>' + esc(T.loadFail) + '</p><p><a class="btn btn-accent" href="" data-retry>' + esc(T.retry) + '</a></p>' : '') +
+        '<p><a href="collection.html">' + esc(T.backShop) + '</a></p></div>';
+      prod = null;
+    }
     if (prod) {
     document.title = L(prod, 'name') + ' | ' + TITLE_BRAND;
     setWaItem(L(prod, 'name'), prod.id);
@@ -545,7 +558,7 @@
 
   /* Pages whose address holds an item or filter (#coffee-table, #outdoor): in-page links (skip link, 'Built. Get the plan')
      scroll and move focus without changing the address, so the page doesn't switch to another item or drop the filter. */
-  if (pp || planRoot || coll || $('[data-room-product-link]')) {
+  if (pp || planRoot || coll || $('[data-room-product-link]') || document.querySelector('base')) {   // + 404 page (has a <base>)
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button) return;
       var a = e.target.closest && e.target.closest('a[href^="#"]');
