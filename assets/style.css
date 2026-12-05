@@ -684,3 +684,4 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
   /* text boxes at 16px or more, so iPhones don't zoom in when one is tapped */
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select,select.chip,textarea{font-size:max(16px,1em)}
 }
+[data-unsub-text]:focus{outline:none}

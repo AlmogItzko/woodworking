@@ -16,7 +16,7 @@ async def main():
             body = {'ok': 'action=unsubscribe' in u and 't=good' in u}
             await route.fulfill(status=200, body=json.dumps(body), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
         errs = []
-        for lang, base, done in [('he', 'unsubscribe.html', 'הוסרת'), ('en', 'en/unsubscribe.html', 'off the list')]:
+        for lang, base, done in [('he', 'unsubscribe.html', 'הוסרה'), ('en', 'en/unsubscribe.html', 'off the list')]:
             for vw in (390, 1280):
                 async def open_(q):
                     pg = await b.new_page(viewport={'width': vw, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -30,6 +30,7 @@ async def main():
                 await pg.click('[data-unsub-btn]'); await pg.wait_for_timeout(400)
                 check(len(asked) == 1 and 'format=json' in asked[0] and 'e=a%40x.com' in asked[0], f'{lang} {vw}: asks the Sheet once')
                 check(done in await pg.inner_text('[data-unsub]') and not await pg.is_visible('[data-unsub-btn]'), f'{lang} {vw}: success message')
+                check(await pg.evaluate("document.activeElement && document.activeElement.hasAttribute('data-unsub-text')"), f'{lang} {vw}: focus moves to the result (screen readers read it)')
                 check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{lang} {vw}: no sideways scroll')
                 await pg.close()
                 pg = await open_('?e=a%40x.com&t=wrong'); await pg.click('[data-unsub-btn]'); await pg.wait_for_timeout(400)

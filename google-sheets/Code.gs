@@ -1137,7 +1137,7 @@ function unsubscribe(email, token) {
 }
 function unsubscribePage_(r, lang) {
   const en = lang === 'en';
-  const t = r.ok ? (en ? 'You’re off the list. You won’t get more emails from us.' : 'הוסרת מרשימת התפוצה. לא יישלחו אלייך עוד מיילים.')
+  const t = r.ok ? (en ? 'You’re off the list. You won’t get more emails from us.' : 'הכתובת הוסרה מרשימת התפוצה. לא יישלחו אליה עוד מיילים.')
     : (en ? 'This link isn’t valid. Reply to any of our emails and we’ll remove you.' : 'הקישור לא תקין. אפשר להשיב לכל מייל שלנו ונסיר אותך ידנית.');
   return HtmlService.createHtmlOutput('<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:18px;padding:40px;max-width:560px;margin:auto">' +
     '<p>' + esc_(t) + '</p><p><a href="' + esc_(CONFIG.SITE_URL || '#') + '">' + esc_(CONFIG.BUSINESS_NAME) + '</a></p></div>').setTitle(CONFIG.BUSINESS_NAME);
