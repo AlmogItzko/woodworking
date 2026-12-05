@@ -6,13 +6,13 @@
   if (!form || !out) return;
   var url = (SITE.forms || {}).provider === 'sheets' && ((SITE.forms || {}).sheets || {}).url;
   var T = HE ? {
-    checking: 'בודק…', btn: 'בדיקת מצב ההזמנה', need: 'יש למלא מספר הזמנה וטלפון.', notfound: 'לא מצאנו הזמנה עם המספר והטלפון האלה. כדאי לבדוק את המספר במייל האישור, או לכתוב לנו בוואטסאפ.',
+    checking: 'בודק…', btn: 'בדיקת מצב ההזמנה', need: 'יש למלא מספר הזמנה וטלפון.', badPhone: 'נא להזין את מספר הטלפון המלא שמסרתם בהזמנה, למשל 050-1234567.', notfound: 'לא מצאנו הזמנה עם המספר והטלפון האלה. כדאי לבדוק את המספר במייל האישור, או לכתוב לנו בוואטסאפ.',
     error: 'לא ניתן לבדוק כרגע. נסו שוב בעוד רגע, או כתבו לנו בוואטסאפ.', order: 'הזמנה ', ordered: 'הוזמנה ב-', due: 'מועד אספקה משוער: ', cancelled: 'ההזמנה בוטלה. לשאלות כתבו לנו בוואטסאפ.', now: 'השלב הנוכחי',
     steps: { 'חדש': ['התקבלה', 'קיבלנו את ההזמנה ובודקים את הפרטים.'], 'אושר': ['אושרה', 'שלחנו אישור עם הסכום הסופי וקישור לתשלום.'], 'שולם': ['שולמה', 'התשלום התקבל. ההזמנה בתור לסדנה.'],
       'בייצור': ['בייצור', 'הרהיט נבנה עכשיו בסדנה.'], 'מוכן למשלוח': ['מוכנה', 'הרהיט מוכן. ניצור קשר לתיאום משלוח.'], 'נמסר': ['נמסרה', 'ההזמנה נמסרה. תיהנו!'] },
     readyPickup: 'הרהיט מוכן. ניצור קשר לתיאום איסוף מהסדנה.'
   } : {
-    checking: 'Checking…', btn: 'Check status', need: 'Please enter the order number and phone.', notfound: 'We couldn’t find an order with this number and phone. Check the number in your confirmation email, or message us on WhatsApp.',
+    checking: 'Checking…', btn: 'Check status', need: 'Please enter the order number and phone.', badPhone: 'Please enter the full phone number you gave with the order, e.g. 050-123 4567.', notfound: 'We couldn’t find an order with this number and phone. Check the number in your confirmation email, or message us on WhatsApp.',
     error: 'We can’t check right now. Please try again in a moment, or message us on WhatsApp.', order: 'Order ', ordered: 'Ordered on ', due: 'Estimated delivery: ', cancelled: 'This order was cancelled. Questions? Message us on WhatsApp.', now: 'current step',
     steps: { 'חדש': ['Received', 'We have your order and are checking the details.'], 'אושר': ['Confirmed', 'We sent a confirmation with the final amount and a payment link.'], 'שולם': ['Paid', 'Payment received. Your order is in the workshop queue.'],
       'בייצור': ['In the workshop', 'Your piece is being built now.'], 'מוכן למשלוח': ['Ready', 'Your piece is ready. We’ll call to arrange delivery.'], 'נמסר': ['Delivered', 'Delivered. Enjoy!'] },
@@ -45,6 +45,8 @@
     var id = idIn.value.trim(), ph = phIn.value.trim();
     [idIn, phIn].forEach(function (i) { i.setAttribute('aria-invalid', i.value.trim() ? 'false' : 'true'); });
     if (!id || !ph) { msg.textContent = T.need; msg.dataset.state = 'error'; (id ? phIn : idIn).focus(); return; }
+    // a phone with letters or fewer than 9 digits can't match an order: say so instead of 'not found'
+    if (/[^\d\s()+.\-\u200e\u200f]/.test(ph) || ph.replace(/\D/g, '').length < 9) { phIn.setAttribute('aria-invalid', 'true'); msg.textContent = T.badPhone; msg.dataset.state = 'error'; phIn.focus(); return; }
     if (!url) { msg.textContent = T.error; msg.dataset.state = 'error'; return; }
     msg.textContent = T.checking; msg.dataset.state = 'sending'; out.hidden = true;
     btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = T.checking;
