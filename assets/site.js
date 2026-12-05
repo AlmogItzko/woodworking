@@ -17,7 +17,7 @@
     order: 'להזמנה', orderWa: 'הזמנה בוואטסאפ', payNow: 'לתשלום', buyPlan: 'לקניית התוכנית', getPlan: 'לבנות לבד? לתוכנית הבנייה',
     everything: 'חנות', allChip: 'הכול', allLine: 'כל הרהיטים נבנים לפי הזמנה בסדנה שלנו, מגיעים כקיט קל להרכבה עם הוראות מלאות, ונשלחים לכל הארץ. אפשר להוסיף הרכבה בתשלום.', roomLine: '. נבנה לפי הזמנה ומסופק בכל הארץ.',
     pieces: function (n) { return n === 1 ? 'פריט אחד' : n + ' פריטים'; }, plansN: function (n) { return n === 1 ? 'תוכנית אחת' : n + ' תוכניות'; },
-    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', noPlan: 'התוכנית לא נמצאה', noPlanLine: 'ייתכן שהקישור ישן או שגוי.', allPlans: 'לכל תוכניות הבנייה', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.', loadFail: 'לא הצלחנו לטעון את המוצרים כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', loadFailTitle: 'המוצר לא נטען', retry: 'נסו שוב',
+    waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', noPlan: 'התוכנית לא נמצאה', noPlanLine: 'ייתכן שהקישור ישן או שגוי.', allPlans: 'לכל תוכניות הבנייה', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', perCoat: 'לשכבה', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.', loadFail: 'לא הצלחנו לטעון את המוצרים כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', loadFailTitle: 'המוצר לא נטען', retry: 'נסו שוב',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
     notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה', orNew: '. או רהיט חדש: '
@@ -25,7 +25,7 @@
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
     everything: 'Shop', allChip: 'All', allLine: 'Every piece is built to order in our workshop, comes as an easy-to-assemble kit with full instructions, and is delivered anywhere in Israel. Paid assembly can be added.', roomLine: '. Built to order and delivered in Israel.',
     pieces: function (n) { return n + (n === 1 ? ' piece' : ' pieces'); }, plansN: function (n) { return n + (n === 1 ? ' plan' : ' plans'); },
-    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', noPlan: 'Plan not found', noPlanLine: 'The link may be old or wrong.', allPlans: 'See all build plans', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.', loadFail: 'We couldn’t load the products right now. Check your internet connection and try again.', loadFailTitle: 'The product didn’t load', retry: 'Try again',
+    waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', noPlan: 'Plan not found', noPlanLine: 'The link may be old or wrong.', allPlans: 'See all build plans', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', perCoat: 'per coat', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'Anywhere in Israel, or pickup from the workshop', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.', loadFail: 'We couldn’t load the products right now. Check your internet connection and try again.', loadFailTitle: 'The product didn’t load', retry: 'Try again',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
     notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop', orNew: '. Or a new one: '
@@ -361,8 +361,15 @@
     var fr = $('[data-p-row="finish"]', pp), fd = $('[data-p="finish"]', pp);
     if (fd) {
       var known = function (v) { return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); };
-      var parts = fins.map(function (f) { return L(f, 'name') + (known(f.price) ? ' (' + (Number(f.price) ? '+' + money(f.price) : T.inclP) + ')' : ''); });
-      if (fins.length) parts.push(T.coats + (l2 !== null ? ' (' + T.coat2 + ' ' + (l2 ? '+' + money(l2) : T.inclP) + ')' : ''));
+      var parts;
+      if (prod.perCoat) {
+        // one finish list from the Sheet + one price per coat (both coats are the same finish)
+        parts = fins.map(function (f) { return L(f, 'name'); });
+        parts.push(T.coats + (l2 !== null ? ' (' + (l2 ? '+' + money(l2) + ' ' + T.perCoat : T.inclP) + ')' : ''));
+      } else {
+        parts = fins.map(function (f) { return L(f, 'name') + (known(f.price) ? ' (' + (Number(f.price) ? '+' + money(f.price) : T.inclP) + ')' : ''); });
+        if (fins.length) parts.push(T.coats + (l2 !== null ? ' (' + T.coat2 + ' ' + (l2 ? '+' + money(l2) : T.inclP) + ')' : ''));
+      }
       if (parts.length) fd.textContent = T.finishPick + parts.join(' · ');
       else { fd.hidden = true; if (fr) fr.hidden = true; }
     }
@@ -436,6 +443,7 @@
       oform.setAttribute('data-size', sizeText(prod));
       if (asmOn) oform.setAttribute('data-assembly', Number(asm)); else oform.removeAttribute('data-assembly');
       if (fins.length) oform.setAttribute('data-finishes', JSON.stringify(fins)); else oform.removeAttribute('data-finishes');
+      if (prod.perCoat) oform.setAttribute('data-per-coat', ''); else oform.removeAttribute('data-per-coat');
       if (l2 !== null) oform.setAttribute('data-layer2', l2); else oform.removeAttribute('data-layer2');
       if (prod.ready) { oform.setAttribute('data-ready', ''); oform.setAttribute('data-lead', prod.leadWeeks || ''); oform.setAttribute('data-ready-note', L(prod, 'readyNote') || ''); }
       var sz = prod.size || [];

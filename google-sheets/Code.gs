@@ -50,19 +50,18 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   // "מלאי או ייצור": לרהיט שמסומן "מוכן במלאי" הלקוח בוחר: "מהמלאי" (הרהיט הגמור מהסדנה) או "ייצור חדש".
   'מלאי או ייצור'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
-// עמודות 1–10: ייצור והזמנות. עמודות 11 ואילך: מה שמוצג באתר. "הערות לייצור" ו"ימי עבודה" לא נשלחים לאתר.
-const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'גימור', 'ימי עבודה משוערים', 'הערות לייצור', 'מחיר (₪)',
+// עמודות 1–8: ייצור והזמנות. עמודות 9 ואילך: מה שמוצג באתר. "הערות לייצור" לא נשלחות לאתר.
+const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'הערות לייצור', 'מחיר (₪)',
   'הצג באתר', 'חדר', 'חדש', 'שם באנגלית', 'תיאור', 'תיאור באנגלית', 'עץ באנגלית', 'הערת מידה', 'הערת מידה באנגלית',
   'זמן הכנה (שבועות)', 'סוג טיפול', 'תמונות', 'תוכנית בנייה',
   // "מוכן במלאי" = כן: רהיט גמור שכבר נמצא בסדנה (דגם תצוגה, החזרה, יחידה אחת). מופיע באתר תחת "מוכן עכשיו".
   'מוכן במלאי', 'הערת מלאי', 'הערת מלאי באנגלית',
   // ריק = לא מציעים הרכבה למוצר הזה. 0 = הרכבה כלולה. מספר = תוספת מחיר להרכבה (המחיר באתר הוא מחיר הקיט).
   'מחיר הרכבה (₪)',
-  // בחירת גימור בהזמנה (לא חובה): עד 3 גימורים (א, ב, ג). שם ריק = לא מוצע. מחיר ריק או 0 = כלול במחיר. מספר = תוספת.
-  // "מחיר שכבה שנייה": ריק = רק שכבה אחת, בלי בחירה. 0 = שכבה שנייה בחינם. מספר = תוספת לשכבה שנייה.
-  'גימור א', 'גימור א באנגלית', 'מחיר גימור א (₪)', 'גימור ב', 'גימור ב באנגלית', 'מחיר גימור ב (₪)', 'מחיר שכבה שנייה (₪)',
-  // גימור שלישי (נוסף בסוף כדי לא להזיז עמודות קיימות). בלי גימורים בכלל, האתר מציע: צבע אטום / צבע חצי שקוף / לכה שקופה.
-  'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)',
+  // בחירת גימור בהזמנה: "גימורים" = רשימה מופרדת בפסיקים (למשל: צבע אטום, צבע חצי שקוף, לכה שקופה). הלקוח בוחר אחד + 1 או 2 שכבות (שתי השכבות מאותו גימור).
+  // "גימורים באנגלית" = אותה רשימה באותו סדר (לא חובה). "מחיר לשכבה": מחיר לכל שכבה (2 שכבות = פעמיים). ריק = המחיר יאושר מול הלקוח. 0 = כלול.
+  // רשימה ריקה = האתר מציע: צבע אטום / צבע חצי שקוף / לכה שקופה.
+  'גימורים', 'גימורים באנגלית', 'מחיר לשכבה (₪)',
   // מבצע: "מחיר לפני הנחה" גבוה מ"מחיר (₪)" = המוצר במבצע. האתר מציג את המחיר הישן מחוק ומופיע בעמוד "מבצעים". ריק = לא במבצע.
   // ההזמנה תמיד לפי "מחיר (₪)".
   'מחיר לפני הנחה (₪)', 'הערת מבצע', 'הערת מבצע באנגלית'];
@@ -107,6 +106,8 @@ function setup() {
 
   const products = getOrCreate_(ss, SHEETS.PRODUCTS, PRODUCT_HEADERS);
   products.setFrozenRows(1);
+  migrateFinishColumns_(products);
+  removeOldProductColumns_(products);
   // גיליון קיים: עדכון שמות העמודות והוספת עמודת המחיר (בלי לגעת בנתונים)
   products.getRange(1, 1, 1, PRODUCT_HEADERS.length).setValues([PRODUCT_HEADERS]).setFontWeight('bold').setBackground('#F1EDE6');
   const yesNo = SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build();
@@ -116,7 +117,7 @@ function setup() {
   products.getRange(2, PCOL['חדר'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(ROOMS), true).build());
   products.getRange(2, PCOL['סוג טיפול'] + 1, 499, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(CARE_TYPES), true).build());
   if (products.getLastRow() < 2) {
-    products.appendRow(['balcony-bench', 'ספסל מרפסת עם אחסון', 120, 45, 46, 'איורוקו', 'שמן חוץ, 2 שכבות', 4, 'לבדוק ישרות הארגז לפני הדבקת הרצפה', '',
+    products.appendRow(['balcony-bench', 'ספסל מרפסת עם אחסון', 120, 45, 46, 'איורוקו', 'לבדוק ישרות הארגז לפני הדבקת הרצפה', '',
       'כן', 'מרפסת וגינה', 'כן', 'Balcony bench with storage', 'מושיב שניים, מסתיר את הכריות בפנים, ועומד בשמש ובאוויר הים.',
       'Seats two, hides the cushions inside, and shrugs off sun and sea air.', 'Iroko', '', '', '3–4', 'חוץ', '', 'balcony-bench']);
   }
@@ -360,7 +361,6 @@ function saveOrder_(p) {
   }
   row[COL['מחיר (₪)'] - 1] = price;
   row[COL['עץ'] - 1] = clean_(p.wood) || (product ? product.wood : '');
-  row[COL['גימור'] - 1] = product ? product.finish : '';
   // גימור ושכבות: המחיר נלקח מלשונית "מוצרים" (לא מהאתר)
   const fin = finishFor_(product, p, notes);
   if (fin.name) row[COL['גימור'] - 1] = fin.name;
@@ -421,7 +421,9 @@ function finishFor_(product, p, notes) {
   if (list.length) {
     let f = list.filter(function (x) { return x.key === key; })[0];
     if (!f) { f = list[0]; if (key) notes.push('הגימור שנבחר באתר (' + (clean_(p.finish_name) || key) + ') לא נמצא, נרשם ' + f.name_he + ', לבדוק'); }
-    out.name = f.name_he; extra += Number(f.price) || 0; known = true;
+    out.name = f.name_he; known = true;
+    if (f.price !== null && f.price !== undefined) extra += Number(f.price) || 0;
+    else { extra += num_(p.finish_price) || 0; notes.push('אין "מחיר לשכבה" למוצר בלשונית "מוצרים", המחיר יאושר מול הלקוח'); }
   } else if (key) {
     out.name = clean_(p.finish_name) || key; extra += num_(p.finish_price) || 0; known = true;
     notes.push('אין גימורים למוצר בלשונית "מוצרים", הגימור והמחיר נלקחו מהאתר, לבדוק');
@@ -429,7 +431,7 @@ function finishFor_(product, p, notes) {
   if (wantLayers === 2) {
     const l2 = product ? product.layer2Price : null;
     if (l2 !== null && l2 !== undefined) extra += Number(l2) || 0;
-    else { extra += num_(p.layer_price) || 0; notes.push('הלקוח ביקש 2 שכבות גימור ואין "מחיר שכבה שנייה" בלשונית "מוצרים", לבדוק'); }
+    else { extra += num_(p.layer_price) || 0; notes.push('הלקוח ביקש 2 שכבות גימור ואין "מחיר לשכבה" בלשונית "מוצרים", לבדוק'); }
     known = true;
   }
   if (known) {
@@ -438,6 +440,39 @@ function finishFor_(product, p, notes) {
   }
   return out;
 }
+/** מעבר מהמבנה הישן (גימור א/ב/ג + מחיר לכל גימור + מחיר שכבה שנייה) למבנה החדש (רשימה אחת + מחיר לשכבה).
+ *  רץ מתוך setup, רק אם בגיליון עדיין יש עמודת "גימור א". הנתונים נשמרים: השמות מתאחדים לרשימה,
+ *  המחיר לשכבה = "מחיר שכבה שנייה" (ואם ריק: "מחיר גימור א"). העמודות הישנות נמחקות. */
+function migrateFinishColumns_(sh) {
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const at = function (h) { return head.indexOf(h); };
+  if (at('גימור א') < 0) return false;
+  const n = Math.max(sh.getLastRow() - 1, 0);
+  if (n) {
+    const rows = sh.getRange(2, 1, n, head.length).getValues();
+    const v = function (r, h) { const i = at(h); return i < 0 || r[i] === null || r[i] === undefined ? '' : String(r[i]).trim(); };
+    const out = rows.map(function (r) {
+      const he = ['א', 'ב', 'ג'].map(function (k) { return v(r, 'גימור ' + k); });
+      const en = ['א', 'ב', 'ג'].map(function (k, i) { return he[i] ? (v(r, 'גימור ' + k + ' באנגלית') || he[i]) : ''; });
+      const price = v(r, 'מחיר שכבה שנייה (₪)') !== '' ? v(r, 'מחיר שכבה שנייה (₪)') : v(r, 'מחיר גימור א (₪)');
+      const enList = en.filter(String), heList = he.filter(String);
+      return [heList.join(', '), enList.join(', ') === heList.join(', ') ? '' : enList.join(', '), price];
+    });
+    sh.getRange(2, at('גימור א') + 1, n, 3).setValues(out);   // גימור א | גימור א באנגלית | מחיר גימור א → גימורים | גימורים באנגלית | מחיר לשכבה
+  }
+  ['גימור ב', 'גימור ב באנגלית', 'מחיר גימור ב (₪)', 'מחיר שכבה שנייה (₪)', 'גימור ג', 'גימור ג באנגלית', 'מחיר גימור ג (₪)']
+    .map(at).filter(function (i) { return i >= 0; }).sort(function (a, b) { return b - a; })
+    .forEach(function (i) { sh.deleteColumn(i + 1); });
+  return true;
+}
+
+/** עמודות שהוסרו מלשונית מוצרים ("גימור", "ימי עבודה משוערים"): נמחקות מגיליון קיים בהרצת setup. */
+function removeOldProductColumns_(sh) {
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  ['גימור', 'ימי עבודה משוערים'].map(function (h) { return head.indexOf(h); }).filter(function (i) { return i >= 0; })
+    .sort(function (a, b) { return b - a; }).forEach(function (i) { sh.deleteColumn(i + 1); });
+}
+
 /** שם הגימור בשפת הלקוח (בגיליון נשמר בעברית) */
 function finishName_(o, he) {
   if (he || !o.finish) return o.finish;
@@ -1284,7 +1319,7 @@ function publicProducts_() {
       leadWeeks: g(r, 'זמן הכנה (שבועות)'), care: CARE_TYPES[g(r, 'סוג טיפול')] || 'indoor',
       ready: g(r, 'מוכן במלאי') === 'כן', readyNote: g(r, 'הערת מלאי באנגלית') || g(r, 'הערת מלאי'), readyNote_he: g(r, 'הערת מלאי'),
       price: n(r, 'מחיר (₪)'), assemblyPrice: n(r, 'מחיר הרכבה (₪)'),
-      finishes: finishesOf_(r), layer2Price: n(r, 'מחיר שכבה שנייה (₪)'), checkout: { url: '' }, photos: photos,
+      finishes: finishesOf_(r), layer2Price: coatPrice_(r), perCoat: finishList_(r[PCOL['גימורים']]).length > 0, checkout: { url: '' }, photos: photos,
       wasPrice: (function () { const w = n(r, 'מחיר לפני הנחה (₪)'), p = n(r, 'מחיר (₪)'); return w && p && w > p ? w : null; })(),
       dealNote: g(r, 'הערת מבצע באנגלית') || g(r, 'הערת מבצע'), dealNote_he: g(r, 'הערת מבצע')
     };
@@ -1294,23 +1329,22 @@ function publicProducts_() {
 }
 function clearProductsCache_() { try { CacheService.getScriptCache().remove('products'); } catch (e) { /* ignore */ } }
 
-/** הגימורים של שורת מוצר: [{ key: 'a'|'b'|'c', name, name_he, price }] (רק אלה שיש להם שם) */
+/** הגימורים של שורת מוצר: [{ key: 'f1', 'f2'…, name, name_he, price }]. price = מחיר לשכבה (null = יאושר מול הלקוח). */
+function finishList_(v) { return String(v === null || v === undefined ? '' : v).split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(String); }
+function coatPrice_(r) { const v = r[PCOL['מחיר לשכבה (₪)']]; return v === '' || v === null || v === undefined ? null : (Number(num_(v)) || 0); }
 function finishesOf_(r) {
-  const g = function (h) { const v = r[PCOL[h]]; return v === null || v === undefined ? '' : String(v).trim(); };
-  return ['א', 'ב', 'ג'].map(function (k, i) {
-    const he = g('גימור ' + k);
-    if (!he) return null;
-    return { key: 'abc'.charAt(i), name: g('גימור ' + k + ' באנגלית') || he, name_he: he, price: Number(num_(r[PCOL['מחיר גימור ' + k + ' (₪)']])) || 0 };
-  }).filter(Boolean);
+  const he = finishList_(r[PCOL['גימורים']]), en = finishList_(r[PCOL['גימורים באנגלית']]), price = coatPrice_(r);
+  return he.map(function (name, i) { return { key: 'f' + (i + 1), name: en[i] || name, name_he: name, price: price }; });
 }
 function getProduct_(id) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.PRODUCTS);
   if (!id || !sh || sh.getLastRow() < 2) return null;
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PRODUCT_HEADERS.length).getValues().filter(function (x) { return String(x[0]).trim() === id; })[0];
-  return r ? { id: r[0], name: r[1], L: r[2], W: r[3], H: r[4], wood: r[5], finish: r[6], days: r[7], notes: r[8], price: num_(r[9]),
+  const c = function (h) { return r[PCOL[h]]; };
+  return r ? { id: c('מזהה מוצר'), name: c('שם'), L: c('אורך (ס"מ)'), W: c('עומק (ס"מ)'), H: c('גובה (ס"מ)'), wood: c('עץ'), finish: '', notes: c('הערות לייצור'), price: num_(c('מחיר (₪)')),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
     finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן',
-    layer2Price: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PCOL['מחיר שכבה שנייה (₪)']]) } : null;
+    layer2Price: coatPrice_(r) } : null;
 }
 function markPaidFromProvider_(p) {
   if (!CONFIG.PAYMENT_TOKEN || p.token !== CONFIG.PAYMENT_TOKEN) return { ok: false, error: 'unauthorized' };

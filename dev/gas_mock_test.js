@@ -8,7 +8,7 @@ Sheet.prototype = {
   getName() { return this.name; }, getSheetId() { return this.id; },
   setRightToLeft() { return this; }, clear() { this.rows = []; return this; }, setFrozenRows() { return this; }, setConditionalFormatRules() { return this; }, setColumnWidth() { return this; },
   getLastRow() { return this.rows.length; }, getLastColumn() { return Math.max(0, ...this.rows.map(r => r.length)); },
-  appendRow(r) { this.rows.push(r.slice()); return this; },
+  appendRow(r) { this.rows.push(r.slice()); return this; }, deleteColumn(c) { this.rows.forEach(r => r.splice(c - 1, 1)); return this; },
   getRange(a, b, c, d) {
     const sh = this;
     if (typeof a === 'string') return rangeObj(sh, 2, 1, 999, 20);
@@ -69,14 +69,14 @@ ctx.setup();
   console.log('products feed:', JSON.stringify(out.products));
   assert.ok(out.ok && out.products.length === 1 && out.products[0].room === 'outdoor' && out.products[0].care === 'outdoor');
   assert.ok(!('notes' in out.products[0]) && !JSON.stringify(out).includes('לבדוק ישרות'), 'production notes must stay private');
-  sheets['מוצרים'].rows.push(['hidden-one', 'מוסתר', 1, 1, 1, '', '', '', '', 100, 'לא']);
-  sheets['מוצרים'].rows.push(['oak-shelf', 'מדף אלון', 90, 22, 4, 'אלון', '', '', '', 450]);
+  sheets['מוצרים'].rows.push(['hidden-one', 'מוסתר', 1, 1, 1, '', '', 100, 'לא']);
+  sheets['מוצרים'].rows.push(['oak-shelf', 'מדף אלון', 90, 22, 4, 'אלון', '', 450]);
   const out2 = JSON.parse(ctx.doGet({ parameter: { action: 'products' } }).s);
   console.log('ids:', out2.products.map(p => p.id).join(','), '| shelf:', JSON.stringify(out2.products[1]));
   assert.strictEqual(out2.products.map(p => p.id).join(','), 'balcony-bench,oak-shelf');
   assert.strictEqual(out2.products[0].ready, false, 'not ready by default');
-  { const row = sheets['מוצרים'].rows[3]; while (row.length < 26) row.push('');
-    row[23] = 'כן'; row[24] = 'דגם תצוגה, 10% הנחה'; row[25] = 'Display piece, 10% off'; }
+  { const row = sheets['מוצרים'].rows[3], PH = vm.runInContext('PRODUCT_HEADERS', ctx); while (row.length < PH.length) row.push('');
+    row[PH.indexOf('מוכן במלאי')] = 'כן'; row[PH.indexOf('הערת מלאי')] = 'דגם תצוגה, 10% הנחה'; row[PH.indexOf('הערת מלאי באנגלית')] = 'Display piece, 10% off'; }
   const out3 = JSON.parse(ctx.doGet({ parameter: { action: 'products' } }).s).products[1];
   console.log('ready piece:', out3.ready, out3.readyNote_he, '|', out3.readyNote);
   assert.ok(out3.ready === true && out3.readyNote_he === 'דגם תצוגה, 10% הנחה' && out3.readyNote === 'Display piece, 10% off', 'ready-now columns');
@@ -128,7 +128,7 @@ let r = orders.rows[orders.rows.length - 1];
 console.log('price from site:', r[15], '| note:', r[19]);
 assert.strictEqual(r[15], 2400); assert.ok(/מהאתר/.test(r[19]));
 // products tab price set -> sheet price wins, mismatch noted
-sheets['מוצרים'].rows[1][9] = 2600;
+sheets['מוצרים'].rows[1][vm.runInContext('PRODUCT_HEADERS', ctx).indexOf('מחיר (₪)')] = 2600;
 res = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'P2', phone: '0521111111', product_id: 'balcony-bench', subtotal: '1' } }).s);
 r = orders.rows[orders.rows.length - 1];
 console.log('price from sheet:', r[15], '| note:', r[19]);
