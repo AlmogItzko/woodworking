@@ -404,11 +404,13 @@ function saveOrder_(p) {
     }
   }
   row[COL['הערות פנימיות'] - 1] = notes.join(' · ');
+  row[COL['דף עבודה'] - 1] = WORKPLAN_PENDING;     // דף העבודה נוצר ברקע תוך כדקה (הלקוח לא מחכה לו)
   for (let i = 0; i < ORDER_HEADERS.length; i++) if (row[i] === undefined) row[i] = '';
   sh.appendRow(row);
   const newRow = sh.getLastRow();
   try { notifyNewOrder_(id, p, newRow); } catch (e) { console.error(e); }
   try { sendReceipt_(newRow); } catch (e) { console.error(e); }
+  try { scheduleWorkplans_(); } catch (e) { console.error(e); }
   return { ok: true, id: id };
 }
 
@@ -530,7 +532,7 @@ function onStatusEdit(e) {
   if (String(e.value) === CONFIG.CANCELLED_STATUS) { releaseCoupon_(row); return; }
   if (String(e.value) === CONFIG.PRODUCTION_STATUS) { productionUpdate_(row, false); return; }
   if (String(e.value) !== CONFIG.PAID_STATUS) return;
-  if (sh.getRange(row, COL['דף עבודה']).getValue()) return;       // כבר נוצר
+  if (hasWorkplan_(sh, row)) return;       // כבר נוצר
   createWorkOrder_(row);
 }
 
@@ -850,12 +852,37 @@ function readOrder_(row) {
     layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח'), stock: g('מלאי או ייצור') };
 }
 
+/* ======================= דף עבודה לכל הזמנה חדשה ======================= */
+// הזמנה חדשה נשמרת עם "בהכנה…" בעמודה "דף עבודה". טריגר חד־פעמי (כדקה אחרי) יוצר את ה-PDF
+// <מספר הזמנה>_workplan.pdf, שם את הקישור בשורה ושולח אותו במייל לבעל העסק. ב"שולם" לא נוצר שוב (אלא אם עוד לא נוצר).
+const WORKPLAN_PENDING = 'בהכנה…';
+function workplanName_(id) { return String(id || '').trim() + '_workplan'; }
+function hasWorkplan_(sh, row) { const v = String(sh.getRange(row, COL['דף עבודה']).getValue() || '').trim(); return !!v && v !== WORKPLAN_PENDING; }
+function scheduleWorkplans_() {
+  const waiting = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'makePendingWorkplans'; });
+  if (!waiting) ScriptApp.newTrigger('makePendingWorkplans').timeBased().after(60 * 1000).create();
+}
+/** רץ מהטריגר: יוצר דף עבודה לכל הזמנה שמסומנת "בהכנה…" (לא להזמנות שבוטלו). */
+function makePendingWorkplans() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'makePendingWorkplans') ScriptApp.deleteTrigger(t); });
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues();
+  let made = 0;
+  vals.forEach(function (r, i) {
+    if (String(r[COL['דף עבודה'] - 1]).trim() !== WORKPLAN_PENDING) return;
+    if (String(r[COL['סטטוס'] - 1]).trim() === CONFIG.CANCELLED_STATUS) { sh.getRange(i + 2, COL['דף עבודה']).setValue(''); return; }
+    try { createWorkOrder_(i + 2); made++; } catch (e) { console.error(e); }   // נכשל: נשאר "בהכנה…" ו"שולם" ייצור אותו
+  });
+  return made;
+}
+
 function createWorkOrder_(row) {
   const o = readOrder_(row);
   const product = getProduct_(o.productId) || {};
   const cuts = computeCuts(loadTemplate_(o.productId), o.L * 10, o.W * 10, o.H * 10);
   const folder = getFolder_();
-  const doc = DocumentApp.create('דף עבודה ' + o.id + ' — ' + o.product);
+  const doc = DocumentApp.create(workplanName_(o.id));
   const body = doc.getBody();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(40).setMarginRight(40);
   const rtl = function (el) { if (el.setLeftToRight) el.setLeftToRight(false); return el; };
@@ -902,7 +929,7 @@ function createWorkOrder_(row) {
 
   const file = DriveApp.getFileById(doc.getId());
   file.moveTo(folder);
-  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName('דף עבודה ' + o.id + '.pdf');
+  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName(workplanName_(o.id) + '.pdf');
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   sh.getRange(row, COL['דף עבודה']).setValue(pdf.getUrl());
   MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + o.product, 'דף העבודה מצורף. גרסה לעריכה: ' + doc.getUrl(),
@@ -1363,7 +1390,7 @@ function markPaidFromProvider_(p) {
   if (idx === -1) return { ok: false, error: 'order not found' };
   const row = idx + 2;
   sh.getRange(row, COL['סטטוס']).setValue(CONFIG.PAID_STATUS);
-  if (!sh.getRange(row, COL['דף עבודה']).getValue()) createWorkOrder_(row);
+  if (!hasWorkplan_(sh, row)) createWorkOrder_(row);
   return { ok: true };
 }
 function nextOrderId_(sh) {

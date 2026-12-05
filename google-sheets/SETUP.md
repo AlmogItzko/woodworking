@@ -4,7 +4,7 @@ When setup is done:
 - Every order from the website arrives as a row in the Sheet, and you get an email.
 - Every newsletter sign-up goes to its own tab.
 - Marking an order **"אושר"** (approved) emails the customer the total and a payment link.
-- Marking an order **"שולם"** (paid) creates a work sheet (PDF) with every cut for that product. It is saved to Drive and emailed to you.
+- Every new order gets a work sheet (PDF named `<order number>_workplan.pdf`) with every cut, finish + coats, delivery or pickup and assembly, about a minute after it arrives (the **דף עבודה** column shows `בהכנה…` until then). It is saved to Drive, linked in the row and emailed to you. Marking **"שולם"** (paid) makes it only if it wasn't made yet; to refresh it after changes use the menu *יצירת דף עבודה לשורה המסומנת*.
 
 Time needed: about 15 minutes. You need a Google account (ideally the business account).
 
@@ -81,9 +81,9 @@ One row per product. Columns 1–10 are for orders and production. Columns 11 on
 ## Step 6: Test
 1. On the website, open a product page and send a test order.
 2. Check the shop shows only your products from the מוצרים (products) tab.
-3. Within a few seconds of ordering: a new row in **הזמנות** (orders), with the size and price already filled in, and a "הזמנה חדשה SH-…" (new order) email.
+3. Within a few seconds of ordering: a new row in **הזמנות** (orders), with the size and price already filled in, and a "הזמנה חדשה SH-…" (new order) email. About a minute later the **דף עבודה** (work sheet) column changes from `בהכנה…` to a link, and you get an email with `SH-…_workplan.pdf`. (The first time, Google may ask you to allow the script to manage triggers: allow it.)
 4. Change the row's status to **"אושר"** (approved). The test email address gets a confirmation email.
-5. Change the status to **"שולם"** (paid). Within about 30 seconds you get an email with the work sheet PDF, and its link appears in the **דף עבודה** (work sheet) column.
+5. Change the status to **"שולם"** (paid). The work sheet is not made again (it already exists).
 6. Sign up to the newsletter on the website and check the address appears in **ניוזלטר** (newsletter).
 
 ---

@@ -52,7 +52,7 @@ Add a line to **Change log** at the bottom whenever you change something.
 - Prices and sizes in orders come from the מוצרים tab (trusted), not from the browser.
 - **Kit pricing:** the product price is the self-assembly kit price. Optional assembly add-on: מוצרים column "מחיר הרכבה (₪)" (empty = not offered, 0 = free); `SITE.assembly.zones` can limit it to some delivery areas later. Customers choose delivery or pickup; no assembly with pickup.
 - **Finish choice:** מוצרים columns 'גימור א/ב/ג' (+ English name, price) and 'מחיר שכבה שנייה (₪)'; without them the site uses `SITE.finishOptions` (צבע אטום / צבע חצי שקוף / לכה שקופה, not on boards). Order form: two dropdowns, finish + 1 or 2 coats; orders get 'שכבות גימור' and 'תוספת גימור (₪)' (prices from the Sheet).
-- Emails: owner notification + customer receipt on order; confirmation with payment link on status אושר; work-order PDF on status שולם.
+- Emails: owner notification + customer receipt on order; work plan PDF (`<order>_workplan.pdf`) ~1 minute after each new order (background trigger; status שולם makes it only if missing); confirmation with payment link on status אושר.
 - Full guide: `google-sheets/SETUP.md`.
 
 ## 6. Quality bar
@@ -100,6 +100,7 @@ node dev/gas_mock_test12.js             # phone check in the Sheet (Apps Script)
 python3 dev/unsub_test.py               # unsubscribe page: button, done / bad link / Sheet down, focus moves to the result
 python3 dev/email_check_test.py         # order + newsletter forms: wrong/typo emails refused with 'Did you mean …?', domain lookup
 python3 dev/percoat_test.py             # order form + product page: finish price per coat (1 coat = price, 2 coats = twice)
+node dev/gas_mock_test13.js             # work plan (<order>_workplan.pdf) made in the background for every new order (Apps Script)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
