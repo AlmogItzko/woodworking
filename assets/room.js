@@ -27,6 +27,8 @@
     var pos = { x: 0, y: 0 }, cur = null, base = 1, pxPerCm = 0, rig = null;
     function place() { piece.style.left = pos.x + 'px'; piece.style.top = pos.y + 'px'; }
     function center() { var r = canvas.getBoundingClientRect(); pos = { x: r.width / 2, y: r.height * 0.62 }; place(); }
+    // first look: the piece takes at most ~55% of the picture width (big pieces on a phone fitted the whole box)
+    function fit(w) { var cw = canvas.getBoundingClientRect().width; return w > 0 && cw > 0 ? Math.min(1, cw * 0.55 / w) : 1; }
     function lengthCm(p) { var n = Number((p.size || [])[0]); return n > 0 ? n : 100; }
     function apply() {
       var u = Number(size.value) / 100;
@@ -49,10 +51,10 @@
         Array.prototype.forEach.call(faces, function (f) { var r = f.getBoundingClientRect(); if (r.width) { x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); } });
         var w = x1 > x0 ? x1 - x0 : 300;
         st.dataset.pxPerCm = w / lengthCm(cur);
-        base = 1;
+        st.dataset.w = w; base = fit(w);
       } else {
         var img = document.createElement('img'); img.className = 'room-cut'; img.alt = ''; img.src = /^(https?:)?\/\//.test(cur.photos[0].src) ? cur.photos[0].src : ROOT + cur.photos[0].src;
-        piece.appendChild(img); img.dataset.pxPerCm = 260 / lengthCm(cur);
+        piece.appendChild(img); img.dataset.pxPerCm = 260 / lengthCm(cur); img.dataset.w = 260; base = fit(260);
       }
       var grab = document.createElement('div'); grab.className = 'room-grab'; piece.appendChild(grab);
       if (pxPerCm) trueScale(); else apply();
@@ -66,7 +68,7 @@
       var f = e.target.files && e.target.files[0]; if (!f) return;
       var old = canvas.querySelector('img.room-bg'); if (old) { URL.revokeObjectURL(old.src); old.remove(); }
       var img = document.createElement('img'); img.className = 'room-bg'; img.alt = HE ? 'התמונה של החדר שלכם' : 'Your room photo';
-      img.onload = function () { $('[data-room-empty]').hidden = true; canvas.classList.add('has-photo'); center(); pxPerCm = 0; base = 1; apply(); };
+      img.onload = function () { $('[data-room-empty]').hidden = true; canvas.classList.add('has-photo'); center(); pxPerCm = 0; var inner = piece.firstElementChild; base = fit(Number(inner && inner.dataset.w) || 0); apply(); };
       img.src = URL.createObjectURL(f); canvas.insertBefore(img, canvas.firstChild);
     });
     sel.addEventListener('change', show);

@@ -21,6 +21,8 @@ async def main():
                 check(await pg.locator('[data-room-piece] .face').count() > 10, f'{lang} {vw}: 3D model drawn')
                 await pg.set_input_files('#rm-photo', PHOTO); await pg.wait_for_timeout(500)
                 check(await pg.evaluate("!!document.querySelector('img.room-bg') && document.querySelector('img.room-bg').src.startsWith('blob:')"), f'{lang} {vw}: photo shown from the device (blob)')
+                fb = await pg.evaluate("(() => { const c = document.querySelector('[data-room-canvas]').getBoundingClientRect(); let a = 1e9, z = -1e9, t = 1e9, u = -1e9; document.querySelectorAll('[data-room-piece] .face').forEach(f => { const b = f.getBoundingClientRect(); if (b.width) { a = Math.min(a, b.left); z = Math.max(z, b.right); t = Math.min(t, b.top); u = Math.max(u, b.bottom); } }); return [a - c.left, z - c.left, t - c.top, u - c.top, c.width, c.height]; })()")
+                check(fb[0] >= 0 and fb[2] >= 0 and fb[1] <= fb[4] and (fb[1] - fb[0]) <= fb[4] * 0.6 and 0 < (fb[2] + fb[3]) / 2 < fb[5], f'{lang} {vw}: piece starts inside the photo, centred, not too big {[round(x) for x in fb]}')
                 await pg.evaluate("document.documentElement.style.scrollBehavior='auto'; document.querySelector('[data-room-piece]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(100)
                 box = await pg.locator('[data-room-piece]').bounding_box()
                 x0 = await pg.evaluate("parseFloat(document.querySelector('[data-room-piece]').style.left)")

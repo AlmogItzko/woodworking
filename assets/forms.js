@@ -73,7 +73,7 @@
 
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  document.querySelectorAll('form[data-form]').forEach(function (form) {
+  document.querySelectorAll('form[data-form]').forEach(function (form, formNo) {
     var kind = form.getAttribute('data-form');
     var status = form.querySelector('[data-status]');
     if (!status) { status = document.createElement('p'); status.setAttribute('data-status', ''); form.appendChild(status); }
@@ -81,6 +81,8 @@
     var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([name="bot-field"]),select,textarea'));
     form.noValidate = true;
     fields.forEach(function (f) {
+      // pages with two newsletter forms: give id-less fields (e.g. the consent box) their own id, so each error shows in its own form
+      if (!f.id && f.name) f.id = 'f' + formNo + '-' + f.name;
       // re-check while typing (not on blur), so the layout doesn't shift under the user's click on Send
       f.addEventListener(f.type === 'checkbox' || f.tagName === 'SELECT' ? 'change' : 'input', function () { if (f.getAttribute('aria-invalid')) setError(f, check(f)); });
     });
