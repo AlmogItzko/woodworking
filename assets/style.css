@@ -403,6 +403,11 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 .product .p-ready{margin:2px 0 0;color:var(--ink);font-size:15px}
 .product .plan-link{position:relative;z-index:2}
 .ph img + .ph-fallback{display:none}
+/* no photo yet: a plain wood-coloured block, no builder's label (labels only in preview mode: add ?preview to the address) */
+.ph .ph-note{display:none}
+.show-ph-notes .ph .ph-note{display:block}
+.show-ph-notes .ph img + .ph-fallback{display:none}
+.ph:not(:has(> img)){background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(0,0,0,.10)),repeating-linear-gradient(100deg,rgba(0,0,0,0) 0 22px,rgba(60,36,18,.07) 22px 24px,rgba(0,0,0,0) 24px 41px,rgba(255,240,220,.06) 41px 42px),#B58A60 !important}
 
 /* product page */
 .product-layout{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start}

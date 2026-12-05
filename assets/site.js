@@ -80,6 +80,11 @@
   }
 
   /* ---------- global ---------- */
+  // preview mode for the owner: ?preview in the address shows the 'Photo: …' notes on empty photo boxes (kept while browsing)
+  try {
+    if (/[?&]preview\b/.test(location.search)) sessionStorage.setItem('shoresh-preview', '1');
+    if (sessionStorage.getItem('shoresh-preview')) document.documentElement.classList.add('show-ph-notes');
+  } catch (e) { if (/[?&]preview\b/.test(location.search)) document.documentElement.classList.add('show-ph-notes'); }
   var tog = $('.menu-toggle'), nav = $('.nav');
   if (tog && nav) {
     var setNav = function (o) { nav.classList.toggle('open', o); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); };
