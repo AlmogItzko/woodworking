@@ -660,6 +660,17 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
   .products .ready-badge{top:8px;inset-inline-end:8px;padding:4px 9px}
   .products .product .p-meta{font-size:var(--t-small)}
   .products .plan-link{min-height:32px;line-height:1.35}
+  /* build plans (plans page catalogue, 'more plans'): also 2 per row, smaller 3D preview, price above a full-width button */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .grid .card .stage{height:150px}
+  .grid .card .stage .origin{transform:scale(0.6)}
+  .grid .card .level{top:8px;inset-inline-start:8px;padding:3px 8px;font-size:var(--t-xs)}
+  .grid .card-body{padding:12px 12px 14px;gap:4px}
+  .grid .card-body h3{font-size:var(--t-body);line-height:1.3}
+  .grid .card-meta{margin:0 0 8px;font-size:var(--t-xs)}
+  .grid .card-foot{flex-direction:column;align-items:stretch;gap:8px}
+  .grid .card-foot .price{font-size:var(--t-body)}
+  .grid .card-foot .btn{width:100%;padding:10px 8px}
   /* bigger tap targets in the footer */
   .site-footer nav{gap:0 18px}
   .site-footer nav a{min-height:44px}

@@ -134,7 +134,7 @@
       '<div class="stage"><span class="level">' + esc(T.level[p.level]) + '</span></div>' +
       '<div class="card-body">' +
       '<h3><a href="plan.html#' + encodeURIComponent(p.id) + '">' + esc(L(p, 'name')) + '</a></h3>' +
-      '<p class="card-meta">' + esc(p.size.split(' ')[0]) + ' mm · ' + esc(T.time[p.time]) + ' · ' + esc(T.tools[p.tools]) + '</p>' +
+      '<p class="card-meta">' + esc(p.size.split(' ')[0]) + (HE ? ' מ״מ · ' : ' mm · ') + esc(T.time[p.time]) + ' · ' + esc(T.tools[p.tools]) + '</p>' +
       '<div class="card-foot"><span class="price">' + esc(CO.priceText(p, 'digital')) + '</span>' +
       '<a class="btn btn-accent" data-buy>' + esc(T.buyPlan) + '</a></div></div>';
     Model3D.mount($('.stage', art), p.model, { mode: 'static', rig: 'rig-card', scale: CARD_SCALE[p.model] || 0.6 });
