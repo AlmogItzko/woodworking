@@ -128,6 +128,23 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
   - **ארכיון הזמנות**: archived orders (PDF + Sheet).
   - Menu *סידור תיקיית הדרייב* (also run by `setup`) moves older loose files into these folders and creates the "קרא אותי" doc. Safe to run again; other files are left alone.
 
+### Order tracking: what is urgent, new, late or waiting
+All of this fills itself in. Run **setup** once after pasting the new code (adds the columns, the settings rows and the morning trigger).
+- **Row colour = status.** Every status has its own soft colour (hover over the **סטטוס** header for the key): חדש yellow, בבירור light purple, אושר light orange, ממתין לתשלום light red, שולם green, בייצור blue, מוכן למשלוח teal, נמסר / נסגר grey, בוטל grey with grey text.
+- **דחיפות** (urgency) column, also shown as the colour of the **order number** (column A):
+  - 🔴 late, or the delivery date (**תאריך אספקה**) is in 3 days or less (e.g. '🔴 אספקה מחר', '🔴 באיחור יומיים');
+  - 🟠 delivery date this week (up to 7 days);
+  - 🔵 new order, not handled yet (status חדש);
+  - ⚪ waiting for the customer: payment (אושר / ממתין לתשלום) or pickup (מוכן למשלוח + איסוף עצמי);
+  - empty: in work with no time pressure, or finished.
+  It updates when you change the status, the delivery date or אופן קבלה, every morning, and from menu *עדכון דחיפות עכשיו*.
+- **Date of every step:** **תאריך אושר / שולם / בייצור / מוכן למשלוח / נמסר** get the date and time when the status changes to that step (ממתין לתשלום keeps the approval date; נסגר fills נמסר only if empty).
+- **וואטסאפ** column: a '💬 וואטסאפ' link per order. Click → WhatsApp opens to that customer with 'שלום <name>, לגבי הזמנה SH-… (<product>)' ready (English for English orders). The same link is next to the phone in the new-order email.
+- **Possible double order:** a new order with the same phone and the same product as an open order from the last 48 hours gets 'ייתכן שכפולה של SH-…' in **הערות פנימיות**, and the new-order email starts with ⚠️ and a 'שימו לב' line. Nothing is deleted: you decide.
+- **'Ready' email:** when the status becomes **מוכן למשלוח**, the customer gets a short email once (date in **מייל מוכן נשלח**): pickup → 'ready for pickup' + the workshop address (`PICKUP_ADDRESS` in `CONFIG`, empty = 'we'll arrange the pickup') and how to coordinate; delivery → 'we'll contact you to arrange delivery' + the delivery date if filled. Turn off with `SEND_READY_EMAIL: false`.
+- **Automatic payment reminder:** every morning, orders in **אושר / ממתין לתשלום** for at least **'תזכורת תשלום אחרי (ימים)'** days (tab **הגדרות**, default 2, 0 = off), counted from **תאריך אושר** (older orders: **מייל אישור נשלח**), get one email with the total and the payment link (Hebrew/English). The date goes in **תזכורת תשלום נשלחה**, so it is sent once. Menu *תזכורת תשלום ללקוח (שורה מסומנת)* sends one now (also again).
+- **Morning email** (~07:00, `MORNING_HOUR` in `CONFIG`; **'מייל בוקר'** in **הגדרות**: כן / לא): late orders, orders to go out in the next 7 days, new orders not handled yet, orders waiting for payment (days since approval, ⏰ = past the reminder days), ready for pickup, in work, and the reminders sent that morning. Each order number links to its row. Not sent on a day with no open orders. Menu *שליחת מייל הבוקר עכשיו* sends it now.
+
 ### Approving an order
 1. Check the order. The price is already filled in from the Products tab. Correct **דמי משלוח (₪)** (shipping fee) if needed.
 2. If you have a payment link, paste it in **קישור לתשלום** (payment link).

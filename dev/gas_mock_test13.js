@@ -8,7 +8,7 @@ let triggers = [], created = 0, pdfNames = [], docNames = [];
 ctx.ScriptApp = {
   getProjectTriggers: () => triggers.slice(),
   deleteTrigger: t => { triggers = triggers.filter(x => x !== t); },
-  newTrigger: fn => { const b = { timeBased: () => b, after: () => b, forSpreadsheet: () => b, onEdit: () => b, create: () => { created++; const t = { getHandlerFunction: () => fn }; triggers.push(t); return t; } }; return b; }
+  newTrigger: fn => { const b = { timeBased: () => b, after: () => b, everyDays: () => b, atHour: () => b, forSpreadsheet: () => b, onEdit: () => b, create: () => { created++; const t = { getHandlerFunction: () => fn }; triggers.push(t); return t; } }; return b; }
 };
 const folder = { getName: () => 'f', createFile: () => ({ setName(n) { pdfNames.push(n); this.n = n; return this; }, getUrl() { return 'https://drive/' + this.n; }, getBlob: () => 'pdfblob' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
