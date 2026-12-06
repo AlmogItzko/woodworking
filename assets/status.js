@@ -23,6 +23,12 @@
   var idIn = form.querySelector('[name="id"]'), phIn = form.querySelector('[name="phone"]'), btn = form.querySelector('button'), msg = form.querySelector('[data-status]');
   // status.html#SH-2026-0007 (link from the emails) fills the order number
   var h = decodeURIComponent(location.hash.slice(1) || ''); if (/^SH-/i.test(h)) { idIn.value = h; }
+  // 'sh 2026 7', '2026–07', 'SH20260007' → 'SH-2026-0007' (the format in the Sheet); anything else is sent as typed
+  function normId(v) {
+    var s = String(v || '').trim().toUpperCase().replace(/[‐-―־]/g, '-').replace(/\s+/g, '');
+    var m = /^(?:SH)?-?(\d{4})-?(\d{1,4})$/.exec(s);
+    return m ? 'SH-' + m[1] + '-' + ('000' + m[2]).slice(-4) : s;
+  }
   function done() { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = T.btn; }
   function show(j) {
     if (j.status === 'בוטל') { out.innerHTML = '<p class="status-head">' + esc(T.order) + '<bdi dir="ltr">' + esc(j.id) + '</bdi></p><p>' + esc(T.cancelled) + '</p>'; }
@@ -42,7 +48,7 @@
   }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var id = idIn.value.trim(), ph = phIn.value.trim();
+    var id = normId(idIn.value), ph = phIn.value.trim();
     [idIn, phIn].forEach(function (i) { i.setAttribute('aria-invalid', i.value.trim() ? 'false' : 'true'); });
     if (!id || !ph) { msg.textContent = T.need; msg.dataset.state = 'error'; (id ? phIn : idIn).focus(); return; }
     // a phone with letters or fewer than 9 digits can't match an order: say so instead of 'not found'

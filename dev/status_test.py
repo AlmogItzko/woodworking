@@ -13,7 +13,7 @@ async def main():
         async def gas(route):
             u = route.request.url; asked.append(u)
             await asyncio.sleep(0.6)
-            if 'action=status' in u and 'phone=054' in u:
+            if 'action=status' in u and 'phone=054' in u and 'id=SH-2026-0007&' in u:
                 body = {'ok': True, 'id': 'SH-2026-0007', 'status': 'בייצור', 'steps': ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'], 'product': 'ספסל מרפסת', 'date': '2026-11-03', 'due': '2026-12-20', 'pickup': False}
             elif 'action=status' in u: body = {'ok': False, 'reason': 'notfound'}
             else: body = {'ok': True}
@@ -44,6 +44,13 @@ async def main():
                 await pg.fill('#st-phone', '052-0000000'); await pg.click('[data-status-form] button[type=submit]'); await pg.wait_for_timeout(1000)
                 m = await pg.inner_text('[data-status]')
                 check(await pg.evaluate("document.querySelector('[data-status-result]').hidden") and len(m) > 20, f'{lang} {vw}: not found → {m[:50]}')
+                # order number typed loosely (lower case, spaces, long dash, no zeros) still finds the order
+                for typed in ['sh 2026 7', '2026–07', 'SH20260007']:
+                    await pg.fill('#st-id', typed); await pg.fill('#st-phone', '054-1234567')
+                    await pg.click('[data-status-form] button[type=submit]'); await pg.wait_for_timeout(1000)
+                    check(not await pg.evaluate("document.querySelector('[data-status-result]').hidden") and 'SH-2026-0007' in await pg.inner_text('[data-status-result]'), f'{lang} {vw}: «{typed}» → order SH-2026-0007 found')
+                await pg.fill('#st-id', 'ABC'); await pg.click('[data-status-form] button[type=submit]'); await pg.wait_for_timeout(1000)
+                check(any('id=ABC&' in a for a in asked), f'{lang} {vw}: other text sent as typed')
                 await pg.close()
         check(any('action=status&id=SH-2026-0007&phone=054-1234567' in a for a in asked), 'asks the Sheet with id + phone')
         pg = await b.new_page(); await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
