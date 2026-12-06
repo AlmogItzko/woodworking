@@ -5,7 +5,8 @@ from playwright.async_api import async_playwright
 BASE = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }")
 i = BASE.index('window.PRODUCTS')
 SD = BASE[:i] + re.sub(r"(id: 'balcony-bench',[\s\S]*?assemblyPrice: )\d+(, price: )null", r"\g<1>200\g<2>2400", BASE[i:], count=1)
-SD = SD.replace("name_he: 'מרכז וגוש דן',      price: null", "name_he: 'מרכז וגוש דן',      price: 150")
+SD = re.sub(r"(name_he: 'מרכז וגוש דן',\s*price: )[^,]+", r"\g<1>150", SD, count=1)   # test price, whatever the real one is
+assert "price: 150" in SD, 'center zone price not set'
 ANSWERS = {
     'BALCONY200': {'ok': True, 'type': 'amount', 'value': 200, 'label': '₪200'},
     'DINING10': {'ok': False, 'reason': 'notapplicable', 'scope': 'dining'},
