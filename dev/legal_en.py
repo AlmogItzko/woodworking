@@ -120,7 +120,7 @@ TERMS = page('Terms of use',
 <li>You order by WhatsApp, by phone or with the form on the site. After we go over the details, we send you a transaction document with the description of the piece, the total price, payment terms, delivery date and cancellation terms. The transaction takes effect after you confirm it and pay [the deposit / the payment].</li>
 <li>Prices on the site are in Israeli new shekels [and include VAT / the business is VAT-exempt and does not charge VAT]. Delivery and assembly fees are given before you confirm the order.</li>
 <li>Every piece is handmade from solid wood. Differences in colour, grain and texture between the photos and the piece are natural and are not a defect.</li>
-<li>Estimated making time: [X] working days. Delivery and assembly: [areas, costs and dates].</li>
+<li>Estimated making time: up to 2 weeks, unless the product page says otherwise. Delivery and assembly: to all of Israel; the cost is shown in the order form before you send it.</li>
 </ul>
 
 <h2>3. Buying digital build plans</h2>
