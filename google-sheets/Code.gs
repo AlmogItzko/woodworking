@@ -123,23 +123,8 @@ function setup() {
   }
 
   const cuts = getOrCreate_(ss, SHEETS.CUTS, ['מזהה מוצר', 'סוג', 'חלק', 'כמות', 'נוסחת אורך (מ"מ)', 'נוסחת רוחב (מ"מ)', 'עובי (מ"מ)', 'חומר', 'הערה']);
-  if (cuts.getLastRow() < 2) {
-    // דוגמה לספסל המרפסת. L = אורך, W = עומק, H = גובה — כולם במ"מ, לפי מה שהוזמן.
-    // ⚠ זו תבנית לדוגמה בלבד: יש לבדוק אותה מול בנייה אמיתית לפני שימוש.
-    const rows = [
-      ['balcony-bench', 'חלק', 'רגל', 4, 'H-22', '45', 45, 'עץ', 'חתך 45×45'],
-      ['balcony-bench', 'חלק', 'דופן צד', 2, 'W-90', '300', 18, 'עץ', 'בין הרגליים'],
-      ['balcony-bench', 'חלק', 'חזית / גב', 2, 'L-90', '300', 18, 'עץ', ''],
-      ['balcony-bench', 'חלק', 'סרגל לרצפה', 2, 'L-126', '20', 20, 'עץ', 'מודבק ומוברג לחזית ולגב מבפנים'],
-      ['balcony-bench', 'חלק', 'רצפה', 1, 'L-126', 'W-126', 18, 'עץ', 'עם 4 חורי ניקוז Ø8'],
-      ['balcony-bench', 'חלק', 'פס ציר', 1, 'L-90', '60', 22, 'עץ', 'מוברג לגב'],
-      ['balcony-bench', 'חלק', 'דק מכסה', 3, 'L', '(W-10)/3', 22, 'עץ', 'מרווח 5 מ"מ בין דקים'],
-      ['balcony-bench', 'פרזול', 'ציר מכסה עם בלם', 2, '', '', '', '', 'נירוסטה'],
-      ['balcony-bench', 'פרזול', 'ברגי נירוסטה 4×40', 60, '', '', '', '', ''],
-      ['balcony-bench', 'פרזול', 'דבק עץ לחוץ (D3)', 1, '', '', '', '', '']
-    ];
-    cuts.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
-  }
+  // תבנית מוכנה לכל מוצר שעוד אין לו (לא נוגע בתבניות קיימות). L = אורך, W = עומק, H = גובה — במ"מ.
+  try { addDefaultTemplates(); } catch (e) { console.error(e); }
 
   // טריגר: שינוי סטטוס ל"שולם" → דף עבודה
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'onStatusEdit') ScriptApp.deleteTrigger(t); });
@@ -167,6 +152,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('שורש')
     .addItem('יצירת דף עבודה לשורה המסומנת', 'workOrderForSelectedRow')
     .addItem('בדיקת תבנית חיתוך (תצוגה מקדימה)', 'previewCutsForSelectedRow')
+    .addItem('הוספת תבניות מוכנות ללשונית תבניות חיתוך', 'addDefaultTemplates')
     .addItem('סיכום כל ההזמנות', 'showOrdersSummary')
     .addItem('כמה הזמנות לכל מוצר', 'showOrdersByProduct')
     .addItem('ייצוא הזמנות ל-PDF (עם מסננים)', 'showExportDialog')
@@ -548,10 +534,15 @@ function workOrderForSelectedRow() {
 function previewCutsForSelectedRow() {
   const sh = SpreadsheetApp.getActiveSheet(), row = sh.getActiveRange().getRow();
   if (sh.getName() !== SHEETS.ORDERS || row < 2) return safeAlert_('בחרו שורה של הזמנה.');
-  const o = readOrder_(row);
-  const r = computeCuts(loadTemplate_(o.productId), o.L * 10, o.W * 10, o.H * 10);
+  const o = readOrder_(row), product = getProduct_(o.productId) || {};
+  const tpl = templateFor_(o.productId, product.plan);
+  const wp = workplanData(tpl.rows, o.L * 10, o.W * 10, o.H * 10, o.wood || product.wood, o.finish, o.layers), r = wp.cuts;
   if (!r.parts.length && !r.hardware.length) return safeAlert_('אין תבנית חיתוך למזהה המוצר "' + o.productId + '".');
-  safeAlert_(r.parts.map(function (p) { return p.qty + ' × ' + p.name + ': ' + p.length + ' × ' + p.width + ' × ' + p.thickness + ' מ"מ'; }).join('\n') +
+  safeAlert_((tpl.source === 'default' ? '(תבנית מוכנה מראש)\n' : '') +
+    r.parts.map(function (p) { return p.qty + ' × ' + p.name + ': ' + p.length + ' × ' + p.width + ' × ' + p.thickness + ' מ"מ'; }).join('\n') +
+    (wp.buy.boards.length ? '\n\nקרשים לקנייה:\n' + wp.buy.boards.map(function (g) { return g.count + ' × ' + g.thickness + '×' + g.width + ' ' + g.material; }).join('\n') : '') +
+    (wp.buy.panels.length ? '\nפלטות: ' + wp.buy.panelArea + ' מ"ר' : '') +
+    (wp.finish ? '\nגימור: ' + wp.finish.total + ' ליטר (' + wp.finish.buy + ')' : '') +
     (r.errors.length ? '\n\nשגיאות:\n' + r.errors.join('\n') : ''));
 }
 
@@ -970,13 +961,18 @@ function makePendingWorkplans() {
 function createWorkOrder_(row) {
   const o = readOrder_(row);
   const product = getProduct_(o.productId) || {};
-  const cuts = computeCuts(loadTemplate_(o.productId), o.L * 10, o.W * 10, o.H * 10);
+  const tpl = templateFor_(o.productId, product.plan);
+  const wood = o.wood || product.wood || '';
+  const finishName = o.finish || product.finish || '';
+  const wp = workplanData(tpl.rows, o.L * 10, o.W * 10, o.H * 10, wood, finishName, o.layers);
+  const cuts = wp.cuts;
   const folder = workFolder_(o.date);
   const doc = DocumentApp.create(workplanName_(o.id));
   const body = doc.getBody();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(40).setMarginRight(40);
   const rtl = function (el) { if (el.setLeftToRight) el.setLeftToRight(false); return el; };
   const para = function (text, heading) { const p = rtl(body.appendParagraph(text)); if (heading) p.setHeading(heading); return p; };
+  const coatsTxt = Number(o.layers) === 2 ? ' · 2 שכבות' : (Number(o.layers) === 1 ? ' · שכבה אחת' : '');
 
   body.clear();
   para(CONFIG.BUSINESS_NAME + ' — דף עבודה', DocumentApp.ParagraphHeading.TITLE);
@@ -988,33 +984,68 @@ function createWorkOrder_(row) {
     ['מידות סופיות', o.L + ' × ' + o.W + ' × ' + o.H + ' ס"מ (אורך × עומק × גובה)'],
     ['אופן קבלה', o.delivery === 'איסוף עצמי' ? 'איסוף עצמי מהסדנה' : 'משלוח · ' + (o.zone || 'לתאם')],
     ['הרכבה', o.assembly ? 'כן, להרכיב אצל הלקוח' : 'לא · לשלוח כקיט עם הוראות הרכבה'],
-    ['עץ', o.wood || product.wood || ''],
-    ['גימור', (o.finish || product.finish || '') + (Number(o.layers) === 2 ? ' · 2 שכבות' : (Number(o.layers) === 1 ? ' · שכבה אחת' : ''))]
+    ['עץ', wood],
+    ['גימור', finishName + coatsTxt]
   ], false);
 
   para('רשימת חיתוכים', DocumentApp.ParagraphHeading.HEADING2);
   if (cuts.parts.length) {
     table_(body, [['✓', 'חלק', 'כמות', 'אורך (מ"מ)', 'רוחב (מ"מ)', 'עובי (מ"מ)', 'הערה']].concat(
-      cuts.parts.map(function (p) { return ['☐', p.name, p.qty, p.length, p.width, p.thickness, p.note]; })), true);
-    para('סה"כ אורך עץ לפי חתך (כולל 10% פחת):');
-    Object.keys(cuts.totals).forEach(function (k) { rtl(body.appendListItem(k + ': ' + cuts.totals[k] + ' מטר רץ')); });
+      cuts.parts.map(function (p) { return ['☐', p.name + (p.material && p.material !== 'עץ' ? ' (' + p.material + ')' : ''), p.qty, p.length, p.width, p.thickness, p.note]; })), true);
+    if (tpl.source === 'default') para('תבנית מוכנה מראש: לבדוק מידות לפני חיתוך. לעריכה: שורש → "הוספת תבניות מוכנות ללשונית תבניות חיתוך", ואז לתקן בלשונית "' + SHEETS.CUTS + '".');
   } else {
     para('⚠ אין תבנית חיתוך למוצר "' + o.productId + '". יש להוסיף אותה בלשונית "' + SHEETS.CUTS + '".');
   }
   if (cuts.errors.length) { para('⚠ שגיאות בתבנית:'); cuts.errors.forEach(function (x) { rtl(body.appendListItem(x)); }); }
 
-  if (cuts.hardware.length) {
-    para('פרזול וחומרים', DocumentApp.ParagraphHeading.HEADING2);
-    cuts.hardware.forEach(function (h) { rtl(body.appendListItem('☐ ' + h.qty + ' × ' + h.name + (h.note ? ' (' + h.note + ')' : ''))); });
+  // רשימת קניות: קרשים באורך סטנדרטי עם חלוקה לחיתוך, ופלטות
+  if (wp.buy.boards.length || wp.buy.panels.length) {
+    para('עץ לקנייה', DocumentApp.ParagraphHeading.HEADING2);
+    if (wp.buy.boards.length) {
+      table_(body, [['✓', 'חתך (עובי × רוחב מ"מ)', 'חומר', 'כמות לקנייה', 'חלוקה לחיתוך (מ"מ)']].concat(wp.buy.boards.map(function (g) {
+        const lens = {}; g.boards.forEach(function (b) { lens[b.length] = (lens[b.length] || 0) + 1; });
+        const count = Object.keys(lens).map(function (L) { return lens[L] + ' × ' + (L / 1000) + ' מ\''; }).join(' + ');
+        return ['☐', g.thickness + ' × ' + g.width, g.material, count,
+          g.boards.map(function (b, i) { return 'קרש ' + (i + 1) + ': ' + b.cuts.join(' + ') + ' (שארית ' + b.waste + ')'; }).join('\n')];
+      })), true);
+      para('קרשים של ' + wp.buy.stockLens.map(function (L) { return L / 1000; }).join(' או ') + ' מ\' (לכל חתך האורך שדורש הכי מעט עץ), כולל ' + SAW_KERF_MM + ' מ"מ לכל חיתוך.');
+    }
+    if (wp.buy.panels.length) {
+      table_(body, [['✓', 'פלטה / לוח', 'חומר', 'כמות', 'מידות חיתוך (מ"מ)', 'עובי (מ"מ)']].concat(wp.buy.panels.map(function (p) {
+        return ['☐', p.name, p.material, p.qty, p.length + ' × ' + p.width, p.thickness];
+      })), true);
+      para('סה"כ פלטות: ' + wp.buy.panelArea + ' מ"ר (כולל 10% פחת).');
+    }
   }
+
+  if (cuts.hardware.length || cuts.materials.length || wp.sanding.length) {
+    para('פרזול וחומרים', DocumentApp.ParagraphHeading.HEADING2);
+    cuts.hardware.concat(cuts.materials).forEach(function (h) { rtl(body.appendListItem('☐ ' + h.qty + ' × ' + h.name + (h.note ? ' (' + h.note + ')' : ''))); });
+    if (wp.sanding.length) rtl(body.appendListItem('☐ נייר שיוף: ' + wp.sanding.map(function (s) { return s.discs + ' × גריט ' + s.grit; }).join(', ')));
+  }
+
+  if (wp.finish) {
+    const f = wp.finish;
+    para('גימור: כמויות', DocumentApp.ParagraphHeading.HEADING2);
+    table_(body, [
+      ['גימור', (finishName || f.kind) + (f.coats === 2 ? ' · 2 שכבות' : ' · שכבה אחת')],
+      ['שטח לגימור', f.area + ' מ"ר (כל הפאות של כל החלקים)'],
+      ['לשכבה', f.perCoat + ' ליטר (כיסוי משוער ' + f.coverage + ' מ"ר לליטר, +15%)'],
+      ['סה"כ', f.total + ' ליטר'],
+      ['לקנות', f.buy]
+    ], false);
+    para('הערכה בלבד: לבדוק את הכיסוי ואת זמן הייבוש בין שכבות על הפחית.');
+  }
+
   if (o.notes || product.notes || o.internal) {
     para('הערות', DocumentApp.ParagraphHeading.HEADING2);
     [o.notes && 'מהלקוח: ' + o.notes, product.notes && 'ייצור: ' + product.notes, o.internal && 'פנימי: ' + o.internal]
       .filter(Boolean).forEach(function (t) { rtl(body.appendListItem(t)); });
   }
   para('שלבי עבודה', DocumentApp.ParagraphHeading.HEADING2);
-  ['חיתוך ומדידה חוזרת', 'שיוף לפני הרכבה', 'הרכבה ובדיקת ישרות', 'גימור: ' + (o.finish || product.finish || '') + (Number(o.layers) === 2 ? ' (2 שכבות)' : ''), 'בקרת איכות וצילום למוצר', 'אריזה ותיאום משלוח']
-    .forEach(function (s) { rtl(body.appendListItem('☐ ' + s)); });
+  [(wp.buy.boards.length || wp.buy.panels.length) && 'קנייה לפי "עץ לקנייה" ו"פרזול וחומרים"', 'חיתוך ומדידה חוזרת', 'שיוף לפני הרכבה' + (wp.sanding.length ? ' (' + wp.sanding.map(function (s) { return s.grit; }).join(' → ') + ')' : ''),
+    'הרכבה ובדיקת ישרות', 'גימור: ' + finishName + (wp.finish ? ' · ' + wp.finish.coats + ' × ' + wp.finish.perCoat + ' ליטר' : ''), 'בקרת איכות וצילום למוצר', 'אריזה ותיאום משלוח']
+    .filter(Boolean).forEach(function (s) { rtl(body.appendListItem('☐ ' + s)); });
   doc.saveAndClose();
 
   // רק PDF נשמר: המסמך הזמני (Google מייצר PDF דרך מסמך) נמחק לפח מיד אחרי ההמרה.
@@ -1059,20 +1090,260 @@ function evalFormula(expr, L, W, H) {
 
 /** rows: [{type, name, qty, lengthF, widthF, thickness, material, note}], L/W/H במ"מ */
 function computeCuts(rows, L, W, H) {
-  const parts = [], hardware = [], errors = [], totals = {};
+  const parts = [], hardware = [], materials = [], errors = [], totals = {};
   rows.forEach(function (r) {
-    if (r.type === 'פרזול') { hardware.push({ name: r.name, qty: r.qty, note: r.note }); return; }
+    const type = String(r.type || '').trim();
+    if (type === 'פרזול') { hardware.push({ name: r.name, qty: r.qty, note: r.note }); return; }
+    if (type === 'חומר') { materials.push({ name: r.name, qty: r.qty, note: r.note }); return; }
     try {
       const len = evalFormula(r.lengthF, L, W, H), wid = evalFormula(r.widthF, L, W, H);
       if (len === null || len <= 0 || (wid !== null && wid <= 0)) throw new Error('מידה לא תקינה עבור "' + r.name + '" (' + len + ' × ' + wid + ')');
-      const part = { name: r.name, qty: Number(r.qty) || 1, length: Math.round(len), width: wid === null ? '' : Math.round(wid), thickness: r.thickness, note: r.note || '' };
+      const part = { name: r.name, qty: Number(r.qty) || 1, length: Math.round(len), width: wid === null ? '' : Math.round(wid), thickness: r.thickness, material: r.material || 'עץ', note: r.note || '' };
       parts.push(part);
       const key = (r.material || 'עץ') + ' ' + part.thickness + '×' + part.width;
       totals[key] = (totals[key] || 0) + part.length * part.qty;
     } catch (e) { errors.push(e.message); }
   });
   Object.keys(totals).forEach(function (k) { totals[k] = Math.round(totals[k] * 1.1 / 100) / 10; });  // מ"מ → מטר, +10%
-  return { parts: parts, hardware: hardware, errors: errors, totals: totals };
+  return { parts: parts, hardware: hardware, materials: materials, errors: errors, totals: totals };
+}
+
+/* ======================= תבניות מוכנות לכל מוצר (דף עבודה "מוכן לעבודה") ======================= */
+// לכל מוצר: חלקים (מידות לפי L/W/H במ"מ), פרזול וחומרים. משמש כשאין למוצר שורות בלשונית "תבניות חיתוך".
+// [סוג, חלק, כמות, נוסחת אורך, נוסחת רוחב, עובי, חומר, הערה]. חומר "עץ" = העץ של ההזמנה. רוחב ≥ 200 מ"מ = פלטה (מודבקת / לוח).
+// ⚠ תבניות התחלתיות: לבדוק מול בנייה אמיתית. לעריכה: שורש → "הוספת תבניות מוכנות ללשונית תבניות חיתוך", ואז לתקן שם.
+const GLUE_IN = ['חומר', 'דבק עץ לפנים (D2)', 1, '', '', '', '', 'בקבוק 500 מ"ל'];
+const GLUE_OUT = ['חומר', 'דבק עץ לחוץ (D3)', 1, '', '', '', '', 'בקבוק 500 מ"ל'];
+const DEFAULT_CUTS = {
+  'balcony-bench': [
+    ['חלק', 'רגל', 4, 'H-22', '45', 45, 'עץ', 'חתך 45×45'],
+    ['חלק', 'דופן צד', 2, 'W-90', '300', 18, 'עץ', 'בין הרגליים'],
+    ['חלק', 'חזית / גב', 2, 'L-90', '300', 18, 'עץ', ''],
+    ['חלק', 'סרגל לרצפה', 2, 'L-126', '20', 20, 'עץ', 'מודבק ומוברג לחזית ולגב מבפנים'],
+    ['חלק', 'רצפה', 1, 'L-126', 'W-126', 18, 'עץ', 'עם 4 חורי ניקוז Ø8'],
+    ['חלק', 'פס ציר', 1, 'L-90', '60', 22, 'עץ', 'מוברג לגב'],
+    ['חלק', 'דק מכסה', 3, 'L', '(W-10)/3', 22, 'עץ', 'מרווח 5 מ"מ בין דקים'],
+    ['פרזול', 'ציר מכסה עם בלם', 2, '', '', '', '', 'נירוסטה'],
+    ['פרזול', 'ברגי נירוסטה 4×40', 60, '', '', '', '', ''],
+    GLUE_OUT],
+  'oak-bed': [
+    ['חלק', 'רגל', 4, 'H', '70', 70, 'עץ', 'חתך 70×70'],
+    ['חלק', 'קורת צד', 2, 'L-140', '150', 28, 'עץ', 'בין הרגליים, בברגי מיטה'],
+    ['חלק', 'קורת ראש / רגליים', 2, 'W-140', '150', 28, 'עץ', ''],
+    ['חלק', 'סרגל נשיאה לדקים', 2, 'L-140', '30', 30, 'עץ', 'בצד הפנימי של קורות הצד, 20 מ"מ מתחת לקצה העליון'],
+    ['חלק', 'קורת אמצע', 1, 'L-140', '100', 40, 'עץ', 'באמצע הרוחב'],
+    ['חלק', 'רגל תמיכה לאמצע', 2, 'H-150', '70', 70, 'עץ', 'מתחת לקורת האמצע'],
+    ['חלק', 'דק', 14, 'W-170', '80', 18, 'עץ', 'מרווח כ-60 מ"מ בין דקים'],
+    ['פרזול', 'בורג מיטה M8×150 + אום חבית', 8, '', '', '', '', ''],
+    ['פרזול', 'ברגי עץ 4×30', 56, '', '', '', '', '2 בכל קצה דק'],
+    ['פרזול', 'ברגי עץ 5×60', 16, '', '', '', '', 'לסרגלים ולקורת האמצע'],
+    GLUE_IN],
+  'oak-nightstand': [
+    ['חלק', 'רגל', 4, 'H-22', '40', 40, 'עץ', ''],
+    ['חלק', 'סינר צד', 2, 'W-80', '120', 20, 'עץ', ''],
+    ['חלק', 'סינר גב', 1, 'L-80', '120', 20, 'עץ', ''],
+    ['חלק', 'פס חזית', 2, 'L-80', '40', 20, 'עץ', 'מעל ומתחת למגירה'],
+    ['חלק', 'משטח', 1, 'L', 'W', 22, 'עץ', 'קצוות מעוגלים R2'],
+    ['חלק', 'מדף תחתון', 1, 'L-80', 'W-80', 18, 'עץ', 'נח על הסרגלים'],
+    ['חלק', 'סרגל למדף', 2, 'W-80', '20', 20, 'עץ', ''],
+    ['חלק', 'חזית מגירה', 1, 'L-84', '116', 20, 'עץ', 'מרווח 2 מ"מ מסביב'],
+    ['חלק', 'דופן מגירה', 2, 'W-90', '100', 15, 'עץ', ''],
+    ['חלק', 'גב מגירה', 1, 'L-136', '80', 15, 'עץ', ''],
+    ['חלק', 'תחתית מגירה', 1, 'L-136', 'W-100', 6, 'דיקט', 'בחריץ בדפנות'],
+    ['פרזול', 'זוג מסילות טריקה שקטה 250 מ"מ', 1, '', '', '', '', ''],
+    ['פרזול', 'ידית', 1, '', '', '', '', ''],
+    ['פרזול', 'אוזני חיבור למשטח (Z)', 6, '', '', '', '', ''],
+    ['פרזול', 'ברגי עץ 4×40', 24, '', '', '', '', ''],
+    GLUE_IN],
+  'rail-table': [
+    ['חלק', 'משטח', 1, 'L', 'W', 20, 'עץ', 'פינות מעוגלות R10'],
+    ['חלק', 'סינר קדמי', 1, 'L-60', '60', 20, 'עץ', 'מסתיר את הצירים'],
+    ['חלק', 'סרגל אחורי לווים', 1, 'L-100', '60', 20, 'עץ', ''],
+    ['חלק', 'זרוע תמיכה', 2, 'W-60', '40', 30, 'עץ', 'מתקפלת'],
+    ['פרזול', 'וו פלדה למעקה (נירוסטה / מגולוון)', 2, '', '', '', '', 'לפי עובי המעקה'],
+    ['פרזול', 'תושבת מדף מתקפלת עם נעילה', 2, '', '', '', '', ''],
+    ['פרזול', 'ציר נירוסטה', 2, '', '', '', '', ''],
+    ['פרזול', 'ברגי נירוסטה 4×30', 30, '', '', '', '', ''],
+    GLUE_OUT],
+  'raised-planter': [
+    ['חלק', 'רגל', 4, 'H', '45', 45, 'עץ', ''],
+    ['חלק', 'לוח אורך', 6, 'L', '140', 20, 'עץ', '3 שורות בכל צד'],
+    ['חלק', 'לוח רוחב', 6, 'W-40', '140', 20, 'עץ', 'בין לוחות האורך'],
+    ['חלק', 'סרגל לתחתית', 2, 'L-130', '30', 30, 'עץ', 'בתחתית השורה הנמוכה'],
+    ['חלק', 'דק תחתית', 5, 'W-80', '90', 20, 'עץ', 'מרווח 10 מ"מ לניקוז'],
+    ['פרזול', 'ברגי נירוסטה 4×50', 72, '', '', '', '', ''],
+    ['חומר', 'יריעה גינונית', 1, '', '', '', '', 'כ-1.5 מ"ר, מהודקת בסיכות'],
+    ['חומר', 'סיכות נירוסטה לאקדח סיכות', 1, '', '', '', '', 'קופסה']],
+  'privacy-screen': [
+    ['חלק', 'עמוד מסגרת', 2, 'H', '40', 40, 'עץ', ''],
+    ['חלק', 'קורת מסגרת', 2, 'L-80', '40', 40, 'עץ', 'למעלה ולמטה'],
+    ['חלק', 'רפפה', 24, 'L-80', '45', 15, 'עץ', 'מרווח 25 מ"מ בין רפפות'],
+    ['פרזול', 'ברגי נירוסטה 3.5×30', 96, '', '', '', '', ''],
+    ['פרזול', 'ברגי נירוסטה 5×80', 8, '', '', '', '', 'למסגרת'],
+    ['פרזול', 'זווית עיגון לקיר / רצפה', 4, '', '', '', '', ''],
+    GLUE_OUT],
+  'pergola': [
+    ['חלק', 'עמוד', 4, 'H', '120', 120, 'עץ', ''],
+    ['חלק', 'קורה ראשית', 2, 'L+300', '180', 60, 'עץ', 'בליטה 150 מ"מ בכל צד'],
+    ['חלק', 'קורת גג', 7, 'W+300', '150', 45, 'עץ', 'מרווח שווה, כ-450 מ"מ'],
+    ['חלק', 'זווית חיזוק', 4, '600', '90', 90, 'עץ', 'חיתוך 45° בשני הקצוות'],
+    ['פרזול', 'בסיס עמוד מגולוון', 4, '', '', '', '', ''],
+    ['פרזול', 'בורג קשירה M12×200 + אום ודסקית', 8, '', '', '', '', ''],
+    ['פרזול', 'זווית חיבור לקורת גג', 14, '', '', '', '', ''],
+    ['פרזול', 'ברגי עץ 6×100', 24, '', '', '', '', ''],
+    ['פרזול', 'עוגן בטון M10', 16, '', '', '', '', '']],
+  'step-stool': [
+    ['חלק', 'רגל', 4, 'H-22', '40', 40, 'עץ', ''],
+    ['חלק', 'סינר אורך', 2, 'L-80', '60', 20, 'עץ', 'למעלה'],
+    ['חלק', 'סינר רוחב', 2, 'W-80', '60', 20, 'עץ', 'למעלה'],
+    ['חלק', 'חיזוק אורך', 2, 'L-80', '40', 20, 'עץ', 'למטה'],
+    ['חלק', 'חיזוק רוחב', 2, 'W-80', '40', 20, 'עץ', 'למטה'],
+    ['חלק', 'מושב', 1, 'L', 'W', 22, 'עץ', 'קצוות מעוגלים R5'],
+    ['פרזול', 'ברגי כיס 4×30', 32, '', '', '', '', ''],
+    ['פרזול', 'ברגי עץ 4×40', 6, '', '', '', '', 'למושב, מלמטה'],
+    GLUE_IN],
+  'wall-shelf': [
+    ['חלק', 'מדף', 1, 'L', 'W', 40, 'עץ', 'קדחים בגב לפי התושבת'],
+    ['פרזול', 'תושבת נסתרת למדף צף', 1, '', '', '', '', 'באורך כ-10 ס"מ פחות מהמדף'],
+    ['פרזול', 'דיבל + בורג 6×80', 6, '', '', '', '', 'לפי סוג הקיר']],
+  'serving-board': [
+    ['חלק', 'קרש', 1, 'L+20', 'W+20', 25, 'עץ', 'גולמי: לחתוך לצורה ולהקציע לעובי הסופי']],
+  'coffee-table': [
+    ['חלק', 'רגל', 4, 'H-25', '50', 50, 'עץ', ''],
+    ['חלק', 'סינר אורך', 2, 'L-100', '90', 22, 'עץ', ''],
+    ['חלק', 'סינר רוחב', 2, 'W-100', '90', 22, 'עץ', ''],
+    ['חלק', 'שלב אורך למדף', 2, 'L-100', '50', 22, 'עץ', 'למטה'],
+    ['חלק', 'שלב רוחב למדף', 2, 'W-100', '50', 22, 'עץ', 'למטה'],
+    ['חלק', 'מדף תחתון', 1, 'L-100', 'W-100', 18, 'עץ', 'נח על השלבים'],
+    ['חלק', 'משטח', 1, 'L', 'W', 25, 'עץ', 'פלטה מודבקת'],
+    ['פרזול', 'אוזני חיבור למשטח (Z)', 8, '', '', '', '', ''],
+    ['פרזול', 'ברגי כיס 4×40', 32, '', '', '', '', ''],
+    GLUE_IN],
+  'dining-table': [
+    ['חלק', 'רגל', 4, 'H-30', '80', 80, 'עץ', ''],
+    ['חלק', 'סינר אורך', 2, 'L-400', '110', 25, 'עץ', 'הרגליים 150 מ"מ פנימה מהקצה'],
+    ['חלק', 'סינר רוחב', 2, 'W-260', '110', 25, 'עץ', 'הרגליים 90 מ"מ פנימה מהצד'],
+    ['חלק', 'קורת אמצע', 1, 'W-260', '110', 25, 'עץ', 'באמצע האורך'],
+    ['חלק', 'משטח', 1, 'L', 'W', 30, 'עץ', 'פלטה מודבקת מ-6–7 לוחות, סיבים לאורך'],
+    ['פרזול', 'פינת חיזוק מתכת + בורג דו-תברוגי M10', 4, '', '', '', '', ''],
+    ['פרזול', 'אוזני חיבור למשטח (Z)', 14, '', '', '', '', ''],
+    ['פרזול', 'ברגי עץ 4×40', 30, '', '', '', '', ''],
+    GLUE_IN]
+};
+const DEFAULT_CUTS_ALIAS = { 'pergola-kit': 'pergola', 'olive-board': 'serving-board', 'challah-board': 'serving-board', 'engraved-board': 'serving-board' };
+function defaultTemplateRows_(productId, planId) {
+  const key = [productId, planId].map(function (k) { k = String(k || '').trim(); return DEFAULT_CUTS[k] ? k : DEFAULT_CUTS_ALIAS[k]; }).filter(Boolean)[0];
+  return key ? DEFAULT_CUTS[key] : null;
+}
+function rowsToTemplate_(rows) {
+  return rows.map(function (r) { return { type: r[0], name: r[1], qty: r[2], lengthF: r[3], widthF: r[4], thickness: r[5], material: r[6], note: r[7] }; });
+}
+/** תבנית למוצר: מהלשונית "תבניות חיתוך" אם יש, אחרת תבנית מוכנה (לפי מזהה המוצר או תוכנית הבנייה). */
+function templateFor_(productId, planId) {
+  const fromSheet = loadTemplate_(productId);
+  if (fromSheet.length) return { rows: fromSheet, source: 'sheet' };
+  const d = defaultTemplateRows_(productId, planId);
+  return d ? { rows: rowsToTemplate_(d), source: 'default' } : { rows: [], source: '' };
+}
+
+/* ======================= רשימת קניות, כמות גימור ושיוף (לוגיקה טהורה, נבדקת) ======================= */
+const STOCK_LENGTHS_MM = [3000, 4000];   // אורכי קרש לקנייה: לכל חתך נבחר האורך שדורש הכי מעט עץ
+const SAW_KERF_MM = 5;          // עובי מסור + יישור קצה
+const PANEL_MIN_WIDTH_MM = 200; // מרוחב כזה: פלטה (מודבקת / לוח), לא קרש
+/** חלוקת החלקים לקרשים לקנייה (First Fit Decreasing) + רשימת פלטות. parts: מ-computeCuts. */
+function planBoards(parts, woodName, stockLens) {
+  stockLens = (stockLens || STOCK_LENGTHS_MM).map(Number).filter(Boolean).sort(function (a, b) { return a - b; });
+  const groups = {}, panels = [];
+  parts.forEach(function (p) {
+    const mat = !p.material || p.material === 'עץ' ? (woodName || 'עץ') : p.material;
+    if (p.width === '' || Number(p.width) >= PANEL_MIN_WIDTH_MM || p.material === 'דיקט') {
+      panels.push({ name: p.name, material: mat, qty: p.qty, length: p.length, width: p.width, thickness: p.thickness });
+      return;
+    }
+    const key = mat + '|' + p.thickness + '|' + p.width;
+    (groups[key] = groups[key] || { material: mat, thickness: p.thickness, width: p.width, pieces: [] });
+    for (let i = 0; i < p.qty; i++) groups[key].pieces.push({ len: p.length, name: p.name });
+  });
+  const pack = function (pieces, stockLen) {
+    const bins = [];
+    pieces.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (pc) {
+      const need = pc.len + SAW_KERF_MM;
+      if (need > stockLen) {   // ארוך מהקרש: קורה מיוחדת, מעוגלת ל-30 ס"מ
+        bins.push({ length: Math.ceil((pc.len + 50) / 300) * 300, used: need, cuts: [pc.len], special: true }); return;
+      }
+      let b = bins.filter(function (x) { return !x.special && x.length - x.used >= need; })[0];
+      if (!b) { b = { length: stockLen, used: 0, cuts: [] }; bins.push(b); }
+      b.used += need; b.cuts.push(pc.len);
+    });
+    return bins;
+  };
+  const boards = Object.keys(groups).map(function (k) {
+    const g = groups[k];
+    let bins = null, total = Infinity;
+    stockLens.forEach(function (L) {   // האורך שדורש הכי מעט מטרים (בשוויון: הקצר)
+      const b = pack(g.pieces, L), t = b.reduce(function (s, x) { return s + x.length; }, 0);
+      if (t < total) { total = t; bins = b; }
+    });
+    return { material: g.material, thickness: g.thickness, width: g.width, count: bins.length,
+      boards: bins.map(function (b) { return { length: b.length, cuts: b.cuts, waste: Math.max(0, b.length - b.used), special: !!b.special }; }) };
+  });
+  const panelArea = Math.round(panels.reduce(function (s, p) { return s + p.length * (Number(p.width) || 0) * p.qty; }, 0) * 1.1 / 10000) / 100;  // מ"ר +10%
+  return { stockLens: stockLens, boards: boards, panels: panels, panelArea: panelArea };
+}
+/** שטח כל החלקים (כל הפאות) במ"ר. */
+function surfaceArea(parts) {
+  const mm2 = parts.reduce(function (s, p) {
+    const l = Number(p.length) || 0, w = Number(p.width) || 0, t = Number(p.thickness) || 0;
+    return s + 2 * (l * w + l * t + w * t) * (Number(p.qty) || 1);
+  }, 0);
+  return Math.round(mm2 / 10000) / 100;
+}
+// כיסוי משוער (מ"ר לליטר לשכבה) לפי שם הגימור. סדר הבדיקה חשוב.
+const FINISH_COVERAGE = [
+  [/אטום|solid|paint/i, 8, 'צבע אטום'], [/חצי שקוף|semi|stain|גוון/i, 12, 'צבע / שמן בגוון'], [/לכה|lacquer|varnish/i, 10, 'לכה'],
+  [/שעווה|wax/i, 24, 'שמן־שעווה'], [/שמן|oil/i, 15, 'שמן'], [/.*/, 10, 'גימור']
+];
+/** כמות גימור: שטח × שכבות ÷ כיסוי, +15% פחת. ומה לקנות (פחית סטנדרטית). */
+function finishAmount(area, finishName, coats) {
+  coats = Number(coats) === 2 ? 2 : 1;
+  const m = FINISH_COVERAGE.filter(function (x) { return x[0].test(String(finishName || '')); })[0];
+  const perCoat = Math.ceil(area / m[1] * 1.15 * 20) / 20;          // ליטר, מעוגל ל-0.05
+  const total = Math.round(perCoat * coats * 100) / 100;
+  const cans = [0.25, 0.5, 0.75, 1, 2.5, 5];
+  const can = cans.filter(function (c) { return c >= total; })[0];
+  const buy = can ? (can < 1 ? (can * 1000) + ' מ"ל' : can + ' ליטר') : Math.ceil(total / 2.5) + ' × 2.5 ליטר';
+  return { area: area, coverage: m[1], kind: m[2], coats: coats, perCoat: perCoat, total: total, buy: buy };
+}
+/** נייר שיוף: דסקיות לכל גריט לפי השטח (לפחות 2). קרש הגשה: גם 240. */
+function sandingList(area, isBoard) {
+  const n = Math.max(2, Math.ceil(area * 2));
+  return (isBoard ? [80, 120, 180, 240] : [80, 120, 180]).map(function (g) { return { grit: g, discs: n }; });
+}
+/** הכול יחד לדף העבודה: חיתוכים, קרשים לקנייה, פלטות, גימור, שיוף. */
+function workplanData(templateRows, L, W, H, wood, finishName, coats) {
+  const cuts = computeCuts(templateRows, L, W, H);
+  const area = surfaceArea(cuts.parts);
+  const isBoard = cuts.parts.length === 1 && /קרש/.test(cuts.parts[0].name);
+  return { cuts: cuts, buy: planBoards(cuts.parts, wood), area: area,
+    finish: cuts.parts.length ? finishAmount(area, finishName, coats) : null, sanding: cuts.parts.length ? sandingList(area, isBoard) : [] };
+}
+/** תפריט: מוסיף ללשונית "תבניות חיתוך" תבנית מוכנה לכל מוצר שאין לו (לא משנה תבניות קיימות). */
+function addDefaultTemplates() {
+  const ss = SpreadsheetApp.getActive(), cuts = ss.getSheetByName(SHEETS.CUTS), prods = ss.getSheetByName(SHEETS.PRODUCTS);
+  if (!cuts || !prods || prods.getLastRow() < 2) { notify_('אין מוצרים או לשונית "' + SHEETS.CUTS + '". הריצו קודם setup.'); return 0; }
+  const have = cuts.getLastRow() > 1 ? cuts.getRange(2, 1, cuts.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+  const out = [], added = [];
+  prods.getRange(2, 1, prods.getLastRow() - 1, PRODUCT_HEADERS.length).getValues().forEach(function (r) {
+    const id = String(r[PCOL['מזהה מוצר']] || '').trim();
+    if (!id || have.indexOf(id) > -1 || added.indexOf(id) > -1) return;
+    const d = defaultTemplateRows_(id, r[PCOL['תוכנית בנייה']]);
+    if (!d) return;
+    added.push(id);
+    d.forEach(function (x) { out.push([id].concat(x)); });
+  });
+  if (out.length) cuts.getRange(cuts.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
+  notify_(added.length ? 'נוספו תבניות ל-' + added.length + ' מוצרים: ' + added.join(', ') + '. אפשר לערוך אותן בלשונית "' + SHEETS.CUTS + '".' : 'לכל המוצרים כבר יש תבנית (או שאין תבנית מוכנה למזהה).');
+  return added.length;
 }
 
 /* ======================= קופונים, סכומים ואישור ======================= */
@@ -1475,7 +1746,7 @@ function getProduct_(id) {
   const c = function (h) { return r[PCOL[h]]; };
   return r ? { id: c('מזהה מוצר'), name: c('שם'), L: c('אורך (ס"מ)'), W: c('עומק (ס"מ)'), H: c('גובה (ס"מ)'), wood: c('עץ'), finish: '', notes: c('הערות לייצור'), price: num_(c('מחיר (₪)')),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
-    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן',
+    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן', plan: String(r[PCOL['תוכנית בנייה']] || '').trim(),
     layer2Price: coatPrice_(r) } : null;
 }
 function markPaidFromProvider_(p) {

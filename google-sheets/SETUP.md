@@ -112,6 +112,7 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
 - **The "שורש" menu:**
   - *יצירת דף עבודה לשורה המסומנת* (create a work sheet for the selected row): creates the work sheet again.
   - *בדיקת תבנית חיתוך* (check cut template): shows the cut list without creating a file. Useful when building a new template.
+  - *הוספת תבניות מוכנות ללשונית תבניות חיתוך* (add ready templates): adds a ready template (parts, hardware, materials) to **תבניות חיתוך** for every product that has none (matched by product ID or its 'תוכנית בנייה'). Your existing rows are never changed. `setup` does the same.
   - *סיכום כל ההזמנות* (summary of all orders): counts orders by status, paid revenue, open (unpaid) amount, coupon discounts, shipping, and totals per product and per month. The full table is written to a tab called **סיכום הזמנות** (created on first use, refreshed every time); cancelled orders are not counted in the sums.
   - *סיכום כל ההזמנות* (summarize all orders): fills the **סיכום הזמנות** tab (by status, paid / open amounts, discounts, shipping, per product, per month) and shows a short popup.
   - *כמה הזמנות לכל מוצר* (orders per product): fills the **הזמנות לפי מוצר** tab: for each product, how many orders, how many are open (not paid yet), in work (paid, not delivered yet), delivered/closed, and the total amount. Cancelled orders are not counted. Run it again to refresh.
@@ -183,17 +184,24 @@ The **תבניות חיתוך** (cut templates) tab has one row per part:
 | Column | What to enter |
 |---|---|
 | מזהה מוצר (product ID) | Same as the product's `id` in `site-data.js` |
-| סוג (type) | `חלק` (part) for wood parts, `פרזול` (hardware) for screws, hinges, glue etc. |
+| סוג (type) | `חלק` (part) for wood parts, `פרזול` (hardware) for screws, hinges etc., `חומר` (material) for glue, fabric and other consumables |
 | חלק / כמות (part / quantity) | Part name and number of pieces |
 | נוסחת אורך / רוחב (length / width formula) | In millimetres. A fixed number (`300`) or a formula using **L** (length), **W** (depth) and **H** (height) from the Products tab, in mm |
 | עובי (thickness) | In mm |
+| חומר (material) | `עץ` = the wood of the order (oak, iroko…). Anything else (e.g. `דיקט`) is shown by name |
 
 Because sizes are now fixed, plain numbers are enough. Formulas still work and save time if you later sell the same piece in a second size.
 
 **Formula examples:** `L-90` (product length minus 90 mm), `(W-10)/3` (a third of the depth minus gaps), `H-22`.
 Only numbers, L, W, H, `+ - * /` and brackets are allowed.
 
-> ⚠ **The balcony bench template is an example only.** Before relying on any template, build one piece from it and check every measurement. A mistake in a template repeats in every order.
+### What the work plan PDF works out from the template
+- **עץ לקנייה (wood to buy):** parts narrower than 20 cm are packed onto 3 m or 4 m boards (whichever needs less wood for that size), with the cutting layout per board and the offcut, 5 mm per saw cut. Parts 20 cm wide or more, and plywood, are listed as panels with their size and the total m² (+10%).
+- **פרזול וחומרים (hardware and materials):** every `פרזול` and `חומר` row, plus sandpaper discs per grit (80 / 120 / 180, boards also 240) by surface area.
+- **גימור: כמויות (finish amounts):** surface area of all parts × coats ÷ coverage (solid paint 8, semi-transparent 12, lacquer 10, oil 15, hard-wax oil 24 m² per litre) + 15%, and the can size to buy. An estimate: check the can.
+- Products with no rows in the tab use the built-in ready template (the PDF says so).
+
+> ⚠ **The ready templates are starting points.** Before relying on any template, build one piece from it and check every measurement. A mistake in a template repeats in every order.
 
 ## Updating the code later
 Paste the new code → save → **Deploy → Manage deployments →** pencil → Version: **New version → Deploy**.
