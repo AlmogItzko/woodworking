@@ -202,5 +202,27 @@ vm.runInContext("CONFIG.PAYMENT_TOKEN = 'tok'", ctx);
 O.rows[1][col('מחיר (₪)')] = 1000; O.rows[1][col('דף עבודה')] = 'https://drive/x';
 assert.ok(JSON.parse(ctx.doPost({ parameter: { action: 'paid', order: 'SH-30', token: 'tok' } }).s).ok);
 assert.ok(O.rows[1][col('תאריך שולם')] instanceof Date, 'paid date from the payment provider');
+
+// --- several rows at once (drag / paste in the status column): every row gets its step date + urgency, no customer emails
+const mk = (st) => { const x = order({ phone: '052-' + (1000000 + Math.floor(Math.random() * 8999999)) }); return O.rows.findIndex(q => q[0] === x.id) + 1; };
+const m1 = mk(), m2 = mk(), m3 = mk();
+[m1, m2, m3].forEach(rw => { O.rows[rw - 1][col('סטטוס')] = 'אושר'; O.rows[rw - 1][col('מחיר (₪)')] = 900; });
+O.rows[m3 - 1][col('תאריך אושר')] = new Date(2026, 0, 2);
+sent.length = 0;
+ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 3, 1), value: undefined });
+assert.ok(O.rows[m1 - 1][col('תאריך אושר')] instanceof Date && O.rows[m2 - 1][col('תאריך אושר')] instanceof Date, 'multi-row: approval date on every row');
+assert.strictEqual(+O.rows[m3 - 1][col('תאריך אושר')], +new Date(2026, 0, 2), 'multi-row: an existing date is kept');
+[m1, m2, m3].forEach(rw => assert.strictEqual(O.rows[rw - 1][col('דחיפות')], '⚪ ממתין לתשלום', 'multi-row: urgency on row ' + rw));
+assert.strictEqual(sent.length, 0, 'multi-row: no customer emails');
+// whole rows pasted (many columns incl. status) → handled too
+O.rows[m1 - 1][col('סטטוס')] = 'בייצור'; O.rows[m2 - 1][col('סטטוס')] = 'בייצור';
+ctx.onStatusEdit({ range: O.getRange(m1, 1, 2, H.length) });
+assert.ok(O.rows[m1 - 1][col('תאריך בייצור')] instanceof Date && O.rows[m2 - 1][col('תאריך בייצור')] instanceof Date, 'whole rows pasted: production date');
+// several delivery dates pasted → urgency on each row
+const t0 = new Date(); O.rows[m1 - 1][col('תאריך אספקה')] = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1); O.rows[m2 - 1][col('תאריך אספקה')] = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1);
+ctx.onStatusEdit({ range: O.getRange(m1, C('תאריך אספקה'), 2, 1) });
+assert.ok(O.rows[m1 - 1][col('דחיפות')] === '🔴 אספקה מחר' && O.rows[m2 - 1][col('דחיפות')] === '🔴 אספקה מחר', 'multi-row delivery dates: urgency');
+// other columns (e.g. internal notes on 2 rows) → nothing changes
+const before = JSON.stringify(O.rows); ctx.onStatusEdit({ range: O.getRange(m1, C('הערות פנימיות'), 2, 1) }); assert.strictEqual(JSON.stringify(O.rows), before, 'notes edit: nothing changes');
 console.log('ALL ORDER TRACKING TESTS PASSED');
 `);

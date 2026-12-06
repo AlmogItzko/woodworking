@@ -554,7 +554,9 @@ function onStatusEdit(e) {
   if (!e || !e.range) return;
   const sh = e.range.getSheet();
   if (sh.getName() === SHEETS.PRODUCTS) { clearProductsCache_(); return; }
-  if (sh.getName() !== SHEETS.ORDERS || e.range.getRow() < 2) return;
+  if (sh.getName() !== SHEETS.ORDERS) return;
+  if (multiRowEdit_(sh, e.range)) return;
+  if (e.range.getRow() < 2) return;
   if (e.range.getColumn() === COL['תאריך אספקה'] || e.range.getColumn() === COL['אופן קבלה']) { try { refreshOrderRow_(sh, e.range.getRow()); } catch (err) { console.error(err); } return; }
   if (e.range.getColumn() !== COL['סטטוס']) return;
   const row = e.range.getRow();
@@ -566,6 +568,28 @@ function onStatusEdit(e) {
   if (String(e.value) !== CONFIG.PAID_STATUS) return;
   if (hasWorkplan_(sh, row)) return;       // כבר נוצר
   createWorkOrder_(row);
+}
+
+/** עריכה של כמה שורות בבת אחת (גרירה, הדבקה, מחיקה) שכוללת סטטוס / תאריך אספקה / אופן קבלה:
+ *  לכל שורה: תאריך השלב (רק אם התא ריק, כי הסטטוס הקודם לא ידוע) + דחיפות. מיילים ללקוח לא נשלחים מעריכה מרובה.
+ *  מחזיר true אם טיפל (כמה שורות או כמה עמודות), false = עריכה של תא אחד (הטיפול הרגיל). */
+function multiRowEdit_(sh, range) {
+  const r1 = range.getRow(), c1 = range.getColumn();
+  const nr = range.getNumRows ? range.getNumRows() : 1, nc = range.getNumColumns ? range.getNumColumns() : 1;
+  if (nr <= 1 && nc <= 1) return false;
+  const inRange = function (h) { return COL[h] >= c1 && COL[h] < c1 + nc; };
+  const statusIn = inRange('סטטוס');
+  if (!statusIn && !inRange('תאריך אספקה') && !inRange('אופן קבלה')) return true;
+  for (let row = Math.max(2, r1); row < r1 + nr; row++) {
+    try {
+      if (statusIn) {
+        const st = String(sh.getRange(row, COL['סטטוס']).getValue() || '').trim(), h = STATUS_DATE_COL[st];
+        if (h && !sh.getRange(row, COL[h]).getValue()) sh.getRange(row, COL[h]).setValue(new Date());
+      }
+      refreshOrderRow_(sh, row);
+    } catch (err) { console.error(err); }
+  }
+  return true;
 }
 
 function workOrderForSelectedRow() {
