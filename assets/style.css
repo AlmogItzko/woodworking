@@ -628,7 +628,7 @@ h1,h2,h3,.theme-light h1,.theme-light h2,.band-title,.btn-accent{font-weight:600
 .nl-points{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}
 .nl-points li{padding-inline-start:18px;border-inline-start:3px solid var(--accent)}
 .nl-box{padding:28px}
-body:has(#nl-page-email) .site-footer .wrap > div:first-child{display:none}
+body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-unsub]) .site-footer .wrap > div:first-child{display:none}  /* no sign-up box on the newsletter and unsubscribe pages */
 .was-price{color:var(--muted);font-weight:400;font-size:.85em;margin-inline-start:6px}
 .deal-badge{background:#B3261E;color:#fff}
 /* "see it in your room" page */
