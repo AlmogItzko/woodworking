@@ -183,6 +183,7 @@ function onOpen() {
     .addItem('ארכיון: הזמנות שהסתיימו', 'showArchiveDialog')
     .addItem('סידור תיקיית הדרייב', 'organizeDrive')
     .addItem('שליחת תמונות מהסדנה ללקוח (שורה מסומנת)', 'productionUpdateForSelectedRow')
+    .addItem('פתיחת תיקיות תמונות להזמנות פתוחות', 'photoFoldersNow')
     .addItem('תזכורת תשלום ללקוח (שורה מסומנת)', 'paymentReminderForSelectedRow')
     .addItem('עדכון דחיפות עכשיו', 'refreshOrdersNow')
     .addItem('שליחת מייל הבוקר עכשיו', 'morningSummaryNow')
@@ -1585,9 +1586,22 @@ function orderStatus(id, phone) {
 // בתוך תיקיית "תמונות מהסדנה" (CONFIG.ORDER_PHOTOS_FOLDER_ID): תיקייה "<מספר הזמנה> · <מוצר> · <שם>" לכל הזמנה,
 // והקישור אליה נכתב בעמודה "תמונות מהסדנה". מעלים לשם תמונות; ב"בייצור" הן נשלחות ללקוח.
 const PHOTO_LIMITS = { COUNT: 6, FILE_MB: 10, TOTAL_MB: 20 };
+let PHOTOS_ROOT_ERROR = '';
 function photosRoot_() {
-  if (!CONFIG.ORDER_PHOTOS_FOLDER_ID) return null;
-  try { return DriveApp.getFolderById(CONFIG.ORDER_PHOTOS_FOLDER_ID); } catch (e) { console.error(e); return null; }
+  if (!CONFIG.ORDER_PHOTOS_FOLDER_ID) { PHOTOS_ROOT_ERROR = 'ORDER_PHOTOS_FOLDER_ID ריק בראש הקוד'; return null; }
+  try { return DriveApp.getFolderById(CONFIG.ORDER_PHOTOS_FOLDER_ID); }
+  catch (e) { console.error(e); PHOTOS_ROOT_ERROR = String(e && e.message || e); return null; }
+}
+/** מהתפריט: פותח תיקיות לכל ההזמנות הפתוחות שאין להן, ומראה מה קרה (כולל שגיאה, אם יש). */
+function photoFoldersNow() {
+  const n = ensureOrderPhotoFolders_();
+  if (!photosRoot_()) { safeAlert_('אין גישה לתיקייה "תמונות מהסדנה" בדרייב (ID: ' + CONFIG.ORDER_PHOTOS_FOLDER_ID + ').\n' + PHOTOS_ROOT_ERROR + '\nבדוק שהתיקייה קיימת ושייכת לחשבון שמריץ את הקוד.'); return n; }
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues() : [];
+  const open = rows.filter(function (r) { return String(r[COL['מספר הזמנה'] - 1] || '').trim() && CLOSED_STATUSES.indexOf(String(r[COL['סטטוס'] - 1]).trim()) === -1; }).length;
+  safeAlert_(n ? 'נפתחו ' + n + ' תיקיות. הקישור לכל אחת בעמודה "תמונות מהסדנה".'
+    : (open ? 'לכל ' + open + ' ההזמנות הפתוחות כבר יש תיקייה.' : 'אין הזמנות פתוחות (נמסר / נסגר / בוטל לא מקבלות תיקייה).'));
+  return n;
 }
 /** התיקייה של ההזמנה (מזוהה לפי מספר ההזמנה בתחילת השם, גם אם שיניתם את המשך השם). create = לפתוח אם אין. */
 function orderPhotoFolder_(o, create) {

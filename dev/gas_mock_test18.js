@@ -59,6 +59,12 @@ O.rows[2][col('תמונות מהסדנה')] += '\\nhttps://example.com/b.jpg';
 edit(3, 'בייצור');
 const e = sent.filter(x => /Your piece in the workshop/.test(x.subj))[0];
 assert.ok(e && e.html.includes('cid:photo1') && e.html.includes('https://example.com/b.jpg') && /your own piece/.test(e.html), 'English email with both');
+// menu: reports what happened
+const alerts = []; ctx.SpreadsheetApp.getUi = () => ({ alert: (m) => alerts.push(String(m)), ButtonSet: {}, createMenu: () => ({}) });
+ctx.photoFoldersNow(); assert.ok(alerts.length && /כבר יש תיקייה|נפתחו|אין הזמנות/.test(alerts.join(' ')), alerts.join(' | '));
+// no access to the folder → clear message
+ctx.DriveApp.getFolderById = () => { throw new Error('No item with the given ID could be found.'); };
+alerts.length = 0; ctx.photoFoldersNow(); assert.ok(/אין גישה/.test(alerts.join(' ')) && /No item/.test(alerts.join(' ')), alerts.join(' | '));
 // 5. no folder ID set → nothing breaks, no folders
 vm.runInContext("CONFIG.ORDER_PHOTOS_FOLDER_ID = ''", ctx);
 assert.strictEqual(ctx.ensureOrderPhotoFolders_(), 0);
