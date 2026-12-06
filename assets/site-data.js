@@ -70,13 +70,13 @@ window.SITE = {
     enabled: true,
     freeAbove: null,
     zones: [
-      { id: 'center',    name: 'Center (Gush Dan)',         name_he: 'מרכז וגוש דן',      price: null, days: '' },
-      { id: 'sharon',    name: 'Sharon',                    name_he: 'השרון',             price: null, days: '' },
-      { id: 'shfela',    name: 'Shfela',                    name_he: 'השפלה',             price: null, days: '' },
-      { id: 'jerusalem', name: 'Jerusalem area',            name_he: 'ירושלים והסביבה',   price: null, days: '' },
-      { id: 'north',     name: 'North and Haifa',           name_he: 'חיפה והצפון',       price: null, days: '' },
-      { id: 'south',     name: 'South',                     name_he: 'הדרום',             price: null, days: '' },
-      { id: 'eilat',     name: 'Eilat and the Arava',       name_he: 'אילת והערבה',       price: null, days: '' }
+      { id: 'center',    name: 'Center (Gush Dan)',         name_he: 'מרכז וגוש דן',      price: 49, days: '' },
+      { id: 'sharon',    name: 'Sharon',                    name_he: 'השרון',             price: 49, days: '' },
+      { id: 'shfela',    name: 'Shfela',                    name_he: 'השפלה',             price: 49, days: '' },
+      { id: 'jerusalem', name: 'Jerusalem area',            name_he: 'ירושלים והסביבה',   price: 49, days: '' },
+      { id: 'north',     name: 'North and Haifa',           name_he: 'חיפה והצפון',       price: 49, days: '' },
+      { id: 'south',     name: 'South',                     name_he: 'הדרום',             price: 49, days: '' },
+      { id: 'eilat',     name: 'Eilat and the Arava',       name_he: 'אילת והערבה',       price: 49, days: '' }
     ],
     pickup: { enabled: true, name: 'Pickup from the workshop', name_he: 'איסוף עצמי מהסדנה', price: 0,
       // where the workshop is, shown on product pages and in the order form (empty = not shown). mapUrl optional (Google Maps link).

@@ -196,3 +196,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-06 15:30 (owner request, branch auto/2026-12-06-1530-terms-instagram): footer Instagram link → https://www.instagram.com/_wood.nuts_/ (new tab, every page, dev/build2.py); terms (he/en, dev/legal.py, dev/legal_en.py): production time 'up to 2 weeks unless the product page says otherwise', delivery and assembly 'to all of Israel; cost shown in the order form before sending'. Guarantee period, payment wording and accessibility coordinator still [placeholders].
 - 2026-12-06 20:35 (manual): new google-sheets/COLUMNS.md: one line per column of every Sheet tab; rule 2.9: every column change updates it.
 - 2026-12-06 20:55 (manual): column guide also as a Google Doc with tables (link in rule 2.9).
+- 2026-12-06 21:00 (manual, owner): delivery price ₪49 for every area (assets/site-data.js shipping.zones, nothing else changed).
