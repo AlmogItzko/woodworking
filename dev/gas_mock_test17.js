@@ -20,20 +20,20 @@ ctx.setup();
 assert.ok(dailyTriggers.includes('dailyOrders') && dailyTriggers.includes('hour 7'), 'daily trigger at 07:00: ' + dailyTriggers);
 const st = sheets['הגדרות'];
 assert.ok(st.rows.some(r => r[0] === 'תזכורת תשלום אחרי (ימים)' && r[1] === 2) && st.rows.some(r => r[0] === 'מייל בוקר' && r[1] === 'כן'), 'settings rows');
-assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.orderSettings_())), { reminderDays: 2, morning: true });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.orderSettings_())), { reminderDays: 2, morning: true, stuck: { 'חדש': 1, 'בבירור': 3, 'שולם': 3, 'בייצור': 21 }, pickupDays: 4 });
 const setS = (name, v) => { st.rows.find(r => r[0] === name)[1] = v; };
 setS('תזכורת תשלום אחרי (ימים)', '3 ימים'); assert.strictEqual(ctx.orderSettings_().reminderDays, 3);
 setS('תזכורת תשלום אחרי (ימים)', 0); assert.strictEqual(ctx.orderSettings_().reminderDays, 0);
 setS('תזכורת תשלום אחרי (ימים)', 2);
 assert.ok(!('reminderDays' in JSON.parse(ctx.doGet({ parameter: { action: 'settings' } }).s).settings), 'tracking settings are not sent to the site');
-// colours: 4 urgency rules (column A + urgency column) first, then one rule per status (all 10)
-assert.strictEqual(rules.length, 4 + 10, 'rules: ' + rules.length);
+// colours: 5 urgency rules (column A + urgency column) first, then one rule per status (all 10)
+assert.strictEqual(rules.length, 5 + 10, 'rules: ' + rules.length);
 const STATUSES = vm.runInContext('STATUSES', ctx);
-STATUSES.forEach(s => assert.ok(rules.slice(4).some(r => r.calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1] === '=$C2="' + s + '"')), 'colour for ' + s));
+STATUSES.forEach(s => assert.ok(rules.slice(5).some(r => r.calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1] === '=$C2="' + s + '"')), 'colour for ' + s));
 const urgLetter = ctx.colLetter_(C('דחיפות'));
 assert.ok(/^[A-Z]{2}$/.test(urgLetter) && ctx.colLetter_(1) === 'A' && ctx.colLetter_(27) === 'AA' && ctx.colLetter_(52) === 'AZ', 'column letters past Z');
 assert.ok(rules[0].calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1].includes('$' + urgLetter + '2') && c[1].includes('🔴')), 'urgency rule reads the urgency column');
-const bgOf = s => rules.slice(4).find(r => r.calls.some(c => c[1] === '=$C2="' + s + '"')).calls.find(c => c[0] === 'setBackground')[1];
+const bgOf = s => rules.slice(5).find(r => r.calls.some(c => c[1] === '=$C2="' + s + '"')).calls.find(c => c[0] === 'setBackground')[1];
 assert.strictEqual(new Set(STATUSES.map(bgOf)).size, 10, 'every status has its own colour');
 
 // --- urgency
