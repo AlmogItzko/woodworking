@@ -197,3 +197,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-06 20:35 (manual): new google-sheets/COLUMNS.md: one line per column of every Sheet tab; rule 2.9: every column change updates it.
 - 2026-12-06 20:55 (manual): column guide also as a Google Doc with tables (link in rule 2.9).
 - 2026-12-06 21:00 (manual, owner): delivery price ₪49 for every area (assets/site-data.js shipping.zones, nothing else changed).
+- 2026-12-06 21:05 (manual): product page delivery row shows the price from shipping.zones ('₪49 לכל הארץ, או איסוף עצמי מהסדנה ללא עלות'; different prices → 'מ-₪X'; unknown → no price). File: assets/site.js.
