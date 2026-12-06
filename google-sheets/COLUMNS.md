@@ -1,43 +1,50 @@
 # Sheet columns: what each one means
 
-One line per column. **(auto)** = filled by the system, don't type in it. Everything else is yours to fill or change.
+One line per column. **(auto)** = filled by the system, don't type in it. Everything else is yours to fill or change. In הזמנות, the 'Who fills it' column says where each value comes from.
 Never delete, rename or move columns by hand: the system relies on the names. Removed columns are deleted by running `setup`.
 
 ## הזמנות (orders)
 
-| Column | Meaning |
-|---|---|
-| מספר הזמנה | (auto) Order number, e.g. SH-2026-0012. Never repeats, also after archiving |
-| תאריך | (auto) When the order arrived |
-| סטטוס | Dropdown, you change it: חדש → בבירור → אושר → ממתין לתשלום → שולם → בייצור → מוכן למשלוח → נמסר → נסגר (or בוטל). Changing it sends the matching customer email |
-| שם / טלפון / אימייל / עיר | (auto) Customer details from the order form |
-| מוצר / מזהה מוצר | (auto) Product name and its ID |
-| אורך / עומק / גובה (ס"מ) | (auto) Product size, from מוצרים |
-| עץ | (auto) Wood, from מוצרים |
-| גימור | (auto) The finish the customer chose |
-| הערות לקוח | (auto) What the customer wrote in the form |
-| מחיר (₪) | (auto) Product price from מוצרים (not from the website) |
-| תאריך אספקה | You fill: the promised delivery / pickup date. Drives the urgency, the morning email and the customer's status page |
-| דף עבודה | (auto) Link to the order's work plan PDF. "בהכנה…" for about a minute after the order |
-| שפה | (auto) he / en: the language of the customer's emails |
-| הערות פנימיות | Your notes, never shown to the customer. The system also adds warnings here (price differences, missing data) |
-| קופון / הנחה | (auto) Coupon code used and the discount |
-| אזור משלוח / דמי משלוח (₪) | (auto) Delivery area and cost. Empty for pickup |
-| סה"כ לתשלום (₪) | (auto) Final total: price − discount + delivery + assembly + finish |
-| קישור לתשלום | You paste a payment link (Bit / PayBox / card page). It's added to the "order confirmed" email and the payment reminder |
-| מייל אישור נשלח | (auto) When the "order confirmed" email was sent (status אושר). Empty = not yet |
-| קופון שוחרר | (auto) When a cancelled order gave its coupon use back |
-| אופן קבלה | (auto) משלוח or איסוף עצמי |
-| הרכבה / מחיר הרכבה (₪) | (auto) Whether the customer ordered assembly, and its price |
-| שכבות גימור / תוספת גימור (₪) | (auto) 1 or 2 coats, and the finish cost (price per coat × coats) |
-| תמונות מהסדנה | You paste 1–6 photo links (Drive links shared "anyone with the link"). On status בייצור the customer gets them by email |
-| מייל ייצור נשלח | (auto) When that photos email was sent |
-| מלאי או ייצור | (auto) For "ready now" pieces: the ready piece from stock, or a new one made to order |
-| דחיפות | (auto) 🔴 late / due within 3 days · 🟠 due within 7 days · 🔵 new · ⚪ waiting for payment or pickup. Updates on every change and every morning |
-| וואטסאפ | (auto) Click to open a WhatsApp chat with the customer |
-| תאריך אושר / שולם / בייצור / מוכן למשלוח / נמסר | (auto) When the order reached each status |
-| תזכורת תשלום נשלחה | (auto) When the automatic payment reminder was sent (see הגדרות) |
-| מייל מוכן נשלח | (auto) When the "your order is ready" email was sent |
+**Who fills it:** **Website** = from the customer's order form · **מוצרים** = copied from the מוצרים tab when the order arrives · **System** = calculated or recorded automatically · **You** = you type or change it.
+Only the **You** columns need your hands; don't edit the others (fix the source instead, e.g. a price in מוצרים).
+
+| Column | Who fills it | Meaning |
+|---|---|---|
+| מספר הזמנה | System | Order number, e.g. SH-2026-0012. Never repeats, also after archiving |
+| תאריך | System | When the order arrived |
+| סטטוס | **You** | Dropdown: חדש → בבירור → אושר → ממתין לתשלום → שולם → בייצור → מוכן למשלוח → נמסר → נסגר (or בוטל). Starts as חדש. Changing it sends the matching customer email |
+| שם / טלפון / אימייל / עיר | Website | Customer details |
+| מוצר / מזהה מוצר | Website | Product name and its ID |
+| אורך / עומק / גובה (ס"מ) | מוצרים | Product size |
+| עץ | מוצרים | Wood |
+| גימור | Website | The finish the customer chose |
+| הערות לקוח | Website | What the customer wrote in the form |
+| מחיר (₪) | מוצרים | Product price (the website's price is ignored) |
+| תאריך אספקה | **You** | The promised delivery / pickup date. Drives the urgency, the morning email and the customer's status page |
+| דף עבודה | System | Link to the work plan PDF. "בהכנה…" for about a minute after the order |
+| שפה | Website | he / en: the language of the customer's emails |
+| הערות פנימיות | **You** + System | Your private notes. The system also adds warnings here (price differences, missing data) |
+| קופון | Website | Coupon code the customer typed |
+| הנחה | System | Discount, checked against the קופונים tab |
+| אזור משלוח | Website | Delivery area the customer chose. Empty for pickup |
+| דמי משלוח (₪) | System | Delivery cost for that area |
+| סה"כ לתשלום (₪) | System | Price − discount + delivery + assembly + finish |
+| קישור לתשלום | **You** | Paste a payment link (Bit / PayBox / card page). Added to the "order confirmed" email and the payment reminder |
+| מייל אישור נשלח | System | When the "order confirmed" email was sent (status אושר) |
+| קופון שוחרר | System | When a cancelled order gave its coupon use back |
+| אופן קבלה | Website | משלוח or איסוף עצמי |
+| הרכבה | Website | Whether the customer ordered assembly |
+| מחיר הרכבה (₪) | מוצרים | Assembly price |
+| שכבות גימור | Website | 1 or 2 coats |
+| תוספת גימור (₪) | מוצרים | Finish cost (price per coat × coats) |
+| תמונות מהסדנה | **You** | 1–6 photo links (Drive links shared "anyone with the link"). On status בייצור the customer gets them by email |
+| מייל ייצור נשלח | System | When that photos email was sent |
+| מלאי או ייצור | Website | For "ready now" pieces: the ready piece from stock, or a new one |
+| דחיפות | System | 🔴 late / due within 3 days · 🟠 within 7 days · 🔵 new · ⚪ waiting for payment or pickup. Updates on every change and every morning |
+| וואטסאפ | System | Click to open a WhatsApp chat with the customer |
+| תאריך אושר / שולם / בייצור / מוכן למשלוח / נמסר | System | When the order reached each status |
+| תזכורת תשלום נשלחה | System | When the automatic payment reminder was sent (see הגדרות) |
+| מייל מוכן נשלח | System | When the "your order is ready" email was sent |
 
 ## מוצרים (products)
 
