@@ -110,6 +110,7 @@ node dev/gas_mock_test14.js             # archive finished orders (PDF + Sheet c
 node dev/gas_mock_test15.js             # Drive folder in sub-folders (דפי עבודה/<month>, דוחות/<year>, ארכיון הזמנות) + 'קרא אותי' (Apps Script)
 node dev/gas_mock_test16.js             # work plan phase 2: ready template for every product, wood to buy, finish litres, sandpaper (Apps Script)
 node dev/gas_mock_test17.js             # order tracking: urgency + status colours, status dates, WhatsApp link, double order, 'ready' email, payment reminder, morning email (Apps Script)
+node dev/gas_mock_test18.js             # photo folder per order in Drive 'תמונות מהסדנה' + photos in the בייצור email (Apps Script)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
@@ -198,3 +199,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-06 20:55 (manual): column guide also as a Google Doc with tables (link in rule 2.9).
 - 2026-12-06 21:00 (manual, owner): delivery price ₪49 for every area (assets/site-data.js shipping.zones, nothing else changed).
 - 2026-12-06 21:05 (manual): product page delivery row shows the price from shipping.zones ('₪49 לכל הארץ, או איסוף עצמי מהסדנה ללא עלות'; different prices → 'מ-₪X'; unknown → no price). File: assets/site.js.
+- 2026-12-06 21:30 (manual): photo folder per order inside Drive folder 'תמונות מהסדנה' (CONFIG.ORDER_PHOTOS_FOLDER_ID), link in 'תמונות מהסדנה'; status בייצור emails the folder's photos inline ('your own piece'); empty → no email. Files: google-sheets/Code.gs, SETUP.md, COLUMNS.md (+ column guide Google Doc); new test dev/gas_mock_test18.js. Needs Code.gs paste + Save + run setup.

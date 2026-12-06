@@ -40,7 +40,7 @@ O.rows[1][PH - 1] = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=
 edit(2, 'בייצור');
 let m = mails().slice(before);
 assert.strictEqual(m.length, 1, 'one email');
-assert.strictEqual(m[0][1], 'dana@example.com'); assert.ok(/התחלנו לבנות/.test(m[0][2]), m[0][2]);
+assert.strictEqual(m[0][1], 'dana@example.com'); assert.ok(/הרהיט שלך בעבודה/.test(m[0][2]), m[0][2]);
 const html = JSON.stringify(m[0]);
 assert.ok(html.includes('drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOp') && html.includes('https://example.com/p2.jpg'), 'both photos');
 assert.ok(html.includes('status.html#SH-2026-0007'), 'status link');
@@ -51,6 +51,6 @@ ctx.SpreadsheetApp.getActiveSheet = () => ({ getName: () => 'הזמנות', getA
 ctx.productionUpdateForSelectedRow(); assert.strictEqual(mails().length, before + 2, 'menu sends again');
 // English order
 O.rows[2][PH - 1] = 'https://example.com/a.jpg'; edit(3, 'בייצור');
-m = mails().slice(-1)[0]; assert.ok(/In the workshop/.test(m[2]) && JSON.stringify(m).includes('/en/status.html'), 'English email');
+m = mails().slice(-1)[0]; assert.ok(/Your piece in the workshop/.test(m[2]) && JSON.stringify(m).includes('/en/status.html'), 'English email');
 console.log('gas_mock_test9: order status + workshop photos OK');
 `);

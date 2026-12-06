@@ -37,7 +37,7 @@ Only the **You** columns need your hands; don't edit the others (fix the source 
 | מחיר הרכבה (₪) | מוצרים | Assembly price |
 | שכבות גימור | Website | 1 or 2 coats |
 | תוספת גימור (₪) | מוצרים | Finish cost (price per coat × coats) |
-| תמונות מהסדנה | **You** | 1–6 photo links (Drive links shared "anyone with the link"). On status בייצור the customer gets them by email |
+| תמונות מהסדנה | System + **You** | Link to this order's own photo folder (opened automatically inside Drive folder 'תמונות מהסדנה'). Upload photos of the piece there if you want. On status בייצור they are emailed to the customer; empty folder = no email |
 | מייל ייצור נשלח | System | When that photos email was sent |
 | מלאי או ייצור | Website | For "ready now" pieces: the ready piece from stock, or a new one |
 | דחיפות | System | 🔴 late / due within 3 days · 🟠 within 7 days · 🔵 new · ⚪ waiting for payment or pickup. Updates on every change and every morning |

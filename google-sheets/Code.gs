@@ -27,6 +27,7 @@ const CONFIG = {
   PRODUCTION_STATUS: 'בייצור',          // הסטטוס ששולח ללקוח מייל "התחלנו לבנות" עם התמונות מהעמודה "תמונות מהסדנה"
   READY_STATUS: 'מוכן למשלוח',          // הסטטוס ששולח ללקוח מייל "מוכן" (איסוף / תיאום משלוח)
   SEND_READY_EMAIL: true,               // false = לא לשלוח מייל "מוכן"
+  ORDER_PHOTOS_FOLDER_ID: '1Be64fVZ6gpJxpwxcryqWVsyI60v-IsxS',   // תיקיית "תמונות מהסדנה" בדרייב: לכל הזמנה נפתחת בה תיקייה משלה. ריק = לא לפתוח תיקיות
   PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
@@ -50,7 +51,8 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   'אופן קבלה', 'הרכבה', 'מחיר הרכבה (₪)',
   // "גימור" (למעלה) = הגימור שהלקוח בחר. "שכבות גימור" = 1 או 2. "תוספת גימור" = מחיר הגימור + שכבה שנייה, מלשונית "מוצרים".
   'שכבות גימור', 'תוספת גימור (₪)',
-  // "תמונות מהסדנה": קישורים לתמונות (דרייב משותף או כל קישור לתמונה), מופרדים ברווח או בשורה חדשה.
+  // "תמונות מהסדנה": קישור לתיקיית ההזמנה בדרייב (נפתחת לבד כדקה אחרי ההזמנה). מעלים לשם תמונות של הרהיט.
+  // אפשר גם להוסיף קישורים לתמונות (מופרדים ברווח או בשורה חדשה).
   // כשהסטטוס הופך ל"בייצור" הלקוח מקבל מייל עם התמונות. "מייל ייצור נשלח" = מתי נשלח (ריק = עוד לא).
   'תמונות מהסדנה', 'מייל ייצור נשלח',
   // "מלאי או ייצור": לרהיט שמסומן "מוכן במלאי" הלקוח בוחר: "מהמלאי" (הרהיט הגמור מהסדנה) או "ייצור חדש".
@@ -162,6 +164,7 @@ function setup() {
   st.getRange(2, 3, st.getLastRow() - 1, 1).setWrap(true).setFontColor('#555555');
   st.getRange(settingRow_(st, 'מייל בוקר'), 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build());
   try { refreshOrders_(); } catch (e) { console.error(e); }   // דחיפות + קישורי וואטסאפ להזמנות קיימות
+  try { ensureOrderPhotoFolders_(); } catch (e) { console.error(e); }   // תיקיית תמונות לכל הזמנה פתוחה
   try { organizeDrive(); } catch (e) { console.error(e); getFolder_(); }   // תיקיות + "קרא אותי"; מעביר קבצים ישנים
   clearProductsCache_();
   // הודעה שלא חוסמת: חלון alert היה ממתין ללחיצה בלשונית הגיליון, וכשמריצים מהעורך זה נתקע עד מגבלת 6 הדקות.
@@ -1000,6 +1003,7 @@ function makePendingWorkplans() {
     if (String(r[COL['סטטוס'] - 1]).trim() === CONFIG.CANCELLED_STATUS) { sh.getRange(i + 2, COL['דף עבודה']).setValue(''); return; }
     try { createWorkOrder_(i + 2); made++; } catch (e) { console.error(e); }   // נכשל: נשאר "בהכנה…" ו"שולם" ייצור אותו
   });
+  try { ensureOrderPhotoFolders_(); } catch (e) { console.error(e); }
   return made;
 }
 
@@ -1553,10 +1557,59 @@ function orderStatus(id, phone) {
   return { ok: false, reason: 'notfound' };
 }
 
+/* ======================= תיקיית תמונות לכל הזמנה ======================= */
+// בתוך תיקיית "תמונות מהסדנה" (CONFIG.ORDER_PHOTOS_FOLDER_ID): תיקייה "<מספר הזמנה> · <מוצר> · <שם>" לכל הזמנה,
+// והקישור אליה נכתב בעמודה "תמונות מהסדנה". מעלים לשם תמונות; ב"בייצור" הן נשלחות ללקוח.
+const PHOTO_LIMITS = { COUNT: 6, FILE_MB: 10, TOTAL_MB: 20 };
+function photosRoot_() {
+  if (!CONFIG.ORDER_PHOTOS_FOLDER_ID) return null;
+  try { return DriveApp.getFolderById(CONFIG.ORDER_PHOTOS_FOLDER_ID); } catch (e) { console.error(e); return null; }
+}
+/** התיקייה של ההזמנה (מזוהה לפי מספר ההזמנה בתחילת השם, גם אם שיניתם את המשך השם). create = לפתוח אם אין. */
+function orderPhotoFolder_(o, create) {
+  const root = photosRoot_(); if (!root || !o.id) return null;
+  const id = String(o.id).trim(), it = root.getFolders();
+  while (it.hasNext()) { const f = it.next(); const n = String(f.getName()); if (n === id || n.indexOf(id + ' ') === 0) return f; }
+  if (!create) return null;
+  const name = [id, productShort_(o.product), String(o.name || '').trim()].filter(String).join(' · ');
+  return root.createFolder(name);
+}
+/** לכל הזמנה פתוחה בלי קישור בעמודה "תמונות מהסדנה": פותח תיקייה וכותב את הקישור. מחזיר כמה נפתחו. */
+function ensureOrderPhotoFolders_() {
+  if (!photosRoot_()) return 0;
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues();
+  let n = 0;
+  vals.forEach(function (r, i) {
+    const id = String(r[COL['מספר הזמנה'] - 1] || '').trim(), cell = String(r[COL['תמונות מהסדנה'] - 1] || '').trim();
+    if (!id || /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(cell) || CLOSED_STATUSES.indexOf(String(r[COL['סטטוס'] - 1]).trim()) !== -1) return;
+    try {
+      const f = orderPhotoFolder_(readOrder_(i + 2), true);
+      if (f) { sh.getRange(i + 2, COL['תמונות מהסדנה']).setValue(f.getUrl() + (cell ? '\n' + cell : '')); n++; }
+    } catch (e) { console.error(e); }
+  });
+  return n;
+}
+/** תמונות מתיקיית ההזמנה (קבצי תמונה בלבד, החדשות בסוף לפי שם) → [{ name, blob }], עד המגבלות. */
+function folderPhotos_(o) {
+  const f = orderPhotoFolder_(o, false); if (!f) return [];
+  const files = [], it = f.getFiles();
+  while (it.hasNext()) { const x = it.next(); if (/^image\//.test(String(x.getMimeType()))) files.push(x); }
+  files.sort(function (a, b) { return String(a.getName()).localeCompare(String(b.getName())); });
+  const out = []; let total = 0;
+  files.forEach(function (x) {
+    const mb = (Number(x.getSize()) || 0) / 1048576;
+    if (out.length >= PHOTO_LIMITS.COUNT || mb > PHOTO_LIMITS.FILE_MB || total + mb > PHOTO_LIMITS.TOTAL_MB) return;
+    total += mb; out.push({ name: x.getName(), blob: x.getBlob() });
+  });
+  return out;
+}
+
 /* ======================= "בייצור" → מייל ללקוח עם תמונות מהסדנה ======================= */
 /** קישור לתמונה → כתובת שאפשר להציג במייל. קישורי דרייב (file/d/ID או open?id=ID) הופכים לתמונה מוקטנת; הקובץ צריך להיות משותף "כל מי שיש לו את הקישור". */
 function photoUrls_(cell) {
-  return String(cell || '').split(/[\s,]+/).filter(function (u) { return /^https?:\/\//.test(u); }).map(function (u) {
+  return String(cell || '').split(/[\s,]+/).filter(function (u) { return /^https?:\/\//.test(u) && !/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(u); }).map(function (u) {
     const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);
     return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1200' : u;
   }).slice(0, 6);
@@ -1569,22 +1622,34 @@ function productionUpdateForSelectedRow() {
 /** manual = נשלח מהתפריט (גם שוב, גם בלי שינוי סטטוס). אוטומטי = רק פעם אחת, ורק כשיש תמונות. */
 function productionUpdate_(row, manual) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
-  const o = readOrder_(row), photos = photoUrls_(o.photos);
+  const o = readOrder_(row);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(o.email || ''))) { if (manual) safeAlert_('אין כתובת מייל תקינה בהזמנה ' + o.id + '.'); return; }
-  if (!photos.length) { notify_('הזמנה ' + o.id + ': אין תמונות בעמודה "תמונות מהסדנה". הוסף קישורים ובחר בתפריט שורש → שליחת תמונות מהסדנה ללקוח.'); return; }
   if (!manual && o.productionSent) return;
+  // תמונות: מתיקיית ההזמנה בדרייב (מצורפות למייל) + קישורים לתמונות בעמודה, עד 6 בסך הכול
+  let files = [];
+  try { files = folderPhotos_(o); } catch (e) { console.error(e); }
+  const photos = photoUrls_(o.photos).slice(0, Math.max(0, PHOTO_LIMITS.COUNT - files.length));
+  if (!files.length && !photos.length) { notify_('הזמנה ' + o.id + ': אין תמונות בתיקייה של ההזמנה (או בעמודה "תמונות מהסדנה"), לא נשלח מייל. אחרי שמעלים: שורש → שליחת תמונות מהסדנה ללקוח.'); return; }
+  const inline = {}, imgs = [];
+  files.forEach(function (f, i) { const cid = 'photo' + (i + 1); inline[cid] = f.blob; imgs.push({ src: 'cid:' + cid, href: '' }); });
+  photos.forEach(function (u) { imgs.push({ src: u, href: u }); });
   const he = String(o.language || 'he') !== 'en';
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(he ? 'התחלנו לבנות את ה' + o.product + ' שלך' : 'We’ve started building your ' + o.product) + '</h2>' +
-    '<p style="margin:0 0 14px">' + esc_(he ? 'כמה תמונות מהסדנה, מהשלב הראשון. נעדכן כשהרהיט מוכן.' : 'A few photos from the workshop, from the first stage. We’ll let you know when it’s ready.') + '</p>' +
-    photos.map(function (u, i) { return '<p style="margin:0 0 12px"><a href="' + esc_(u) + '"><img src="' + esc_(u) + '" alt="' + esc_((he ? 'תמונה מהסדנה ' : 'Workshop photo ') + (i + 1)) + '" style="max-width:100%;width:560px;border-radius:10px;display:block"></a></p>'; }).join('') +
+    '<p style="margin:0 0 14px">' + esc_(he ? 'אלה תמונות של הרהיט שלך עצמו, בעבודה בסדנה. נעדכן כשהוא מוכן.' : 'These photos show your own piece, being made in the workshop. We’ll let you know when it’s ready.') + '</p>' +
+    imgs.map(function (m, i) {
+      const img = '<img src="' + esc_(m.src) + '" alt="' + esc_((he ? 'הרהיט שלך בסדנה, תמונה ' : 'Your piece in the workshop, photo ') + (i + 1)) + '" style="max-width:100%;width:560px;border-radius:10px;display:block">';
+      return '<p style="margin:0 0 12px">' + (m.href ? '<a href="' + esc_(m.href) + '">' + img + '</a>' : img) + '</p>';
+    }).join('') +
     '<p style="color:#555;font-size:13px">' + esc_((he ? 'מספר הזמנה ' : 'Order ') + o.id) +
     (statusLink ? ' · <a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check my order status') + '</a>' : '') + '</p>' +
     '<p style="color:#555;font-size:13px">' + esc_(he ? 'לשאלות אפשר פשוט להשיב למייל הזה.' : 'Questions? Just reply to this email.') + '</p></div>';
-  MailApp.sendEmail(o.email, (he ? 'התחלנו לבנות: ' : 'In the workshop: ') + o.product + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  const opts = { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() };
+  if (files.length) opts.inlineImages = inline;
+  MailApp.sendEmail(o.email, (he ? 'הרהיט שלך בעבודה: ' : 'Your piece in the workshop: ') + o.product + ' — ' + CONFIG.BUSINESS_NAME, '', opts);
   sh.getRange(row, COL['מייל ייצור נשלח']).setValue(new Date());
-  if (manual) notify_('נשלח מייל עם ' + photos.length + ' תמונות ל' + o.name + ' (' + o.id + ').');
+  notify_('נשלח מייל עם ' + imgs.length + ' תמונות ל' + o.name + ' (' + o.id + ').');
 }
 
 /* ======================= מעקב הזמנות: דחיפות, תאריכי שלבים, תזכורות, מייל בוקר ======================= */
