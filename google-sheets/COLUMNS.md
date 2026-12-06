@@ -23,7 +23,7 @@ Only the **You** columns need your hands; don't edit the others (fix the source 
 | תאריך אספקה | **You** | The promised delivery / pickup date. Drives the urgency, the morning email and the customer's status page |
 | דף עבודה | System | Link to the work plan PDF. "בהכנה…" for about a minute after the order |
 | שפה | Website | he / en: the language of the customer's emails |
-| הערות פנימיות | **You** + System | Your private notes. The system also adds warnings here (price differences, missing data) |
+| הערות פנימיות | **You** + System | Your private notes. The system also adds warnings here (price differences, missing data, possible double order) and 'לקוח חוזר' |
 | קופון | Website | Coupon code the customer typed |
 | הנחה | System | Discount, checked against the קופונים tab |
 | אזור משלוח | Website | Delivery area the customer chose. Empty for pickup |
@@ -40,11 +40,12 @@ Only the **You** columns need your hands; don't edit the others (fix the source 
 | תמונות מהסדנה | System + **You** | Link to this order's own photo folder (opened automatically inside Drive folder 'תמונות מהסדנה'). Upload photos of the piece there if you want. On status בייצור they are emailed to the customer; empty folder = no email |
 | מייל ייצור נשלח | System | When that photos email was sent |
 | מלאי או ייצור | Website | For "ready now" pieces: the ready piece from stock, or a new one |
-| דחיפות | System | 🔴 late / due within 3 days · 🟠 within 7 days · 🔵 new · ⚪ waiting for payment or pickup. Updates on every change and every morning |
+| דחיפות | System | 🔴 late / due within 3 days · ⏳ stuck in its status too long (see הגדרות) · 🟠 within 7 days · 🔵 new · ⚪ waiting for payment or pickup. Updates on every change and every morning |
 | וואטסאפ | System | Click to open a WhatsApp chat with the customer |
 | תאריך אושר / שולם / בייצור / מוכן למשלוח / נמסר | System | When the order reached each status |
 | תזכורת תשלום נשלחה | System | When the automatic payment reminder was sent (see הגדרות) |
 | מייל מוכן נשלח | System | When the "your order is ready" email was sent |
+| תזכורת איסוף נשלחה | System | When the automatic pickup reminder was sent (see הגדרות) |
 
 ## מוצרים (products)
 
@@ -116,7 +117,7 @@ The prices here are the ones that count: the site's prices are only for display.
 
 ## הגדרות (settings)
 
-Change only column ערך. Each row's own הסבר column explains it. Main ones: הזמנות פתוחות (כן/לא: turns ordering on/off), הודעה כשסגור (+ אנגלית), חוזרים בתאריך, תזכורת תשלום אחרי (ימים) (0 = off), מייל בוקר (כן/לא).
+Change only column ערך. Each row's own הסבר column explains it. Main ones: הזמנות פתוחות (כן/לא: turns ordering on/off), הודעה כשסגור (+ אנגלית), חוזרים בתאריך, תזכורת תשלום אחרי (ימים) (0 = off), מייל בוקר (כן/לא), תקוע בשלב אחרי (ימים) (step + days, e.g. `חדש 1, בבירור 3`; empty = off), תזכורת איסוף אחרי (ימים) (0 = off).
 
 ## Summary tabs: סיכום הזמנות, הזמנות לפי מוצר
 
