@@ -18,7 +18,7 @@ Sheet.prototype = {
 function rangeObj(sh, r, c, nr, nc) {
   return {
     getSheet: () => sh, getRow: () => r, getColumn: () => c,
-    setDataValidation() { return this; }, setNumberFormat() { return this; }, setValueKeep() {}, setFontWeight() { return this; }, setBackground() { return this; }, setWrap() { return this; }, setFontColor() { return this; }, setHorizontalAlignment() { return this; },
+    setDataValidation() { return this; }, setNumberFormat() { return this; }, setValueKeep() {}, setFontWeight() { return this; }, setBackground() { return this; }, setWrap() { return this; }, setFontColor() { return this; }, setHorizontalAlignment() { return this; }, setNote() { return this; },
     getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = sh.rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },
     getValue() { return this.getValues()[0][0]; },
     setValue(v) { while (sh.rows.length < r) sh.rows.push([]); sh.rows[r - 1][c - 1] = v; return this; },

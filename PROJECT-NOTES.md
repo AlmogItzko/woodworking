@@ -56,6 +56,7 @@ Add a line to **Change log** at the bottom whenever you change something.
 - Work plan content: cut list, wood to buy (3/4 m boards with cutting layout, panels in m²), hardware + materials + sandpaper, finish litres per coat and can to buy. Templates: tab תבניות חיתוך, else built-in `DEFAULT_CUTS` in Code.gs (one per site product, by product id or plan id); menu 'הוספת תבניות מוכנות…' (and setup) copies them into the tab for products without one.
 - Drive folder 'שורש — דפי עבודה': sub-folders דפי עבודה/<yyyy-MM> (work plans), דוחות/<yyyy> (exports), ארכיון הזמנות (archive), + 'קרא אותי' doc; menu 'סידור תיקיית הדרייב' / setup moves old loose files.
 - Menu 'ארכיון: הזמנות שהסתיימו': נמסר/נסגר/בוטל → PDF + Sheet copy in ארכיון הזמנות, then removed from הזמנות. Order numbers are remembered in Script Properties (`lastOrder<year>`) so they never repeat.
+- Order tracking (הזמנות): row colour per status; 'דחיפות' column (🔴 late / ≤3 days, 🟠 this week, 🔵 new, ⚪ waiting for payment/pickup) also colours the order number; date column per status step; 'וואטסאפ' link per order; 'possible double order' note (same phone + product, 48 h); 'ready' email on מוכן למשלוח; daily trigger `dailyOrders` (~07:00): urgency refresh, automatic payment reminder after N days (הגדרות 'תזכורת תשלום אחרי (ימים)', 0 = off), morning summary email (הגדרות 'מייל בוקר'). Customer text starting with = + - @ is saved as text (never a formula).
 - Full guide: `google-sheets/SETUP.md`.
 
 ## 6. Quality bar
@@ -107,6 +108,7 @@ node dev/gas_mock_test13.js             # work plan (<order>_workplan.pdf) made 
 node dev/gas_mock_test14.js             # archive finished orders (PDF + Sheet copy in Drive, rows removed, order numbers don't repeat) (Apps Script)
 node dev/gas_mock_test15.js             # Drive folder in sub-folders (דפי עבודה/<month>, דוחות/<year>, ארכיון הזמנות) + 'קרא אותי' (Apps Script)
 node dev/gas_mock_test16.js             # work plan phase 2: ready template for every product, wood to buy, finish litres, sandpaper (Apps Script)
+node dev/gas_mock_test17.js             # order tracking: urgency + status colours, status dates, WhatsApp link, double order, 'ready' email, payment reminder, morning email (Apps Script)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
