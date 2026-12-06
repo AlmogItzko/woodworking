@@ -1017,12 +1017,18 @@ function createWorkOrder_(row) {
     .forEach(function (s) { rtl(body.appendListItem('☐ ' + s)); });
   doc.saveAndClose();
 
+  // רק PDF נשמר: המסמך הזמני (Google מייצר PDF דרך מסמך) נמחק לפח מיד אחרי ההמרה.
+  // יצירה מחדש של אותה הזמנה מחליפה את ה-PDF הקודם (הישן עובר לפח), כך שאין כפילויות.
   const file = DriveApp.getFileById(doc.getId());
-  file.moveTo(folder);
-  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName(workplanName_(o.id) + '.pdf');
+  const pdfName = workplanName_(o.id) + '.pdf';
+  const it = folder.getFilesByName(pdfName), olds = [];
+  while (it.hasNext() && olds.length < 20) olds.push(it.next());
+  olds.forEach(function (f) { try { f.setTrashed(true); } catch (e) { console.error(e); } });
+  const pdf = folder.createFile(file.getAs(MimeType.PDF)).setName(pdfName);
+  try { file.setTrashed(true); } catch (e) { console.error(e); }
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   sh.getRange(row, COL['דף עבודה']).setValue(pdf.getUrl());
-  MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + o.product, 'דף העבודה מצורף. גרסה לעריכה: ' + doc.getUrl(),
+  MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + o.product, 'דף העבודה מצורף (PDF). לשינוי: לתקן את שורת ההזמנה ואז שורש → יצירת דף עבודה לשורה המסומנת.',
     { attachments: [pdf.getBlob()], name: CONFIG.BUSINESS_NAME });
   return pdf.getUrl();
 }
@@ -1527,7 +1533,7 @@ function getFolder_() {
 }
 /* ======================= סדר בתיקיית הדרייב ======================= */
 // שורש — דפי עבודה/
-//   דפי עבודה/<שנה-חודש>/   ← <מספר הזמנה>_workplan.pdf + הקובץ לעריכה (לפי חודש ההזמנה)
+//   דפי עבודה/<שנה-חודש>/   ← <מספר הזמנה>_workplan.pdf (לפי חודש ההזמנה)
 //   דוחות/<שנה>/            ← ייצוא הזמנות ל-PDF
 //   ארכיון הזמנות/          ← הזמנות שהסתיימו (PDF + גיליון)
 //   קרא אותי                ← הסבר קצר על המבנה
@@ -1573,7 +1579,7 @@ function driveReadme_(main) {
   p('מה יש בתיקייה "' + CONFIG.FOLDER_NAME + '"', DocumentApp.ParagraphHeading.TITLE);
   p('את הקבצים כאן יוצר הגיליון של ההזמנות (תפריט "שורש"). לא צריך לסדר אותם ביד.');
   p(DRIVE_DIRS.WORK + ' / <שנה-חודש>', DocumentApp.ParagraphHeading.HEADING2);
-  p('דף עבודה לכל הזמנה: <מספר הזמנה>_workplan.pdf להדפסה, ולידו קובץ באותו שם לעריכה. נוצר כדקה אחרי שההזמנה מגיעה, ומסודר לפי חודש ההזמנה.');
+  p('דף עבודה לכל הזמנה: <מספר הזמנה>_workplan.pdf להדפסה. נוצר כדקה אחרי שההזמנה מגיעה, ומסודר לפי חודש ההזמנה.');
   p(DRIVE_DIRS.REPORTS + ' / <שנה>', DocumentApp.ParagraphHeading.HEADING2);
   p('קובצי PDF מ"ייצוא הזמנות ל-PDF (עם מסננים)".');
   p(DRIVE_DIRS.ARCHIVE, DocumentApp.ParagraphHeading.HEADING2);

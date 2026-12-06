@@ -46,7 +46,7 @@ const ctx = {
   DriveApp: {
     getFoldersByName: () => ({ hasNext: () => false }),
     createFolder: () => { const f = { getName: () => 'folder', createFile: blob => ({ setName() { return this; }, getUrl: () => 'https://drive/pdf', getBlob: () => 'pdfblob' }),
-      getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => f, getFiles: () => ({ hasNext: () => false }), getFilesByName: () => ({ hasNext: () => true }) }; return f; },
+      getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => f, getFiles: () => ({ hasNext: () => false }), getFilesByName: () => ({ hasNext: () => true, next: () => ({ setTrashed() {} }) }) }; return f; },
     getFileById: () => ({ moveTo() {}, getAs: () => 'blob' })
   },
   DocumentApp: {

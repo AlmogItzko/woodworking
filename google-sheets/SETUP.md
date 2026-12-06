@@ -4,7 +4,7 @@ When setup is done:
 - Every order from the website arrives as a row in the Sheet, and you get an email.
 - Every newsletter sign-up goes to its own tab.
 - Marking an order **"אושר"** (approved) emails the customer the total and a payment link.
-- Every new order gets a work sheet (PDF named `<order number>_workplan.pdf`) with every cut, finish + coats, delivery or pickup and assembly, about a minute after it arrives (the **דף עבודה** column shows `בהכנה…` until then). It is saved to Drive, linked in the row and emailed to you. Marking **"שולם"** (paid) makes it only if it wasn't made yet; to refresh it after changes use the menu *יצירת דף עבודה לשורה המסומנת*.
+- Every new order gets a work sheet (PDF named `<order number>_workplan.pdf`) with every cut, finish + coats, delivery or pickup and assembly, about a minute after it arrives (the **דף עבודה** column shows `בהכנה…` until then). It is saved to Drive, linked in the row and emailed to you. Marking **"שולם"** (paid) makes it only if it wasn't made yet; to refresh it after changes use the menu *יצירת דף עבודה לשורה המסומנת* (the old PDF goes to the trash).
 
 Time needed: about 15 minutes. You need a Google account (ideally the business account).
 
@@ -122,7 +122,7 @@ The `orders` settings in `site-data.js` still work, but the Sheet switch is the 
   - *הסרה מרשימת התפוצה (שורות מסומנות)* (remove from the list): for people who ask by reply, WhatsApp or phone. In the **ניוזלטר** tab select their row (or several rows) and choose this; it writes today's date in 'הוסר מהרשימה'. Someone who signs up again on the site is put back on the list.
   - *התקנה מחדש* (re-run setup): adds new tabs and columns after a code update. It does not delete data.
 - Drive folder **"שורש — דפי עבודה"** is kept in sub-folders (a short **"קרא אותי"** doc in it explains them):
-  - **דפי עבודה / <year-month>**: each order's `<order number>_workplan.pdf` to print + a Google Doc with the same name to edit (by order month).
+  - **דפי עבודה / <year-month>**: each order's `<order number>_workplan.pdf` to print, by order month. Only the PDF is kept; making it again replaces the old one.
   - **דוחות / <year>**: PDFs from *ייצוא הזמנות ל-PDF*.
   - **ארכיון הזמנות**: archived orders (PDF + Sheet).
   - Menu *סידור תיקיית הדרייב* (also run by `setup`) moves older loose files into these folders and creates the "קרא אותי" doc. Safe to run again; other files are left alone.

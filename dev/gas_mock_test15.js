@@ -58,7 +58,7 @@ O.rows.push(row({ 'מספר הזמנה': 'SH-2026-0009', 'תאריך': new Date(
 ctx.workOrderForSelectedRow = null;
 vm.runInContext('createWorkOrder_(' + O.rows.length + ')', ctx);
 assert.deepStrictEqual(where('SH-2026-0009_workplan.pdf'), ['שורש — דפי עבודה/דפי עבודה/2026-11']);
-assert.deepStrictEqual(where('SH-2026-0009_workplan'), ['שורש — דפי עבודה/דפי עבודה/2026-11'], 'editable doc next to the PDF');
+assert.deepStrictEqual(where('SH-2026-0009_workplan'), [], 'only the PDF is kept (the temporary Doc is trashed)');
 // export → reports/<year>
 O.rows[O.rows.length - 1][2] = 'שולם';
 const r = ctx.exportOrdersPdf({});

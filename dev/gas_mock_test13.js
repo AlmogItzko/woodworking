@@ -12,6 +12,11 @@ ctx.ScriptApp = {
 };
 const folder = { getName: () => 'f', createFile: () => ({ setName(n) { pdfNames.push(n); this.n = n; return this; }, getUrl() { return 'https://drive/' + this.n; }, getBlob: () => 'pdfblob' }) };
 ctx.DriveApp.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });
+// only the PDF is kept: the temporary Doc is trashed; making the same plan again trashes the older PDF
+const trashedDocs = [], trashedPdfs = [], livePdfs = [];
+ctx.DriveApp.getFileById = id => ({ getAs: () => 'blob', moveTo() { throw new Error('the Doc must not be kept in the folder'); }, setTrashed() { trashedDocs.push(id); } });
+folder.getFilesByName = n => { const f = livePdfs.filter(x => x === n); let i = 0; return { hasNext: () => i < f.length, next: () => { const x = f[i++]; return { setTrashed() { trashedPdfs.push(x); livePdfs.splice(livePdfs.indexOf(x), 1); } }; } }; };
+const createFile0 = folder.createFile; folder.createFile = b => { const f = createFile0(b); const sn = f.setName; f.setName = function (n) { livePdfs.push(n); return sn.call(this, n); }; return f; };
 folder.getFoldersByName = () => ({ hasNext: () => true, next: () => folder });   // sub-folders (דוחות / דפי עבודה / <month>) resolve to the same mock folder
 const create0 = ctx.DocumentApp.create; ctx.DocumentApp.create = n => { docNames.push(n); return create0(n); };
 ctx.setup();
@@ -34,6 +39,8 @@ assert.strictEqual(cell(1), 'https://drive/' + a.id + '_workplan.pdf');
 assert.strictEqual(cell(2), 'https://drive/' + b.id + '_workplan.pdf');
 assert.strictEqual(cell(3), '', 'cancelled order: no work plan');
 assert.ok(pdfNames.includes(a.id + '_workplan.pdf') && docNames.includes(a.id + '_workplan'), 'file named <order>_workplan');
+assert.strictEqual(trashedDocs.length, 2, 'the temporary Doc of each plan is trashed (PDF only)');
+assert.ok(!log.some(l => /לעריכה/.test(String(l))), 'email no longer points to an editable copy');
 const wpMails = log.filter(l => String(l).startsWith('MAIL') && /with attachment/.test(l)).length;
 assert.ok(wpMails >= 2, 'work plans emailed with the PDF');
 // work plan content: finish (+coats), delivery, assembly
@@ -51,5 +58,9 @@ assert.strictEqual(cell(rowD - 1), 'https://drive/' + d.id + '_workplan.pdf', 'p
 // trigger can't be created (quota): the order is still saved
 ctx.ScriptApp.newTrigger = () => { throw new Error('quota'); }; triggers = [];
 assert.ok(order('E').ok, 'order saved even if the trigger fails');
+// making the plan again for A: old PDF to trash, one PDF left
+{ const n0 = livePdfs.filter(x => x === a.id + '_workplan.pdf').length; ctx.createWorkOrder_(2);
+  assert.strictEqual(n0, 1); assert.strictEqual(livePdfs.filter(x => x === a.id + '_workplan.pdf').length, 1, 'still one PDF after re-making');
+  assert.ok(trashedPdfs.includes(a.id + '_workplan.pdf'), 'older PDF trashed'); }
 console.log('ALL WORKPLAN TESTS PASSED');
 `);
