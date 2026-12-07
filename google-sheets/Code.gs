@@ -2232,7 +2232,7 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
   });
   if (!items.length) return null;
   const link = function (it) { return sheetUrl ? '<a href="' + esc_(sheetUrl + '&range=A' + it.row) + '">' + esc_(orderCell_(it.r, 'מספר הזמנה')) + '</a>' : esc_(orderCell_(it.r, 'מספר הזמנה')); };
-  const line = function (it, extra) { return link(it) + ' · ' + esc_(orderCell_(it.r, 'שם').replace(/^'/, '')) + ' · ' + esc_(productShort_(orderCell_(it.r, 'מוצר'))) + (extra ? ' · <b>' + esc_(extra) + '</b>' : ''); };
+  const line = function (it, extra) { return link(it) + ' · ' + esc_(orderCell_(it.r, 'שם').replace(/^'/, '')) + ' · ' + esc_(withQty_(productShort_(orderCell_(it.r, 'מוצר')), orderCell_(it.r, 'כמות'))) + (extra ? ' · <b>' + esc_(extra) + '</b>' : ''); };
   const byDue = function (a, b) { return a.due - b.due; };
   const late = items.filter(function (it) { return it.due && dayDiff_(now, it.due) < 0 && !(it.status === CONFIG.READY_STATUS && orderCell_(it.r, 'אופן קבלה') === 'איסוף עצמי'); }).sort(byDue);
   const week = items.filter(function (it) { const d = it.due ? dayDiff_(now, it.due) : -1; return d >= 0 && d <= 7; }).sort(byDue);

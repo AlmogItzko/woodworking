@@ -57,6 +57,13 @@ for (const [v, want] of [['2.0', 2], ['2,0', 2], ['1.5', 1], [' 3 ', 3], ['-2', 
 pr[pcol('מוכן במלאי')] = 'כן'; ctx.clearProductsCache_();
 r = send({ quantity: '2', stock: 'stock' });
 assert.ok(/2 יחידות מהמלאי/.test(r[col('הערות פנימיות')]), r[col('הערות פנימיות')]);
+// morning email shows the quantity ('ספסל × 3'), quantity 1 / empty shows only the name
+{
+  const rowOf = q => { const x = H.map(() => ''); x[col('מספר הזמנה')] = 'SH-Q' + q; x[col('שם')] = 'Dana'; x[col('מוצר')] = 'ספסל'; x[col('סטטוס')] = 'חדש'; x[col('תאריך')] = new Date(); x[col('כמות')] = q; return x; };
+  const m = ctx.morningSummary([rowOf(3), rowOf(1), rowOf('')], new Date(), 0, '', []);
+  assert.ok(/ספסל × 3/.test(m.html), 'morning email: × 3');
+  assert.strictEqual((m.html.match(/ספסל × /g) || []).length, 1, 'morning email: no × for 1 / empty');
+}
 // 4. helpers
 assert.strictEqual(ctx.withQty_('ספסל', 1), 'ספסל'); assert.strictEqual(ctx.withQty_('ספסל', 2), 'ספסל × 2'); assert.strictEqual(ctx.withQty_('ספסל', ''), 'ספסל');
 console.log('gas_mock_test21: quantity OK');
