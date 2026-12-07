@@ -13,6 +13,7 @@ Folder.prototype = {
   getName() { return this.name; },
   getFoldersByName(n) { const f = this.sub[n]; return { hasNext: () => !!f, next: () => f }; },
   createFolder(n) { return (this.sub[n] = new Folder(n)); },
+  getFiles() { return { hasNext: () => false }; }, getFolders() { const a = Object.values(this.sub); let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; },
   createFile() { const folder = this; return { setName(n) { files.push({ folder: folder.name, name: n }); this.n = n; return this; }, getUrl() { return 'https://drive/' + this.n; }, getBlob: () => 'b' }; }
 };
 const main = new Folder('שורש — דפי עבודה');
