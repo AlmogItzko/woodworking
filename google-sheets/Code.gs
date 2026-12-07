@@ -656,15 +656,22 @@ function multiRowEdit_(sh, range) {
   const inRange = function (h) { return COL[h] >= c1 && COL[h] < c1 + nc; };
   const statusIn = inRange('סטטוס');
   if (!statusIn && !inRange('תאריך אספקה') && !inRange('אופן קבלה')) return true;
+  let pending = false;
   for (let row = Math.max(2, r1); row < r1 + nr; row++) {
     try {
       if (statusIn) {
         const st = String(sh.getRange(row, COL['סטטוס']).getValue() || '').trim(), h = STATUS_DATE_COL[st];
         if (h && !sh.getRange(row, COL[h]).getValue()) sh.getRange(row, COL[h]).setValue(new Date());
+        // כמו בשינוי של שורה אחת (בלי מיילים ללקוח): "בוטל" מחזיר את הקופון, "שולם" בלי דף עבודה → דף עבודה ברקע.
+        if (st === CONFIG.CANCELLED_STATUS) releaseCoupon_(row);
+        if (st === CONFIG.PAID_STATUS && String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim() && !hasWorkplan_(sh, row)) {
+          sh.getRange(row, COL['דף עבודה']).setValue(WORKPLAN_PENDING); pending = true;
+        }
       }
       refreshOrderRow_(sh, row);
     } catch (err) { console.error(err); }
   }
+  if (pending) { try { scheduleWorkplans_(); } catch (err) { console.error(err); } }
   return true;
 }
 
