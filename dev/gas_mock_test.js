@@ -32,7 +32,9 @@ const ss = {
 };
 const chain = new Proxy({}, { get: (t, k) => k === 'build' ? () => ({}) : () => chain });
 const docLog = [];
-function makeEl(kind, text) { const el = { kind, text, setLeftToRight() { return el; }, setHeading() { return el; } }; docLog.push(el); return el; }
+// el.rtl / el.align record the direction; tables: el.raw = rows as Docs gets them (left → right),
+// el.text = reading order right → left (first column = rightmost), so content checks read naturally.
+function makeEl(kind, text) { const el = { kind, text, setLeftToRight(v) { el.rtl = v === false; return el; }, setHeading() { el.align = undefined; return el; }, setAlignment(a) { el.align = a; return el; } }; docLog.push(el); return el; }
 const ctx = {
   console, Math, JSON, String, Number, Date, Object, Array, parseFloat, parseInt, isFinite, RegExp, Error,
   SpreadsheetApp: { getActive: () => ss, getUi: () => ({ alert: m => log.push('ALERT ' + m), createMenu: () => chain }), newDataValidation: () => chain, newConditionalFormatRule: () => chain },
@@ -50,13 +52,15 @@ const ctx = {
     getFileById: () => ({ moveTo() {}, getAs: () => 'blob' })
   },
   DocumentApp: {
-    ParagraphHeading: { TITLE: 'T', HEADING2: 'H2' }, ElementType: { PARAGRAPH: 'P' },
+    ParagraphHeading: { TITLE: 'T', HEADING2: 'H2' }, ElementType: { PARAGRAPH: 'P' }, HorizontalAlignment: { RIGHT: 'RIGHT', LEFT: 'LEFT' },
     create: name => ({ getId: () => 'doc1', getUrl: () => 'https://doc', saveAndClose() {}, getBody: () => {
       const body = {
         setMarginTop() { return body; }, setMarginBottom() { return body; }, setMarginLeft() { return body; }, setMarginRight() { return body; }, clear() {},
         appendParagraph: t => makeEl('p', t), appendListItem: t => makeEl('li', t),
-        appendTable: rows => { makeEl('table', rows.map(r => r.join(' | ')).join('\n')); const cell = { getNumChildren: () => 1, getChild: () => ({ getType: () => 'P', asParagraph: () => ({ setLeftToRight() {} }) }), setBackgroundColor() { return cell; }, editAsText: () => ({ setBold() {} }) };
-          return { setBorderWidth() {}, getNumRows: () => rows.length, getRow: i => ({ getNumCells: () => rows[i].length }), getCell: () => cell }; }
+        appendTable: rows => { const el = makeEl('table', rows.map(r => r.slice().reverse().join(' | ')).join('\n')); el.raw = rows; el.cells = rows.map(r => r.map(() => ({})));
+          const cellAt = (r, c) => { const st = el.cells[r][c]; const cell = { getNumChildren: () => 1, getChild: () => ({ getType: () => 'P', asParagraph: () => ({ setLeftToRight(v) { st.rtl = v === false; return this; }, setAlignment(a) { st.align = a; return this; } }) }),
+            setBackgroundColor() { st.bg = 1; return cell; }, editAsText: () => ({ setBold() { st.bold = true; } }) }; return cell; };
+          return { setBorderWidth() {}, getNumRows: () => rows.length, getRow: i => ({ getNumCells: () => rows[i].length }), getCell: cellAt }; }
       };
       return body; } })
   }

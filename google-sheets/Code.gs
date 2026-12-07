@@ -931,7 +931,7 @@ function ordersPdf_(rows, title, desc, folder, name) {
   body.clear();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
   if (body.setPageWidth) body.setPageWidth(842).setPageHeight(595);   // A4 לרוחב: 9 עמודות בטבלת ההזמנות
-  const para = function (text, heading) { const p = body.appendParagraph(text); p.setLeftToRight(false); if (heading) p.setHeading(heading); return p; };
+  const para = function (text, heading) { const p = body.appendParagraph(text); if (heading) p.setHeading(heading); return rtl_(p); };
   para(CONFIG.BUSINESS_NAME + ' — ' + title, DocumentApp.ParagraphHeading.TITLE);
   para(desc + ' · הופק ' + fmtDate_(new Date()));
   para('סיכום', DocumentApp.ParagraphHeading.HEADING2);
@@ -1041,6 +1041,7 @@ function archiveOrders(opts) {
   // 1. גיליון עם כל העמודות (אפשר לחפש בו ולהעתיק בחזרה)
   const copy = SpreadsheetApp.create(name), tab = copy.getSheets()[0];
   tab.setName(SHEETS.ORDERS);
+  if (tab.setRightToLeft) tab.setRightToLeft(true);   // גיליון הארכיון מימין לשמאל, כמו "הזמנות"
   tab.getRange(1, 1, 1, ORDER_HEADERS.length).setValues([ORDER_HEADERS]).setFontWeight('bold');
   tab.getRange(2, 1, rows.length, ORDER_HEADERS.length).setValues(rows);
   tab.setFrozenRows(1);
@@ -1209,8 +1210,8 @@ function createWorkOrder_(row) {
   const doc = DocumentApp.create(workplanName_(o.id));
   const body = doc.getBody();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(40).setMarginRight(40);
-  const rtl = function (el) { if (el.setLeftToRight) el.setLeftToRight(false); return el; };
-  const para = function (text, heading) { const p = rtl(body.appendParagraph(text)); if (heading) p.setHeading(heading); return p; };
+  const rtl = rtl_;
+  const para = function (text, heading) { const p = body.appendParagraph(text); if (heading) p.setHeading(heading); return rtl(p); };
   const coatsTxt = Number(o.layers) === 2 ? ' · 2 שכבות' : (Number(o.layers) === 1 ? ' · שכבה אחת' : '');
 
   body.clear();
@@ -2495,14 +2496,26 @@ function nextOrderId_(sh, justSave) {
   if (props) props.setProperty(key, String(n));
   return prefix + ('000' + n).slice(-4);
 }
+/** פסקה / פריט ברשימה בעברית: מימין לשמאל ומיושר לימין (ב-PDF). */
+function rtl_(el) {
+  if (el && el.setLeftToRight) el.setLeftToRight(false);
+  if (el && el.setAlignment) el.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+  return el;
+}
+/** טבלה בעברית: Google Docs בונה טבלאות משמאל לימין, ולכן סדר העמודות הפוך — העמודה הראשונה מופיעה מימין. */
 function table_(body, rows, header) {
-  const t = body.appendTable(rows.map(function (r) { return r.map(function (c) { return String(c === undefined || c === null ? '' : c); }); }));
+  const width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+  const t = body.appendTable(rows.map(function (r) {
+    const cells = r.map(function (c) { return String(c === undefined || c === null ? '' : c); });
+    while (cells.length < width) cells.push('');
+    return cells.reverse();
+  }));
   t.setBorderWidth(0.5);
   for (let r = 0; r < t.getNumRows(); r++) for (let c = 0; c < t.getRow(r).getNumCells(); c++) {
     const cell = t.getCell(r, c);
-    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) ch.asParagraph().setLeftToRight(false); }
+    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) rtl_(ch.asParagraph()); }
     if (header && r === 0) cell.setBackgroundColor('#EEEEEE').editAsText().setBold(true);
-    if (!header && c === 0) cell.editAsText().setBold(true);
+    if (!header && c === width - 1) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין)
   }
   return t;
 }
@@ -2590,7 +2603,7 @@ function organizeDrive() {
 function driveReadme_(main) {
   if (main.getFilesByName(DRIVE_README).hasNext()) return;
   const doc = DocumentApp.create(DRIVE_README), body = doc.getBody();
-  const p = function (t, h) { const x = body.appendParagraph(t); x.setLeftToRight(false); if (h) x.setHeading(h); return x; };
+  const p = function (t, h) { const x = body.appendParagraph(t); if (h) x.setHeading(h); return rtl_(x); };
   p('מה יש בתיקייה "' + CONFIG.FOLDER_NAME + '"', DocumentApp.ParagraphHeading.TITLE);
   p('את הקבצים כאן יוצר הגיליון של ההזמנות (תפריט "שורש"). לא צריך לסדר אותם ביד.');
   p(DRIVE_DIRS.WORK + ' / <שנה-חודש>', DocumentApp.ParagraphHeading.HEADING2);
