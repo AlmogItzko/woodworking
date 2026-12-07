@@ -100,15 +100,18 @@ function setup() {
   try { ss.setSpreadsheetLocale('iw_IL'); } catch (e) { /* locale is optional */ }
 
   const orders = getOrCreate_(ss, SHEETS.ORDERS, ORDER_HEADERS);
+  // קודם לסדר את העמודות, ורק אחר כך לעצב לפי COL (אחרת עיצוב תאריך נופל על עמודה שעוד לא זזה)
+  arrangeOrderColumns_(orders);   // עמודות שהוזזו (למשל "כמות" ↔ "תאריך אספקה") עוברות למקומן עם כל הנתונים
   orders.setFrozenRows(1);
   orders.getRange(2, COL['סטטוס'], 999, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build());
   orders.getRange(2, COL['תאריך'], 999, 1).setNumberFormat('dd/MM/yyyy HH:mm');
   orders.getRange(2, COL['תאריך אספקה'], 999, 1).setNumberFormat('dd/MM/yyyy');
+  orders.getRange(2, COL['כמות'], 999, 1).setNumberFormat('0');
+  fixQtyColumn_(orders);   // תיקון: כמות שהוצגה כתאריך / תאריך אספקה שנפל בעמודת כמות
   colorStatuses_(orders);
 
   // הוספת עמודות חדשות לגיליון קיים (בלי לגעת בנתונים)
-  arrangeOrderColumns_(orders);   // עמודות שהוזזו (למשל "כמות" ↔ "תאריך אספקה") עוברות למקומן עם כל הנתונים
   const have = orders.getRange(1, 1, 1, Math.max(orders.getLastColumn ? orders.getLastColumn() : ORDER_HEADERS.length, 1)).getValues()[0];
   ORDER_HEADERS.forEach(function (h, i) { if (have[i] !== h && have.indexOf(h) === -1) orders.getRange(1, i + 1).setValue(h).setFontWeight('bold').setBackground('#F1EDE6'); });
 
@@ -364,6 +367,7 @@ function saveOrder_(p) {
   const emailBad = clean_(p.email) ? emailHardProblem_(clean_(p.email)) : '';
   if (emailBad) return { ok: false, error: 'invalid email', field: 'email', reason: emailBad };    // האתר מציג את הודעת האימייל
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  try { ensureOrderLayout_(sh); } catch (e) { console.error(e); }   // הקוד עודכן אבל setup עוד לא הורץ: לסדר עמודות לפני הכתיבה
   const id = nextOrderId_(sh);
   const product = getProduct_(clean_(p.product_id));
   const row = [];
@@ -2580,6 +2584,35 @@ function arrangeOrderColumns_(sh) {
     moved++;
   }
   return moved;
+}
+/** תיקון חד-פעמי (רץ ב-setup): בעמודת "כמות" יש תאריך.
+ *  תאריך לפני 1901 = מספר שהוצג כתאריך (1 → 31/12/1899) → חוזר למספר. תאריך אמיתי = תאריך אספקה שנפל במקום הלא נכון →
+ *  עובר ל"תאריך אספקה" (אם ריק) והכמות נהיית 1. מחזיר כמה שורות תוקנו. */
+function fixQtyColumn_(sh) {
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const n = sh.getLastRow() - 1, qR = sh.getRange(2, COL['כמות'], n, 1), dR = sh.getRange(2, COL['תאריך אספקה'], n, 1);
+  const q = qR.getValues(), d = dR.getValues();
+  let fixed = 0;
+  q.forEach(function (r, i) {
+    const v = r[0];
+    if (!(v instanceof Date) || isNaN(v.getTime())) return;
+    if (v.getFullYear() < 1901) { r[0] = Math.round((v.getTime() - Date.UTC(1899, 11, 30)) / 86400000) || 1; }
+    else { if (d[i][0] === '' || d[i][0] === null) d[i][0] = v; r[0] = 1; }
+    fixed++;
+  });
+  if (fixed) { qR.setValues(q); dR.setValues(d); }
+  return fixed;
+}
+/** אם סדר הכותרות ב"הזמנות" לא תואם לקוד (הדביקו קוד חדש ולא הריצו setup): מסדר עכשיו, ומעצב כמות/תאריך אספקה. */
+function ensureOrderLayout_(sh) {
+  if (!sh || !sh.getLastColumn()) return false;
+  const head = sh.getRange(1, 1, 1, ORDER_HEADERS.length).getValues()[0].map(function (h) { return String(h).trim(); });
+  if (ORDER_HEADERS.every(function (h, i) { return head[i] === h; })) return false;
+  arrangeOrderColumns_(sh);
+  sh.getRange(2, COL['כמות'], 999, 1).setNumberFormat('0');
+  sh.getRange(2, COL['תאריך אספקה'], 999, 1).setNumberFormat('dd/MM/yyyy');
+  fixQtyColumn_(sh);
+  return true;
 }
 function getOrCreate_(ss, name, headers) {
   let sh = ss.getSheetByName(name);

@@ -73,5 +73,24 @@ assert.ok(/2 יחידות מהמלאי/.test(r[col('הערות פנימיות')]
 }
 // 4. helpers
 assert.strictEqual(ctx.withQty_('ספסל', 1), 'ספסל'); assert.strictEqual(ctx.withQty_('ספסל', 2), 'ספסל × 2'); assert.strictEqual(ctx.withQty_('ספסל', ''), 'ספסל');
+// repair: quantity shown as a date (1 → 31/12/1899) and a real delivery date that fell into כמות
+{
+  const n = O.rows.length; const iq = col('כמות'), id = col('תאריך אספקה');
+  O.rows.push(H.map(() => ''), H.map(() => ''));
+  O.rows[n][0] = 'SH-R1'; O.rows[n][iq] = new Date(Date.UTC(1899, 11, 31, 22)); // serial 2 shown as a date
+  O.rows[n + 1][0] = 'SH-R2'; O.rows[n + 1][iq] = new Date(2026, 11, 20); O.rows[n + 1][id] = '';
+  assert.strictEqual(ctx.fixQtyColumn_(O), 2);
+  assert.strictEqual(O.rows[n][iq], 2, 'date-looking number back to 2');
+  assert.strictEqual(O.rows[n + 1][iq], 1); assert.ok(O.rows[n + 1][id] instanceof Date && O.rows[n + 1][id].getDate() === 20, 'real date moved to תאריך אספקה');
+}
+// self-heal: new code pasted, setup not run (old layout) → the next order arranges the columns first
+{
+  const old = H.filter(h => h !== 'כמות'); old.splice(old.indexOf('תאריך אספקה'), 1); old.splice(H.indexOf('כמות'), 0, 'תאריך אספקה'); old.push('כמות');
+  const keep = O.rows; O.rows = [old.slice()];
+  const r2 = send({ quantity: '2' });
+  assert.deepStrictEqual(O.rows[0].slice(0, H.length), H, 'columns arranged before writing');
+  assert.strictEqual(r2[col('כמות')], 2, 'quantity in the right column');
+  O.rows = keep;
+}
 console.log('gas_mock_test21: quantity OK');
 `);
