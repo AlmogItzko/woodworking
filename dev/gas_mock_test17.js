@@ -224,5 +224,21 @@ ctx.onStatusEdit({ range: O.getRange(m1, C('תאריך אספקה'), 2, 1) });
 assert.ok(O.rows[m1 - 1][col('דחיפות')] === '🔴 אספקה מחר' && O.rows[m2 - 1][col('דחיפות')] === '🔴 אספקה מחר', 'multi-row delivery dates: urgency');
 // other columns (e.g. internal notes on 2 rows) → nothing changes
 const before = JSON.stringify(O.rows); ctx.onStatusEdit({ range: O.getRange(m1, C('הערות פנימיות'), 2, 1) }); assert.strictEqual(JSON.stringify(O.rows), before, 'notes edit: nothing changes');
+// several rows to 'בוטל' at once → each coupon is given back once; several rows to 'שולם' → missing work plans made in the background
+const K = sheets['קופונים'], kRow = K.rows.findIndex(r => r[0] === 'WELCOME10'); K.rows[kRow][7] = 5;
+O.rows[m1 - 1][col('קופון')] = 'WELCOME10'; O.rows[m2 - 1][col('קופון')] = 'WELCOME10';
+O.rows[m1 - 1][col('סטטוס')] = 'בוטל'; O.rows[m2 - 1][col('סטטוס')] = 'בוטל';
+sent.length = 0; ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });
+assert.strictEqual(K.rows[kRow][7], 3, 'multi-row cancel: both coupons given back');
+assert.ok(O.rows[m1 - 1][col('קופון שוחרר')] instanceof Date && O.rows[m2 - 1][col('קופון שוחרר')] instanceof Date, 'multi-row cancel: released date');
+ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });
+assert.strictEqual(K.rows[kRow][7], 3, 'multi-row cancel again: not given back twice');
+O.rows[m1 - 1][col('סטטוס')] = 'שולם'; O.rows[m2 - 1][col('סטטוס')] = 'שולם';
+O.rows[m1 - 1][col('דף עבודה')] = ''; O.rows[m2 - 1][col('דף עבודה')] = 'https://drive/plan2';
+dailyTriggers.length = 0; ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });
+assert.strictEqual(O.rows[m1 - 1][col('דף עבודה')], 'בהכנה…', 'multi-row paid: missing work plan queued');
+assert.strictEqual(O.rows[m2 - 1][col('דף עבודה')], 'https://drive/plan2', 'multi-row paid: existing work plan kept');
+assert.ok(dailyTriggers.includes('makePendingWorkplans'), 'multi-row paid: background work plan job scheduled');
+assert.strictEqual(sent.length, 0, 'multi-row cancel/paid: no customer emails');
 console.log('ALL ORDER TRACKING TESTS PASSED');
 `);
