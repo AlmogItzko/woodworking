@@ -43,6 +43,7 @@ const SETTINGS_ROWS = [
   ['תזכורת תשלום אחרי (ימים)', 2, 'הזמנה שאושרה (סטטוס "אושר" / "ממתין לתשלום") ועדיין לא "שולם" אחרי כמה ימים: הלקוח מקבל מייל תזכורת אחד עם הסכום וקישור התשלום. נבדק כל בוקר. 0 = לא לשלוח.'],
   ['מייל בוקר', 'כן', 'כן = כל בוקר בסביבות 07:00 מגיע אליך מייל קצר: מה דחוף, מה חדש, מה ממתין לתשלום ומה צריך לצאת השבוע. לא נשלח ביום בלי הזמנות פתוחות.'],
   ['תקוע בשלב אחרי (ימים)', 'חדש 1, בבירור 3, שולם 3, בייצור 21', 'הזמנה שנשארת בשלב יותר ימים מהמספר: בעמודה "דחיפות" מופיע "⏳ תקוע 4 ימים ב-בבירור" (כתום), והיא מופיעה במייל הבוקר. כותבים: שלב ומספר, מופרדים בפסיקים. שלב שלא כתוב = בלי מגבלה. "חדש" ו"בבירור" נספרים מתאריך ההזמנה. ריק = לא לבדוק.'],
+  ['אמצעי תשלום ברירת מחדל', '', 'מה שמופיע במייל "ההזמנה אושרה" ובתזכורת כשהעמודה "קישור לתשלום" ריקה. קישור (https://…) = כפתור "לתשלום מאובטח". טקסט, למשל "בביט למספר 054-5410844" = שורה "לתשלום: …" עם הסכום. ריק = ההודעה הרגילה (נשלח קישור לתשלום).'],
   ['תזכורת איסוף אחרי (ימים)', 4, 'הזמנה עם איסוף עצמי שהיא "מוכן למשלוח" כמה ימים ועוד לא נאספה: הלקוח מקבל מייל תזכורת אחד ("מחכה לך בסדנה"). נבדק כל בוקר. 0 = לא לשלוח.']
 ];
 const STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר', 'בוטל'];
@@ -1718,8 +1719,7 @@ function approveOrder_(row) {
     o.delivery === 'איסוף עצמי' ? ['Pickup from the workshop', 'free'] : ['Delivery (' + (o.zone || '') + ')', t.shipping ? money(t.shipping) : 'included'],
     ['Total', money(t.total)], o.due ? ['Estimated delivery', fmtDate_(o.due)] : null
   ];
-  const pay = o.payLink ? '<p><a href="' + esc_(o.payLink) + '" style="display:inline-block;padding:12px 22px;background:#14181D;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">' + (he ? 'לתשלום מאובטח' : 'Secure payment') + '</a></p>'
-    : '<p>' + esc_(he ? CONFIG.CUSTOMER_PAYMENT_NOTE : CONFIG.CUSTOMER_PAYMENT_NOTE_EN) + '</p>';
+  const pay = payBlock_(o, he, t.total, money);
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 6px">' + esc_(he ? 'ההזמנה שלך אושרה' : 'Your order is confirmed') + '</h2>' +
     '<p style="margin:0 0 14px;color:#555">' + esc_((he ? 'מספר הזמנה ' : 'Order ') + o.id) + '</p><table cellpadding="6" style="border-collapse:collapse">' +
@@ -2057,6 +2057,19 @@ function orderFilterViewsNow() {
     '.\nלבחירה: נתונים ← תצוגות סינון (או סמל המשפך בסרגל הכלים). לחזרה לכל ההזמנות: X בפס האפור.');
 }
 
+/** תשלום במייל ללקוח: "קישור לתשלום" בהזמנה, ואם ריק: "אמצעי תשלום ברירת מחדל" מהגדרות.
+ *  קישור → כפתור. טקסט (למשל "בביט למספר 054-5410844") → שורה עם הסכום. כלום → ההודעה הרגילה מ-CONFIG. */
+function payBlock_(o, he, total, money) {
+  let v = String(o.payLink || '').trim();
+  if (!v) { try { v = String(settingsMap_()['אמצעי תשלום ברירת מחדל'] || '').trim(); } catch (e) { v = ''; } }
+  if (/^https?:\/\/\S+$/i.test(v)) return '<p><a href="' + esc_(v) + '" style="display:inline-block;padding:12px 22px;background:#14181D;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">' + (he ? 'לתשלום מאובטח' : 'Secure payment') + '</a></p>';
+  if (v) {
+    const amt = Number(total) > 0 ? (he ? ', סכום ' : ', amount ') + money(total) : '';
+    return '<p style="padding:12px 14px;background:#F4EFE6;border-radius:10px"><b>' + esc_(he ? 'לתשלום:' : 'How to pay:') + '</b> ' + esc_(v) + esc_(amt) + '</p>';
+  }
+  return '<p>' + esc_(he ? CONFIG.CUSTOMER_PAYMENT_NOTE : CONFIG.CUSTOMER_PAYMENT_NOTE_EN) + '</p>';
+}
+
 /** הגדרות מעקב מהלשונית "הגדרות" (לא נשלחות לאתר) */
 function orderSettings_() {
   const map = settingsMap_();
@@ -2093,8 +2106,7 @@ function paymentReminder_(row, manual) {
   const he = String(o.language || 'he') !== 'en';
   const money = function (n) { return '₪' + Number(n).toLocaleString('he-IL'); };
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
-  const pay = o.payLink ? '<p><a href="' + esc_(o.payLink) + '" style="display:inline-block;padding:12px 22px;background:#14181D;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">' + (he ? 'לתשלום מאובטח' : 'Secure payment') + '</a></p>'
-    : '<p>' + esc_(he ? CONFIG.CUSTOMER_PAYMENT_NOTE : CONFIG.CUSTOMER_PAYMENT_NOTE_EN) + '</p>';
+  const pay = payBlock_(o, he, total, money);
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(he ? 'תזכורת: ההזמנה שלך ממתינה לתשלום' : 'Reminder: your order is waiting for payment') + '</h2>' +
     '<p style="margin:0 0 12px">' + esc_(he ? 'שלום ' + o.name + ', ההזמנה אושרה ואנחנו מוכנים להתחיל לעבוד עליה ברגע שהתשלום יתקבל.' : 'Hi ' + o.name + ', your order is confirmed and we’re ready to start as soon as the payment comes in.') + '</p>' +
