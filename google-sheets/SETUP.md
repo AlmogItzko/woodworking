@@ -237,3 +237,4 @@ The code can already receive a "paid" message from a payment provider (`action=p
 When you choose a payment provider, we'll connect it so you don't have to change the status by hand.
 
 > 🔒 Write the password **only in the Apps Script editor**, never in the `Code.gs` file in the website folder: that folder is public on GitHub.
+- **Quantity:** customers choose how many items with − / + in the order form (1–10; `MAX_QUANTITY` in Code.gs and `orders.maxQuantity` in site-data.js). The order's **כמות** column gets the number, and **מחיר (₪)**, **מחיר הרכבה (₪)** and **תוספת גימור (₪)** are already for all the items (per item × quantity), so totals, emails and reports stay right. Delivery is charged once. If you change **כמות** by hand, change those prices too. The work plan multiplies every part, board and finish amount by the quantity.

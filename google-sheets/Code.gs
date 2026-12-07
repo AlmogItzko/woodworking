@@ -28,6 +28,7 @@ const CONFIG = {
   READY_STATUS: 'מוכן למשלוח',          // הסטטוס ששולח ללקוח מייל "מוכן" (איסוף / תיאום משלוח)
   SEND_READY_EMAIL: true,               // false = לא לשלוח מייל "מוכן"
   ORDER_PHOTOS_FOLDER_ID: '1Be64fVZ6gpJxpwxcryqWVsyI60v-IsxS',   // תיקיית "תמונות מהסדנה" בדרייב: לכל הזמנה נפתחת בה תיקייה משלה. ריק = לא לפתוח תיקיות
+  MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
   PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
@@ -67,7 +68,9 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'שם'
   // מתי נשלחה תזכורת תשלום אוטומטית / מייל "מוכן" ללקוח (ריק = עוד לא).
   'תזכורת תשלום נשלחה', 'מייל מוכן נשלח',
   // מתי נשלחה תזכורת איסוף אוטומטית (ריק = עוד לא).
-  'תזכורת איסוף נשלחה'];
+  'תזכורת איסוף נשלחה',
+  // "כמות": כמה יחידות מאותו מוצר (ריק = 1). "מחיר", "מחיר הרכבה" ו"תוספת גימור" בשורה הם כבר לכל היחידות (מחיר ליחידה × כמות).
+  'כמות'];
 // לשונית "מוצרים": המידות והמחיר הקבועים של כל מוצר. המחיר כאן הוא הקובע (לא המחיר שנשלח מהאתר).
 // עמודות 1–8: ייצור והזמנות. עמודות 9 ואילך: מה שמוצג באתר. "הערות לייצור" לא נשלחות לאתר.
 const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'עץ', 'הערות לייצור', 'מחיר (₪)',
@@ -384,13 +387,18 @@ function saveOrder_(p) {
     if (!price && sitePrice) { price = sitePrice; notes.push('מחיר נלקח מהאתר (אין מחיר בלשונית "מוצרים"), לבדוק'); }
     else if (price && sitePrice && Number(sitePrice) !== Number(price)) notes.push('באתר הוצג מחיר ₪' + sitePrice + ', בגיליון ₪' + price + ' (ייתכן שהאתר הציג מחיר ישן)');
   }
-  row[COL['מחיר (₪)'] - 1] = price;
+  // כמות: מחיר, הרכבה וגימור נרשמים לכל היחידות (ליחידה × כמות), כך שכל הסיכומים והמיילים נשארים נכונים
+  const qty = orderQty_(p.quantity);
+  row[COL['כמות'] - 1] = qty;
+  if (qty > 1 && p.stock === 'stock') notes.push('הלקוח ביקש ' + qty + ' יחידות מהמלאי, לבדוק כמה יש');
+  const times = function (v) { return v === '' || v === null || v === undefined ? v : Math.round(Number(v) * qty * 100) / 100; };
+  row[COL['מחיר (₪)'] - 1] = times(price);
   row[COL['עץ'] - 1] = clean_(p.wood) || (product ? product.wood : '');
   // גימור ושכבות: המחיר נלקח מלשונית "מוצרים" (לא מהאתר)
   const fin = finishFor_(product, p, notes);
   if (fin.name) row[COL['גימור'] - 1] = fin.name;
   row[COL['שכבות גימור'] - 1] = fin.layers || '';
-  row[COL['תוספת גימור (₪)'] - 1] = fin.extra === null ? '' : fin.extra;
+  row[COL['תוספת גימור (₪)'] - 1] = fin.extra === null ? '' : times(fin.extra);
   row[COL['הערות לקוח'] - 1] = clean_(p.message);
   row[COL['שפה'] - 1] = clean_(p.language);
   row[COL['אזור משלוח'] - 1] = clean_(p.shipping_name) || clean_(p.shipping_zone);
@@ -408,10 +416,10 @@ function saveOrder_(p) {
     else {
       row[COL['הרכבה'] - 1] = 'כן';
       if (asmSheet !== null && asmSheet !== undefined) {
-        row[COL['מחיר הרכבה (₪)'] - 1] = asmSheet;
+        row[COL['מחיר הרכבה (₪)'] - 1] = times(asmSheet);
         if (p.assembly_price !== '' && p.assembly_price !== undefined && Number(p.assembly_price) !== Number(asmSheet)) notes.push('באתר הוצג מחיר הרכבה ₪' + p.assembly_price + ', בגיליון ₪' + asmSheet);
       } else {
-        row[COL['מחיר הרכבה (₪)'] - 1] = num_(p.assembly_price) || '';
+        row[COL['מחיר הרכבה (₪)'] - 1] = times(num_(p.assembly_price) || '');
         notes.push('אין מחיר הרכבה בלשונית "מוצרים", לבדוק');
       }
     }
@@ -419,7 +427,7 @@ function saveOrder_(p) {
   const code = clean_(p.coupon).toUpperCase();
   if (code) {
     const found = findCoupon_(code);
-    const r = found ? validateCoupon(found.c, { productId: clean_(p.product_id), room: clean_(p.room), subtotal: price || num_(p.subtotal), now: new Date() }) : { ok: false, reason: 'notfound' };
+    const r = found ? validateCoupon(found.c, { productId: clean_(p.product_id), room: clean_(p.room), subtotal: (price || num_(p.subtotal)) * qty, now: new Date() }) : { ok: false, reason: 'notfound' };
     if (r.ok) {
       row[COL['קופון'] - 1] = code;
       row[COL['הנחה'] - 1] = r.label;
@@ -605,8 +613,8 @@ function notifyNewOrder_(id, p, row, warnings, info) {
   const url = SpreadsheetApp.getActive().getUrl() + '#gid=' + SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS).getSheetId() + '&range=A' + row;
   const wa = waUrl_(p.phone, p.name, id, p.product, p.language);
   const lines = [
-    ['מוצר', p.product], ['שם', p.name], ['טלפון', p.phone], ['אימייל', p.email], ['עיר', p.city],
-    ['מידות', [p.length, p.width, p.height].filter(String).join(' × ')], ['מחיר', p.subtotal ? '₪' + p.subtotal : ''],
+    ['מוצר', withQty_(p.product, orderQty_(p.quantity))], ['כמות', orderQty_(p.quantity) > 1 ? orderQty_(p.quantity) + ' יחידות' : ''], ['שם', p.name], ['טלפון', p.phone], ['אימייל', p.email], ['עיר', p.city],
+    ['מידות', [p.length, p.width, p.height].filter(String).join(' × ')], ['מחיר', p.subtotal ? '₪' + p.subtotal + (orderQty_(p.quantity) > 1 ? ' ליחידה' : '') : ''],
     ['אופן קבלה', clean_(p.delivery) === 'pickup' ? 'איסוף עצמי' : 'משלוח'], ['משלוח', p.shipping_name],
     ['הרכבה', clean_(p.assembly) === 'yes' ? 'כן' + (p.assembly_price ? ' (₪' + p.assembly_price + ')' : '') : 'לא'],
     ['גימור', clean_(p.finish_name) ? clean_(p.finish_name) + (clean_(p.layers) === '2' ? ' · 2 שכבות' : '') + (num_(p.finish_extra) ? ' (+₪' + p.finish_extra + ')' : '') : ''],
@@ -623,7 +631,7 @@ function notifyNewOrder_(id, p, row, warnings, info) {
     '</table><p><a href="' + url + '">פתיחת ההזמנה בגיליון</a></p></div>';
   const opts = { htmlBody: html, name: CONFIG.BUSINESS_NAME };
   if (clean_(p.email)) opts.replyTo = clean_(p.email);
-  MailApp.sendEmail(owner_(), (warnings && warnings.length ? '⚠️ ' : '') + 'הזמנה חדשה ' + id + ' — ' + clean_(p.product), 'הזמנה חדשה ' + id, opts);
+  MailApp.sendEmail(owner_(), (warnings && warnings.length ? '⚠️ ' : '') + 'הזמנה חדשה ' + id + ' — ' + withQty_(clean_(p.product), orderQty_(p.quantity)), 'הזמנה חדשה ' + id, opts);
 }
 
 /* ======================= סטטוס "שולם" → דף עבודה ======================= */
@@ -854,7 +862,7 @@ function exportOrderRow_(r, money) {
   const finish = g('גימור') ? g('גימור') + (Number(g('שכבות גימור')) === 2 ? ' · 2 שכבות' : '') : '—';
   const delivery = pickup ? 'איסוף עצמי' : 'משלוח' + (g('אזור משלוח') ? ' · ' + g('אזור משלוח') : '');
   const assembly = g('הרכבה') === 'כן' ? 'כן' + (Number(num_(g('מחיר הרכבה (₪)'))) ? ' · ' + money(Number(num_(g('מחיר הרכבה (₪)')))) : '') : pickup ? '—' : 'לא';
-  return [g('מספר הזמנה'), fmtDate_(r[COL['תאריך'] - 1]), g('שם'), g('מוצר'), finish, delivery, assembly, g('סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
+  return [g('מספר הזמנה'), fmtDate_(r[COL['תאריך'] - 1]), g('שם'), withQty_(g('מוצר'), r[COL['כמות'] - 1]), finish, delivery, assembly, g('סטטוס') || 'חדש', total ? money(total) : 'לא נקבע'];
 }
 
 /** תיאור המסננים שנבחרו, לשורת הכותרת בדוח. */
@@ -1177,7 +1185,8 @@ function readOrder_(row) {
     payLink: g('קישור לתשלום'), confirmed: g('מייל אישור נשלח'), released: g('קופון שוחרר'),
     delivery: g('אופן קבלה'), assembly: g('הרכבה') === 'כן', assemblyPrice: g('מחיר הרכבה (₪)'),
     layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח'), stock: g('מלאי או ייצור'),
-    reminderSent: g('תזכורת תשלום נשלחה'), readySent: g('מייל מוכן נשלח'), pickupReminderSent: g('תזכורת איסוף נשלחה') };
+    reminderSent: g('תזכורת תשלום נשלחה'), readySent: g('מייל מוכן נשלח'), pickupReminderSent: g('תזכורת איסוף נשלחה'),
+    qty: Math.max(1, Math.floor(Number(g('כמות'))) || 1) };
 }
 
 /* ======================= דף עבודה לכל הזמנה חדשה ======================= */
@@ -1212,7 +1221,9 @@ function createWorkOrder_(row) {
   const tpl = templateFor_(o.productId, product.plan);
   const wood = o.wood || product.wood || '';
   const finishName = o.finish || product.finish || '';
-  const wp = workplanData(tpl.rows, o.L * 10, o.W * 10, o.H * 10, wood, finishName, o.layers);
+  // כמות > 1: כל החלקים, הפרזול, העץ לקנייה והגימור מוכפלים
+  const tplRows = o.qty > 1 ? tpl.rows.map(function (r) { return Object.assign({}, r, { qty: (Number(r.qty) || 1) * o.qty }); }) : tpl.rows;
+  const wp = workplanData(tplRows, o.L * 10, o.W * 10, o.H * 10, wood, finishName, o.layers);
   const cuts = wp.cuts;
   const folder = workFolder_(o.date);
   const doc = DocumentApp.create(workplanName_(o.id));
@@ -1224,8 +1235,9 @@ function createWorkOrder_(row) {
 
   body.clear();
   para(CONFIG.BUSINESS_NAME + ' — דף עבודה', DocumentApp.ParagraphHeading.TITLE);
-  para('הזמנה ' + o.id + ' · ' + o.product, DocumentApp.ParagraphHeading.HEADING2);
+  para('הזמנה ' + o.id + ' · ' + withQty_(o.product, o.qty), DocumentApp.ParagraphHeading.HEADING2);
   table_(body, [
+    o.qty > 1 ? ['כמות', o.qty + ' יחידות (הכמויות למטה כבר לכל היחידות)'] : null,
     ['לקוח', o.name + ' · ' + o.phone + (o.city ? ' · ' + o.city : '')],
     ['תאריך הזמנה', fmtDate_(o.date)],
     ['תאריך אספקה', o.due ? fmtDate_(o.due) : 'לקבוע'],
@@ -1307,7 +1319,7 @@ function createWorkOrder_(row) {
   try { file.setTrashed(true); } catch (e) { console.error(e); }
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   sh.getRange(row, COL['דף עבודה']).setValue(pdf.getUrl());
-  MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + o.product, 'דף העבודה מצורף (PDF). לשינוי: לתקן את שורת ההזמנה ואז שורש → יצירת דף עבודה לשורה המסומנת.',
+  MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + withQty_(o.product, o.qty), 'דף העבודה מצורף (PDF). לשינוי: לתקן את שורת ההזמנה ואז שורש → יצירת דף עבודה לשורה המסומנת.',
     { attachments: [pdf.getBlob()], name: CONFIG.BUSINESS_NAME });
   return pdf.getUrl();
 }
@@ -1628,6 +1640,13 @@ function validateCoupon(c, ctx) {
   return { ok: true, type: type, value: value, label: label };
 }
 /** מחיר, תווית הנחה ("10%", "₪200", "משלוח חינם") ודמי משלוח → סכומים */
+/** כמות מהטופס: מספר שלם 1..CONFIG.MAX_QUANTITY (כל דבר אחר = 1, יותר מהמקסימום = המקסימום). */
+function orderQty_(v) {
+  const n = Math.floor(Number(String(v === undefined || v === null ? '' : v).replace(/[^\d]/g, '')) || 1);
+  return Math.max(1, Math.min(Number(CONFIG.MAX_QUANTITY) || 10, n));
+}
+/** שם המוצר עם כמות, למיילים ולדוחות: "ספסל × 2" (כמות 1 = רק השם). */
+function withQty_(name, qty) { qty = Number(qty) || 1; return qty > 1 ? name + ' × ' + qty : name; }
 function computeTotal(price, discountLabel, shipping, assembly, finish) {
   price = Number(price) || 0; shipping = Number(shipping) || 0; assembly = Number(assembly) || 0; finish = Number(finish) || 0;
   let disc = 0; const d = String(discountLabel || '');
@@ -1669,14 +1688,14 @@ function sendReceipt_(row) {
   const zone = String(o.zone || '').split(' · ')[0];
   const tbd = he ? 'יאושר מולך' : 'to be confirmed';
   const lines = (he ? [
-    ['מספר הזמנה', o.id], ['מוצר', o.product], o.stock ? ['סוג', o.stock === 'מהמלאי' ? 'מהמלאי (מוכן בסדנה)' : 'ייצור חדש'] : null, size ? ['מידות', size + ' ס"מ'] : null,
-    ['מחיר' + (o.assembly ? ' (קיט)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money), o.coupon ? ['קופון', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
+    ['מספר הזמנה', o.id], ['מוצר', withQty_(o.product, o.qty)], o.stock ? ['סוג', o.stock === 'מהמלאי' ? 'מהמלאי (מוכן בסדנה)' : 'ייצור חדש'] : null, size ? ['מידות', size + ' ס"מ'] : null,
+    ['מחיר' + (o.assembly ? ' (קיט)' : '') + (o.qty > 1 ? ' · ' + o.qty + ' יחידות' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money), o.coupon ? ['קופון', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'איסוף עצמי' : 'משלוח', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'חינם') : tbd)],
     ['סה"כ משוער', hasPrice && hasShip ? money(t.total) : tbd],
     ['שם', o.name], ['טלפון', o.phone], o.city ? ['עיר', o.city] : null, o.notes ? ['הערות', o.notes] : null
   ] : [
-    ['Order number', o.id], ['Item', o.product], o.stock ? ['Type', o.stock === 'מהמלאי' ? 'From stock (ready in the workshop)' : 'Made new for you'] : null, size ? ['Size', size + ' cm'] : null,
-    ['Price' + (o.assembly ? ' (kit)' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['Assembly', t.assembly ? money(t.assembly) : 'included'] : null, finishLine_(o, false, money), o.coupon ? ['Coupon', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
+    ['Order number', o.id], ['Item', withQty_(o.product, o.qty)], o.stock ? ['Type', o.stock === 'מהמלאי' ? 'From stock (ready in the workshop)' : 'Made new for you'] : null, size ? ['Size', size + ' cm'] : null,
+    ['Price' + (o.assembly ? ' (kit)' : '') + (o.qty > 1 ? ' · ' + o.qty + ' items' : ''), hasPrice ? money(t.price) : tbd], o.assembly ? ['Assembly', t.assembly ? money(t.assembly) : 'included'] : null, finishLine_(o, false, money), o.coupon ? ['Coupon', o.coupon + (t.discount ? ' (−' + money(t.discount) + ')' : ' (' + o.discount + ')')] : null,
     [o.delivery === 'איסוף עצמי' ? 'Pickup' : 'Delivery', (zone && o.delivery !== 'איסוף עצמי' ? zone + ' · ' : '') + (hasShip ? (t.shipping ? money(t.shipping) : 'free') : tbd)],
     ['Estimated total', hasPrice && hasShip ? money(t.total) : tbd],
     ['Name', o.name], ['Phone', o.phone], o.city ? ['City', o.city] : null, o.notes ? ['Notes', o.notes] : null
@@ -1707,13 +1726,13 @@ function approveOrder_(row) {
   const he = String(o.language || 'he') !== 'en';
   const money = function (n) { return '₪' + Number(n).toLocaleString('he-IL'); };
   const lines = he ? [
-    ['מוצר', o.product], ['מידות', o.L + ' × ' + o.W + ' × ' + o.H + ' ס"מ'], ['מחיר' + (o.assembly ? ' (קיט)' : ''), money(t.price)],
+    ['מוצר', withQty_(o.product, o.qty)], ['מידות', o.L + ' × ' + o.W + ' × ' + o.H + ' ס"מ'], ['מחיר' + (o.assembly ? ' (קיט)' : '') + (o.qty > 1 ? ' · ' + o.qty + ' יחידות' : ''), money(t.price)],
     o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money),
     t.discount ? ['הנחה (' + o.coupon + ')', '−' + money(t.discount)] : null,
     o.delivery === 'איסוף עצמי' ? ['איסוף עצמי מהסדנה', 'ללא עלות'] : ['משלוח (' + (o.zone || '') + ')', t.shipping ? money(t.shipping) : 'כלול'],
     ['סה"כ לתשלום', money(t.total)], o.due ? ['מועד אספקה משוער', fmtDate_(o.due)] : null
   ] : [
-    ['Item', o.product], ['Size', o.L + ' × ' + o.W + ' × ' + o.H + ' cm'], ['Price' + (o.assembly ? ' (kit)' : ''), money(t.price)],
+    ['Item', withQty_(o.product, o.qty)], ['Size', o.L + ' × ' + o.W + ' × ' + o.H + ' cm'], ['Price' + (o.assembly ? ' (kit)' : '') + (o.qty > 1 ? ' · ' + o.qty + ' items' : ''), money(t.price)],
     o.assembly ? ['Assembly', t.assembly ? money(t.assembly) : 'included'] : null, finishLine_(o, false, money),
     t.discount ? ['Discount (' + o.coupon + ')', '−' + money(t.discount)] : null,
     o.delivery === 'איסוף עצמי' ? ['Pickup from the workshop', 'free'] : ['Delivery (' + (o.zone || '') + ')', t.shipping ? money(t.shipping) : 'included'],
@@ -2524,6 +2543,7 @@ function rtl_(el) {
 }
 /** טבלה בעברית: Google Docs בונה טבלאות משמאל לימין, ולכן סדר העמודות הפוך — העמודה הראשונה מופיעה מימין. */
 function table_(body, rows, header) {
+  rows = rows.filter(Boolean);
   const width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
   const t = body.appendTable(rows.map(function (r) {
     const cells = r.map(function (c) { return String(c === undefined || c === null ? '' : c); });

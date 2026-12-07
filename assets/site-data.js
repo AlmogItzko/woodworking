@@ -45,6 +45,7 @@ window.SITE = {
     closedUntil: '',
     banner: true,
     approval: 'manual',
+    maxQuantity: 10,          // most items of one product per order (the − / + in the order form); keep in step with MAX_QUANTITY in Code.gs
     closedMessage: 'We’re not taking new orders right now. Message us on WhatsApp and we’ll let you know when we reopen.',
     closedMessage_he: 'כרגע איננו מקבלים הזמנות חדשות. כתבו לנו בוואטסאפ ונעדכן כשנחזור.'
   },

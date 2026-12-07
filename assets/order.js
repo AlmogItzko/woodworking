@@ -7,14 +7,14 @@
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
     closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
-    zone: 'אזור משלוח', choose: 'בחרו אזור', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
+    zone: 'אזור משלוח', choose: 'בחרו אזור', qty: 'כמות', qtyPlus: 'הוספת יחידה', qtyMinus: 'הורדת יחידה', qtyMax: 'אפשר להזמין עד {n} יחידות. ליותר כתבו לנו בוואטסאפ.', qtyStock: 'מהמלאי יש יחידה אחת. ליותר בחרו רהיט חדש.', qtyUnits: ' יחידות', qtyEach: ' ליחידה', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'אזל מלאי הקופון.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה', stockQ: 'איזה רהיט תרצו?', stockYes: 'הרהיט המוכן מהסדנה', stockNew: 'רהיט חדש שנבנה בשבילכם', weeks: ' שבועות', stockRow: 'סוג', stockRowYes: 'מהמלאי', stockRowNew: 'ייצור חדש', onlyFor: 'הוא חל על: '
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
-    zone: 'Delivery area', choose: 'Choose an area', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
+    zone: 'Delivery area', choose: 'Choose an area', qty: 'Quantity', qtyPlus: 'Add one', qtyMinus: 'Remove one', qtyMax: 'You can order up to {n}. For more, message us on WhatsApp.', qtyStock: 'There is one piece in stock. For more, choose a new one.', qtyUnits: ' items', qtyEach: ' each', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has run out.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
@@ -82,6 +82,13 @@
     var html = '';
     var idp = form.querySelector('[name="name"]').id.split('-')[0];
     var asmPrice = form.hasAttribute('data-assembly') && AS.enabled !== false ? Number(form.getAttribute('data-assembly')) : null;
+    // quantity: − [n] + (1 … SITE.orders.maxQuantity, default 10). Price, assembly and finish are per item; delivery once.
+    var maxQ = Math.max(1, Math.floor(Number(O.maxQuantity) || 10));
+    html += '<div class="field full qty-field" data-qty-field><label for="' + idp + '-qty">' + esc(T.qty) + '</label>' +
+      '<div class="qty-stepper"><button type="button" class="qty-btn" data-qty="-1" aria-label="' + esc(T.qtyMinus) + '" aria-controls="' + idp + '-qty">−</button>' +
+      '<input id="' + idp + '-qty" name="quantity" type="number" inputmode="numeric" min="1" max="' + maxQ + '" step="1" value="1" aria-describedby="' + idp + '-qty-msg">' +
+      '<button type="button" class="qty-btn" data-qty="1" aria-label="' + esc(T.qtyPlus) + '" aria-controls="' + idp + '-qty">+</button></div>' +
+      '<p class="notice" id="' + idp + '-qty-msg" role="status" style="margin:6px 0 0" hidden></p></div>';
     // finish choice: two dropdowns side by side, finish + number of coats (1 or 2)
     var fins = []; try { fins = JSON.parse(form.getAttribute('data-finishes') || '[]') || []; } catch (e) { fins = []; }
     var l2 = form.hasAttribute('data-layer2') ? Number(form.getAttribute('data-layer2')) : null; if (isNaN(l2)) l2 = null;
@@ -154,12 +161,26 @@
       if (!id) return undefined;
       var z = id === 'pickup' ? SH.pickup : (SH.zones || []).filter(function (x) { return x.id === id; })[0];
       if (!z || z.price === null || z.price === undefined) return null;
-      if (SH.freeAbove && price && price >= SH.freeAbove) return 0;
+      if (SH.freeAbove && price && price * qty() >= SH.freeAbove) return 0;
       if (applied && applied.type === 'shipping') return 0;
       return Number(z.price);
     }
+    var qIn = form.querySelector('[name="quantity"]'), qMsg = qIn && document.getElementById(qIn.getAttribute('aria-describedby'));
+    function qtyLimit() { return form.querySelector('[name="stock"][value="stock"]:checked') ? 1 : maxQ; }
+    // reads the box, keeps it inside 1…limit, updates the buttons and the message
+    function qty(msg) {
+      if (!qIn) return 1;
+      var lim = qtyLimit(), raw = Math.floor(Number(qIn.value)), q = Math.max(1, Math.min(lim, raw || 1));
+      if (String(qIn.value) !== String(q) && document.activeElement !== qIn) qIn.value = q;
+      qIn.max = lim;
+      form.querySelector('[data-qty="-1"]').disabled = q <= 1;
+      form.querySelector('[data-qty="1"]').disabled = q >= lim;
+      var why = msg || (raw > lim ? (lim === 1 && maxQ > 1 ? T.qtyStock : T.qtyMax.replace('{n}', lim)) : '');
+      if (qMsg) { qMsg.textContent = why; qMsg.hidden = !why; }
+      return q;
+    }
     function render() {
-      var pk = isPickup();
+      var pk = isPickup(), q = qty();
       if (zoneField) { zoneField.hidden = pk; if (pk) zoneSel.removeAttribute('required'); else zoneSel.setAttribute('required', ''); }
       if (zoneIn) zoneIn.value = zoneId();
       var box = form.querySelector('[data-summary]'), ship = shipCost();
@@ -171,7 +192,7 @@
         var why = asmAllowed();
         asmBox.disabled = !!why; if (why) asmBox.checked = false;
         asmMsg.textContent = why; asmMsg.hidden = !why;
-        asm = asmBox.checked ? asmPrice : 0;
+        asm = asmBox.checked ? asmPrice * q : 0;
         asmIn.value = asmBox.checked ? asmPrice : '';
       }
       var fin = null, finX = 0, two = false, finTbd = false;
@@ -190,28 +211,37 @@
         if (two && l2 === null) finTbd = true;
         form.querySelector('[name="layer_price"]').value = two && l2 !== null ? l2 : '';
       }
-      var fx = form.querySelector('[name="finish_extra"]'); if (fx) fx.value = finX;
+      var fx = form.querySelector('[name="finish_extra"]'); if (fx) fx.value = finX;   // per item (the Sheet multiplies by the quantity)
+      finX = finX * q;
+      var sub = price ? price * q : 0;
       var disc = 0;
-      if (applied && price) disc = applied.type === 'percent' ? Math.round(price * applied.value / 100) : (applied.type === 'amount' ? Math.min(applied.value, price) : 0);
+      if (applied && price) disc = applied.type === 'percent' ? Math.round(sub * applied.value / 100) : (applied.type === 'amount' ? Math.min(applied.value, sub) : 0);
       var rows = [];
       if (form.getAttribute('data-size')) rows.push([T.size, form.getAttribute('data-size')]);
       var stk = form.querySelector('[name="stock"]:checked'); if (stk) rows.push([T.stockRow, stk.value === 'stock' ? T.stockRowYes : T.stockRowNew]);
-      rows.push([asmBox ? T.kit : T.item, price ? money(price) : T.priceTbd]);
+      rows.push([(asmBox ? T.kit : T.item) + (q > 1 ? ' · ' + q + T.qtyUnits : ''), price ? money(sub) + (q > 1 ? ' (' + money(price) + T.qtyEach + ')' : '') : T.priceTbd]);
       if (asmBox && asmBox.checked) rows.push([T.asmRow, asm ? money(asm) : T.asmFree]);
       if (fin && perCoat) {
-        var nc = two ? 2 : 1, tot = known(fin.price) ? Number(fin.price) * nc : null;
+        var nc = two ? 2 : 1, tot = known(fin.price) ? Number(fin.price) * nc * q : null;
         rows.push([T.finish + ': ' + L(fin, 'name') + ' · ' + (two ? T.layer2 : T.layer1), tot === null ? T.tbd : tot ? money(tot) : T.incl]);
       } else {
-        if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), !known(fin.price) ? T.tbd : Number(fin.price) ? money(Number(fin.price)) : T.incl]);
-        if (two) rows.push([T.layer2Row, l2 === null ? T.tbd : l2 ? money(l2) : T.incl]);
+        if (fin) rows.push([T.finish + ': ' + L(fin, 'name'), !known(fin.price) ? T.tbd : Number(fin.price) ? money(Number(fin.price) * q) : T.incl]);
+        if (two) rows.push([T.layer2Row, l2 === null ? T.tbd : l2 ? money(l2 * q) : T.incl]);
       }
       if (zoneSel) rows.push([pk ? T.pickupRow : T.ship, ship === undefined ? '—' : ship === null ? T.tbd : (ship === 0 ? T.free : money(ship))]);
       if (applied) rows.push([T.disc, applied.type === 'shipping' ? T.free : (price ? '−' + money(disc) : applied.label)]);
       var sure = price && (ship === 0 || ship > 0 || !zoneSel);
-      rows.push([T.total, sure ? money(price - disc + asm + finX + (ship || 0)) + (finTbd ? T.plusFin : '') : '—']);
+      rows.push([T.total, sure ? money(sub - disc + asm + finX + (ship || 0)) + (finTbd ? T.plusFin : '') : '—']);
       box.innerHTML = '<p class="summary-title">' + esc(T.summary) + '</p><dl>' + rows.map(function (r, i) {
         return '<div' + (i === rows.length - 1 ? ' class="summary-total"' : '') + '><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
       }).join('') + '</dl><p class="notice" style="margin:6px 0 0">' + esc(T.confirm) + '</p>';
+    }
+    if (qIn) {
+      form.querySelectorAll('[data-qty]').forEach(function (b) {
+        b.addEventListener('click', function () { qIn.value = Math.max(1, Math.min(qtyLimit(), (Math.floor(Number(qIn.value)) || 1) + Number(b.getAttribute('data-qty')))); render(); });
+      });
+      qIn.addEventListener('input', render);
+      qIn.addEventListener('change', function () { qIn.value = qty(); render(); });
     }
     if (zoneSel) zoneSel.addEventListener('change', render);
     form.querySelectorAll('[name="delivery"]').forEach(function (r) { r.addEventListener('change', render); });
@@ -230,7 +260,7 @@
         var done = function () { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = T.apply; };
         var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
         var q = '?action=coupon&code=' + encodeURIComponent(code) + '&product=' + encodeURIComponent(form.getAttribute('data-product') || '') +
-          '&room=' + encodeURIComponent(form.getAttribute('data-room') || '') + '&subtotal=' + encodeURIComponent(price || '');
+          '&room=' + encodeURIComponent(form.getAttribute('data-room') || '') + '&subtotal=' + encodeURIComponent(price ? price * qty() : '');
         fetch(cpUrl + q, ctl ? { signal: ctl.signal } : undefined).then(function (r) { return r.json(); }).then(function (j) {
           clearTimeout(timer); done();
           if (j.ok) {
