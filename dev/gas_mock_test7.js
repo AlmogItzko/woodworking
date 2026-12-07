@@ -69,6 +69,15 @@ assert.ok(!/SH-2/.test(doc), 'other product not listed');
 assert.ok(/מספר \\| תאריך \\| לקוח \\| מוצר \\| גימור \\| אופן קבלה \\| הרכבה \\| סטטוס \\| סה"כ/.test(doc), 'orders table headers');
 assert.ok(/SH-1 \\| [^|]+ \\| A \\| ספסל \\| לכה שקופה · 2 שכבות \\| משלוח · מרכז \\| כן · ₪350 \\| שולם \\| ₪2,150/.test(doc), 'SH-1 row: finish, delivery, assembly\\n' + doc);
 assert.ok(/SH-4 \\| [^|]+ \\| D \\| ספסל \\| — \\| משלוח · צפון \\| לא \\| נמסר/.test(doc), 'SH-4 row: no finish, no assembly');
+// Hebrew PDF reads right to left: every paragraph RTL + right-aligned; tables built mirrored (first column on the right)
+docLog.filter(e => e.kind === 'p' || e.kind === 'li').forEach(e => assert.ok(e.rtl && e.align === 'RIGHT', 'RTL + right-aligned: ' + e.text));
+const tables = docLog.filter(e => e.kind === 'table');
+const ordersT = tables.find(t => t.raw[0].includes('מספר'));
+assert.strictEqual(ordersT.raw[0][ordersT.raw[0].length - 1], 'מספר', "'מספר' is the rightmost column");
+assert.strictEqual(ordersT.raw[0][0], 'סה"כ', 'total is the leftmost column');
+tables.forEach(t => t.cells.forEach(row => row.forEach(c => assert.ok(c.rtl && c.align === 'RIGHT', 'table cell RTL + right-aligned'))));
+const sumT = tables[0];
+assert.ok(sumT.raw[0][sumT.raw[0].length - 1] === 'הזמנות' && sumT.cells[0][sumT.raw[0].length - 1].bold && !sumT.cells[0][0].bold, 'summary: label on the right, bold');
 docLog.length = 0;
 assert.strictEqual(ctx.exportOrdersPdf({ delivery: 'איסוף עצמי' }).count, 1);
 assert.ok(/SH-2 \\| [^|]+ \\| B \\| מיטה \\| צבע אטום \\| איסוף עצמי \\| — \\| חדש \\| ₪5,000/.test(docLog.map(e => e.text).join('\\n')), 'pickup row: assembly —');
