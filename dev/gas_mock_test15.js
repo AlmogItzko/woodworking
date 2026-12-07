@@ -1,4 +1,4 @@
-// Drive folder kept tidy: work plans → "דפי עבודה/<yyyy-MM>", exports → "דוחות/<yyyy>", archive → "ארכיון הזמנות";
+// Drive folder kept tidy: work plans → "דפי עבודה/<yyyy-MM>", exports → "דוחות/<yyyy>", archive → "ארכיון הזמנות/קבצי ארכיון";
 // menu "סידור תיקיית הדרייב" moves old loose files into place and creates a "קרא אותי" doc once.
 const fs = require('fs');
 let src = fs.readFileSync(require('path').join(__dirname, 'gas_mock_test.js'), 'utf8');
@@ -47,6 +47,16 @@ assert.deepStrictEqual(where('דוח הזמנות 2026-11-01 עד 2026-11-30.pdf
 assert.deepStrictEqual(where('תמונה שלי.jpg'), ['שורש — דפי עבודה'], 'other files left alone');
 assert.deepStrictEqual(where('קרא אותי — מה יש בתיקייה'), ['שורש — דפי עבודה'], 'readme in the main folder');
 assert.ok(/דפי עבודה \\/ <שנה-חודש>/.test(docLog.map(e => e.text).join('\\n')), 'readme explains the folders');
+// archive files (PDF + Sheet of each archive run) go into ארכיון הזמנות/קבצי ארכיון; old ones left loose are moved there
+const archDir = main.sub['ארכיון הזמנות'] || main.createFolder('ארכיון הזמנות');
+mkFile('ארכיון הזמנות 2026-12-01 09-00.pdf', archDir); mkFile('ארכיון הזמנות 2026-12-01 09-00', archDir);
+mkFile('ארכיון הזמנות 2026-11-20 08-00.pdf', main);
+const otherInArch = mkFile('משהו אחר.txt', archDir);
+const m2 = ctx.organizeDrive();
+assert.strictEqual(m2.archive, 3, 'three archive files tidied: ' + JSON.stringify(m2));
+['ארכיון הזמנות 2026-12-01 09-00.pdf', 'ארכיון הזמנות 2026-12-01 09-00', 'ארכיון הזמנות 2026-11-20 08-00.pdf']
+  .forEach(n => assert.deepStrictEqual(where(n), ['שורש — דפי עבודה/ארכיון הזמנות/קבצי ארכיון'], n));
+assert.ok(archDir.files.includes(otherInArch), 'other files in the archive folder stay');
 // running again: nothing moves, no second readme
 const moved = ctx.organizeDrive();
 assert.deepStrictEqual(JSON.parse(JSON.stringify(moved)), { work: 0, reports: 0, archive: 0 });

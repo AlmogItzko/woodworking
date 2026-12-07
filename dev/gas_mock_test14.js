@@ -1,5 +1,5 @@
 // Archive (menu "ארכיון: הזמנות שהסתיימו"): finished orders (נמסר / נסגר / בוטל, optionally before a date) are saved
-// as a PDF + a full Google Sheet in Drive folder "ארכיון הזמנות", then removed from הזמנות; open orders stay; order numbers don't repeat.
+// as a PDF + a full Google Sheet in Drive folder "ארכיון הזמנות/קבצי ארכיון", then removed from הזמנות; open orders stay; order numbers don't repeat.
 const fs = require('fs');
 let src = fs.readFileSync(require('path').join(__dirname, 'gas_mock_test.js'), 'utf8');
 src = src.slice(0, src.indexOf('ctx.setup();'));
@@ -50,8 +50,9 @@ assert.strictEqual(r.count, 2);
 assert.strictEqual(ids(), 'SH-2026-0002,SH-2026-0004,SH-2026-0005', 'removed from הזמנות');
 assert.ok(main.sub['ארכיון הזמנות'], 'archive folder inside the main folder');
 assert.strictEqual(r.folder, 'ארכיון הזמנות');
-assert.ok(files.some(f => f.folder === 'ארכיון הזמנות' && /^ארכיון הזמנות .*\\.pdf$/.test(f.name)), 'PDF in the archive folder');
-assert.ok(moved.some(m => /^ss-ארכיון הזמנות/.test(m[0]) && m[1] === 'ארכיון הזמנות'), 'Sheet copy moved to the archive folder');
+assert.ok(main.sub['ארכיון הזמנות'].sub['קבצי ארכיון'], "'קבצי ארכיון' folder inside the archive folder");
+assert.ok(files.some(f => f.folder === 'קבצי ארכיון' && /^ארכיון הזמנות .*\\.pdf$/.test(f.name)), 'PDF in ארכיון הזמנות/קבצי ארכיון');
+assert.ok(moved.some(m => /^ss-ארכיון הזמנות/.test(m[0]) && m[1] === 'קבצי ארכיון'), 'Sheet copy moved to ארכיון הזמנות/קבצי ארכיון');
 const c = copies[0].tab.rows;
 assert.deepStrictEqual(c[0].slice(0, 3), ['מספר הזמנה', 'תאריך', 'סטטוס'], 'all column headers');
 assert.deepStrictEqual(c.slice(1).map(x => x[0]), ['SH-2026-0001', 'SH-2026-0003'], 'full rows saved');
