@@ -1644,7 +1644,9 @@ function validateCoupon(c, ctx) {
 /** מחיר, תווית הנחה ("10%", "₪200", "משלוח חינם") ודמי משלוח → סכומים */
 /** כמות מהטופס: מספר שלם 1..CONFIG.MAX_QUANTITY (כל דבר אחר = 1, יותר מהמקסימום = המקסימום). */
 function orderQty_(v) {
-  const n = Math.floor(Number(String(v === undefined || v === null ? '' : v).replace(/[^\d]/g, '')) || 1);
+  // "2.0" / "2,0" → 2 and "1.5" → 1 (not 20 / 15); spaces and other text ignored; 0, negative or nothing → 1
+  const m = String(v === undefined || v === null ? '' : v).replace(/\s/g, '').replace(',', '.').match(/^\+?(\d+(\.\d*)?)/);
+  const n = m ? Math.floor(Number(m[1])) || 1 : 1;
   return Math.max(1, Math.min(Number(CONFIG.MAX_QUANTITY) || 10, n));
 }
 /** שם המוצר עם כמות, למיילים ולדוחות: "ספסל × 2" (כמות 1 = רק השם). */

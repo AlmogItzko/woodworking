@@ -50,6 +50,9 @@ assert.strictEqual(send({})[col('כמות')], 1);
 assert.strictEqual(send({ quantity: 'abc' })[col('כמות')], 1);
 r = send({ quantity: '99' });
 assert.strictEqual(r[col('כמות')], 10, 'capped at MAX_QUANTITY'); assert.strictEqual(r[col('מחיר (₪)')], 12000);
+// decimals and signs are not read as bigger numbers ('2.0' was 20 → 10 items)
+for (const [v, want] of [['2.0', 2], ['2,0', 2], ['1.5', 1], [' 3 ', 3], ['-2', 1], ['0', 1], ['+4', 4], [4, 4], ['10', 10], ['11', 10]])
+  assert.strictEqual(ctx.orderQty_(v), want, 'orderQty_(' + JSON.stringify(v) + ')');
 // 3. from stock × 2 → note
 pr[pcol('מוכן במלאי')] = 'כן'; ctx.clearProductsCache_();
 r = send({ quantity: '2', stock: 'stock' });
