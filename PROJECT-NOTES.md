@@ -11,7 +11,8 @@ Add a line to **Change log** at the bottom whenever you change something.
 - Owner's language: Hebrew. The site is Hebrew-first (root, RTL) with English in `/en/`.
 
 ## 2. Rules for working with the owner (must follow)
-1. **Answers short.** No long explanations unless asked.
+1. **Shortest answer possible.** Don't elaborate unless the owner asks.
+1a. **Owner action first.** When the owner must do something, start the answer with it, exactly: what to paste/save/run, deploy (New version) or not, setup or not.
 2. **File changes:** say exactly which file changed and what. The owner never edits code by hand unless asked.
 3. **Every `.md` file with instructions is written in English.**
 4. **Never reset `assets/site-data.js` settings.** Keep `forms.provider: 'sheets'`, the Sheets URL, `products: { source: 'sheet' }`, photos and any value the owner set. Tell the owner whenever this file changes.
@@ -206,3 +207,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-07 05:40 (scheduled run, branch auto/2026-12-07-0540-archive-workplans): 1 Sheet task: archive button also moves work plans found by name (every month folder, old 'דף עבודה <order>' docs) and any work plan / photo folder of an order no longer in הזמנות (e.g. archived before the last version); the button works even with 0 finished orders to move only those leftovers (google-sheets/Code.gs, SETUP.md; checks added to dev/gas_mock_test19.js, mock folders in gas_mock_test14.js). Full test suite passed (site pages unchanged). Needs owner: Code.gs paste + New version (no setup). 3 order-management suggestions added (refund reminder, next step in one click, work plan not made).
 - 2026-12-07 (owner request): removed google-sheets/COLUMNS.md (not used); rule 2.9 now points only to the column guide Google Doc.
 - 2026-12-07 (owner request, branch auto/2026-12-07-0811-archive-files-folder): archive PDF + Sheet now saved in ארכיון הזמנות/קבצי ארכיון (next to דפי עבודה and תמונות מהסדנה); older loose archive files move there on the next archive run or with 'סידור תיקיית הדרייב' (google-sheets/Code.gs, SETUP.md; tests gas_mock_test14/15 updated). Needs Code.gs paste + New version (no setup).
+- 2026-12-07 (owner): answer rules 2.1/2.1a: shortest answer, owner action first and exact.
