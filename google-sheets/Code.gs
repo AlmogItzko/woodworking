@@ -1644,7 +1644,9 @@ function validateCoupon(c, ctx) {
 /** מחיר, תווית הנחה ("10%", "₪200", "משלוח חינם") ודמי משלוח → סכומים */
 /** כמות מהטופס: מספר שלם 1..CONFIG.MAX_QUANTITY (כל דבר אחר = 1, יותר מהמקסימום = המקסימום). */
 function orderQty_(v) {
-  const n = Math.floor(Number(String(v === undefined || v === null ? '' : v).replace(/[^\d]/g, '')) || 1);
+  // "2.0" / "2,0" → 2 and "1.5" → 1 (not 20 / 15); spaces and other text ignored; 0, negative or nothing → 1
+  const m = String(v === undefined || v === null ? '' : v).replace(/\s/g, '').replace(',', '.').match(/^\+?(\d+(\.\d*)?)/);
+  const n = m ? Math.floor(Number(m[1])) || 1 : 1;
   return Math.max(1, Math.min(Number(CONFIG.MAX_QUANTITY) || 10, n));
 }
 /** שם המוצר עם כמות, למיילים ולדוחות: "ספסל × 2" (כמות 1 = רק השם). */
@@ -1771,7 +1773,7 @@ function orderStatus(id, phone) {
     const st = String(r[COL['סטטוס'] - 1] || 'חדש').trim(), step = STEP_OF[st] || 'חדש';
     // תאריך שהוקלד כטקסט (20/12/2026) נקרא גם הוא, כמו בעמודת הדחיפות
     const iso = function (v) { const d = toDate_(v); return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
-    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: String(r[COL['מוצר'] - 1] || ''), date: iso(r[COL['תאריך'] - 1]),
+    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: withQty_(String(r[COL['מוצר'] - 1] || '').replace(/^'/, ''), r[COL['כמות'] - 1]), date: iso(r[COL['תאריך'] - 1]),
       due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
   }
   return { ok: false, reason: 'notfound' };
@@ -2230,7 +2232,7 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
   });
   if (!items.length) return null;
   const link = function (it) { return sheetUrl ? '<a href="' + esc_(sheetUrl + '&range=A' + it.row) + '">' + esc_(orderCell_(it.r, 'מספר הזמנה')) + '</a>' : esc_(orderCell_(it.r, 'מספר הזמנה')); };
-  const line = function (it, extra) { return link(it) + ' · ' + esc_(orderCell_(it.r, 'שם').replace(/^'/, '')) + ' · ' + esc_(productShort_(orderCell_(it.r, 'מוצר'))) + (extra ? ' · <b>' + esc_(extra) + '</b>' : ''); };
+  const line = function (it, extra) { return link(it) + ' · ' + esc_(orderCell_(it.r, 'שם').replace(/^'/, '')) + ' · ' + esc_(withQty_(productShort_(orderCell_(it.r, 'מוצר')), orderCell_(it.r, 'כמות'))) + (extra ? ' · <b>' + esc_(extra) + '</b>' : ''); };
   const byDue = function (a, b) { return a.due - b.due; };
   const late = items.filter(function (it) { return it.due && dayDiff_(now, it.due) < 0 && !(it.status === CONFIG.READY_STATUS && orderCell_(it.r, 'אופן קבלה') === 'איסוף עצמי'); }).sort(byDue);
   const week = items.filter(function (it) { const d = it.due ? dayDiff_(now, it.due) : -1; return d >= 0 && d <= 7; }).sort(byDue);
