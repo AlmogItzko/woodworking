@@ -125,6 +125,52 @@ assert.strictEqual(ctx.backfillArchivedPhones_(), 2, 'reads old archive rows (by
 assert.deepStrictEqual(JSON.parse(props.archivedPhones), { '581234567': ['SH-2025-0042'] });
 assert.strictEqual(ctx.backfillArchivedPhones_(), 0, 'only once');
 
+// === 3b. work plans / photo folders left behind (no link in the row, or archived before this version) also move to the archive
+assert.strictEqual(ctx.orderIdOfFile('SH-2026-0007_workplan.pdf'), 'SH-2026-0007');
+assert.strictEqual(ctx.orderIdOfFile('SH-2026-0007_workplan'), 'SH-2026-0007');
+assert.strictEqual(ctx.orderIdOfFile('דף עבודה SH-2026-0007 — ספסל'), 'SH-2026-0007');
+assert.strictEqual(ctx.orderIdOfFile('SH-2026-0007 · ספסל · אבי'), 'SH-2026-0007');
+assert.strictEqual(ctx.orderIdOfFile('SH-2026-0007'), 'SH-2026-0007');
+assert.strictEqual(ctx.orderIdOfFile('SH-2026-00071_workplan.pdf'), 'SH-2026-00071');
+['ארכיון הזמנות 2026-12-01 10-00', 'קרא אותי — מה יש בתיקייה', 'דוח הזמנות 2026', 'ספסל.jpg']
+  .forEach(n => assert.strictEqual(ctx.orderIdOfFile(n), '', 'not an order file: ' + n));
+function mkFile(folder, name) { const f = { name, parent: folder, getName() { return this.name; }, moveTo(d) { this.parent.files = this.parent.files.filter(x => x !== this); this.parent = d; d.files.push(this); return this; } }; folder.files.push(f); return f; }
+const wroot = main.getFoldersByName('דפי עבודה').hasNext() ? main.getFoldersByName('דפי עבודה').next() : main.createFolder('דפי עבודה');
+const m10 = wroot.getFoldersByName('2026-10').hasNext() ? wroot.getFoldersByName('2026-10').next() : wroot.createFolder('2026-10');
+const m12 = wroot.getFoldersByName('2026-12').hasNext() ? wroot.getFoldersByName('2026-12').next() : wroot.createFolder('2026-12');
+const oldWp = mkFile(m10, 'SH-2026-0005_workplan.pdf');            // archived earlier, link was never moved
+const oldDoc = mkFile(main, 'דף עבודה SH-2026-0004');               // very old Google Doc, loose in the main folder
+const openWp = mkFile(m12, 'SH-2026-0002_workplan.pdf');            // order still in the tab (בייצור): stays
+const other = mkFile(m12, 'רשימת קניות.pdf');                       // not an order file: stays
+const keepSheet = mkFile(main, 'ארכיון הזמנות 2026-11-01 10-00');   // stays
+const oldPhotos = photoRoot.createFolder('SH-2026-0005 · כיסא · דנה');
+const openPhotos = photoRoot.sub.find(f => /^SH-2026-0002/.test(f.name));
+O.rows.splice(1);
+O.rows.push(row({ 'מספר הזמנה': 'SH-2026-0002', 'תאריך': new Date(2026, 9, 2), 'סטטוס': 'בייצור', 'שם': 'בני', 'טלפון': "'0541110000", 'מוצר': 'מיטה' }));
+// nothing new to archive: the button still works and moves the leftovers
+ctx.showArchiveDialog();
+assert.ok(!/id="go" type="button" disabled/.test(dialog), 'button works with 0 finished orders');
+assert.ok(/שנשארו מהזמנות שכבר בארכיון/.test(dialog), 'dialog explains leftovers');
+let res2 = ctx.archiveOrders({});
+const archWork = arch.sub.find(f => f.name === 'דפי עבודה');
+assert.strictEqual(res2.count, 0);
+assert.strictEqual(res2.files, 3, 'old work plan + old doc + old photo folder: ' + JSON.stringify(res2));
+assert.ok(archWork.files.includes(oldWp) && archWork.files.includes(oldDoc), 'old work plans → ארכיון הזמנות/דפי עבודה');
+assert.ok(archPhotos.sub.includes(oldPhotos) && !photoRoot.sub.includes(oldPhotos), 'old photo folder → archive');
+assert.ok(m12.files.includes(openWp) && m12.files.includes(other) && main.files.includes(keepSheet), 'open order, other files and archive Sheets stay');
+assert.ok(photoRoot.sub.includes(openPhotos), 'open order photo folder stays');
+assert.strictEqual(O.rows.length, 2, 'no rows removed');
+// a finished order without a link in the row: its work plan is found by name
+const wp9 = mkFile(m12, 'SH-2026-0009_workplan.pdf');
+const wp8 = mkFile(m12, 'SH-2026-0008_workplan.pdf');                // finished but still in the tab (date filter): stays
+O.rows.push(row({ 'מספר הזמנה': 'SH-2026-0009', 'תאריך': new Date(2026, 9, 9), 'סטטוס': 'נמסר', 'שם': 'דני', 'טלפון': "'0542223344", 'מוצר': 'ספסל' }),
+  row({ 'מספר הזמנה': 'SH-2026-0008', 'תאריך': new Date(2026, 11, 5), 'סטטוס': 'נמסר', 'שם': 'רון', 'טלפון': "'0542223355", 'מוצר': 'ספסל' }));
+res2 = ctx.archiveOrders({ before: '2026-11-01' });
+assert.strictEqual(res2.count, 1);
+assert.ok(archWork.files.includes(wp9), 'work plan found by name (no link in the row)');
+assert.ok(m12.files.includes(wp8) && m12.files.includes(openWp), 'orders still in the tab keep their work plans');
+assert.deepStrictEqual(O.rows.slice(1).map(x => x[0]), ['SH-2026-0002', 'SH-2026-0008']);
+
 // === 4. stuck in a step
 assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.parseStuckLimits('חדש 1, בבירור: 3 ימים; שולם-3\\nבייצור 21, משהו 4, נמסר 2'))), { 'חדש': 1, 'בבירור': 3, 'שולם': 3, 'בייצור': 21 }, 'parse, ignore unknown');
 assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.parseStuckLimits(''))), {});

@@ -995,11 +995,12 @@ function showArchiveDialog() {
     '<p><b>יש עכשיו ' + n + ' הזמנות שהסתיימו.</b></p>' +
     '<label for="before">רק הזמנות מלפני תאריך (לא חובה)</label><input type="date" id="before">' +
     '<div class="hint">ריק = כל ההזמנות שהסתיימו. אחרי הארכיון, דף "מה מצב ההזמנה שלי?" באתר לא ימצא אותן.</div>' +
-    '<button id="go" type="button"' + (n ? '' : ' disabled') + '>העברה לארכיון</button><div id="msg" role="status"></div>' +
+    (n ? '' : '<div class="hint">אפשר ללחוץ גם עכשיו: דפי עבודה ותיקיות תמונות שנשארו מהזמנות שכבר בארכיון יעברו לשם.</div>') +
+    '<button id="go" type="button">העברה לארכיון</button><div id="msg" role="status"></div>' +
     '<script>var b=document.getElementById("go"),m=document.getElementById("msg");' +
     'b.onclick=function(){b.disabled=true;m.className="";m.textContent="שומר בארכיון…";' +
     'google.script.run.withSuccessHandler(function(r){' +
-    'if(!r.count){b.disabled=false;m.textContent="אין הזמנות שהסתיימו לפני התאריך הזה.";return;}' +
+    'if(!r.count){b.disabled=false;m.textContent=(r.files?r.files+" דפי עבודה ותיקיות תמונות של הזמנות שכבר בארכיון הועברו לארכיון. ":"")+"אין הזמנות שהסתיימו"+(document.getElementById("before").value?" לפני התאריך הזה":"")+"."+(r.failed&&r.failed.length?" לא הועברו: "+r.failed.join(", ")+".":"");return;}' +
     'm.textContent=r.count+" הזמנות עברו לארכיון"+(r.files?" (עם "+r.files+" קבצים ותיקיות מהדרייב)":"")+". "+(r.failed&&r.failed.length?"לא הועברו: "+r.failed.join(", ")+". ":"");var a=document.createElement("a");a.href=r.pdf;a.target="_blank";a.textContent="PDF";m.appendChild(a);' +
     'm.appendChild(document.createTextNode(" · "));var c=document.createElement("a");c.href=r.sheet;c.target="_blank";c.textContent="גיליון";m.appendChild(c);})' +
     '.withFailureHandler(function(e){b.disabled=false;m.className="err";m.textContent=e.message||String(e);})' +
@@ -1014,7 +1015,11 @@ function archiveOrders(opts) {
   const read = function () { return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues() : []; };
   const all = read(), idx = archivableRows(all, opts.before);
   const folder = archiveFolder_();
-  if (!idx.length) return { count: 0, pdf: '', sheet: '', folder: folder.getName() };
+  if (!idx.length) {   // אין הזמנות חדשות: רק דפי עבודה ותיקיות תמונות שנשארו מהזמנות שכבר בארכיון
+    let left = { moved: 0, failed: [] };
+    if (sh) try { left = archiveLeftoverFiles_(folder, all); } catch (e) { console.error(e); left.failed.push(String(e && e.message || e)); }
+    return { count: 0, pdf: '', sheet: '', folder: folder.getName(), files: left.moved, failed: left.failed };
+  }
   const rows = idx.map(function (i) { return all[i]; });
   const tz = Session.getScriptTimeZone(), stamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH-mm');
   const name = 'ארכיון הזמנות ' + stamp;
@@ -1043,6 +1048,9 @@ function archiveOrders(opts) {
       if (ids.indexOf(String(r[COL['מספר הזמנה'] - 1]).trim()) !== -1 && ARCHIVE_STATUSES.indexOf(String(r[COL['סטטוס'] - 1]).trim()) !== -1) sh.deleteRow(i + 2);
     }
   } finally { lock.releaseLock(); }
+  // 4. דפי עבודה ותיקיות תמונות של הזמנות שכבר לא בלשונית (גם כאלה שנשארו מארכיון קודם, או בלי קישור בשורה)
+  try { const left = archiveLeftoverFiles_(folder, read()); files.moved += left.moved; files.failed = files.failed.concat(left.failed); }
+  catch (e) { console.error(e); files.failed.push(String(e && e.message || e)); }
   return { count: rows.length, pdf: pdf.getUrl(), sheet: copy.getUrl(), folder: folder.getName(), files: files.moved, failed: files.failed };
 }
 
@@ -1072,6 +1080,41 @@ function archiveOrderFiles_(rows, archive) {
       if (f) { f.moveTo(photos()); moved++; }
     } catch (e) { console.error(e); failed.push(id + ' תמונות'); }
   });
+  return { moved: moved, failed: failed };
+}
+
+/** מספר ההזמנה מתוך שם של דף עבודה ('SH-2026-0001_workplan.pdf', 'דף עבודה SH-2026-0001 …') או של תיקיית תמונות ('SH-2026-0001 · ספסל · אבי'). '' = לא שייך להזמנה. */
+function orderIdOfFile(name) {
+  name = String(name || '').trim();
+  const m = name.match(/^([A-Z]{1,4}-\d{4}-\d{1,6})(?:_workplan(?:\.pdf)?$|\s|$)/) || name.match(/^דף עבודה\s+([A-Z]{1,4}-\d{4}-\d{1,6})(?:\s|\.|$)/);
+  return m ? m[1] : '';
+}
+/** דפי עבודה (בכל תיקיות החודשים + קבצים ישנים בתיקייה הראשית) ותיקיות "תמונות מהסדנה" של הזמנות שכבר לא בלשונית "הזמנות"
+ *  עוברים לארכיון. הזמנה שעדיין בלשונית (גם בוטל/נמסר שעוד לא הועברו) לא זזה. מחזיר { moved, failed }. */
+function archiveLeftoverFiles_(archive, tabRows) {
+  const keep = {};
+  (tabRows || []).forEach(function (r) { const id = String(r[COL['מספר הזמנה'] - 1] || '').trim(); if (id) keep[id] = 1; });
+  let moved = 0; const failed = [];
+  let workDir = null, photoDir = null;
+  const move = function (item, dest, what) {
+    const id = orderIdOfFile(item.getName());
+    if (!id || keep[id]) return;
+    try { item.moveTo(dest()); moved++; } catch (e) { console.error(e); failed.push(id + ' ' + what); }
+  };
+  const work = function () { return workDir || (workDir = subFolder_(archive, DRIVE_DIRS.WORK)); };
+  const photos = function () { return photoDir || (photoDir = subFolder_(archive, 'תמונות מהסדנה')); };
+  const filesOf = function (folder) { const a = [], it = folder.getFiles(); while (it.hasNext()) a.push(it.next()); return a; };
+  const foldersOf = function (folder) { const a = [], it = folder.getFolders(); while (it.hasNext()) a.push(it.next()); return a; };
+  const main = getFolder_();
+  filesOf(main).forEach(function (f) { if (driveTarget(f.getName()) === 'work') move(f, work, 'דף עבודה'); });
+  const wit = main.getFoldersByName(DRIVE_DIRS.WORK);
+  if (wit.hasNext()) {
+    const wroot = wit.next();
+    filesOf(wroot).forEach(function (f) { move(f, work, 'דף עבודה'); });
+    foldersOf(wroot).forEach(function (month) { filesOf(month).forEach(function (f) { move(f, work, 'דף עבודה'); }); });
+  }
+  const proot = photosRoot_();
+  if (proot) foldersOf(proot).forEach(function (f) { move(f, photos, 'תמונות'); });
   return { moved: moved, failed: failed };
 }
 
