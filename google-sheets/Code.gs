@@ -581,21 +581,21 @@ function rememberArchivedPhones_(rows) {
 /** פעם אחת (setup): הזמנות שכבר הועברו לארכיון לפני שהתחלנו לזכור טלפונים נקראות מגיליונות הארכיון. */
 function backfillArchivedPhones_() {
   if (PropertiesService.getScriptProperties().getProperty(ARCHIVED_PHONES_KEY) !== null) return 0;
-  const it = archiveFolder_().getFiles();
+  const archive = archiveFolder_(), list = [];
+  [archive, archiveFilesFolder_(archive)].forEach(function (d) { const it = d.getFiles(); while (it.hasNext()) list.push(it.next()); });
   let n = 0;
   const all = [];
-  while (it.hasNext()) {
-    const f = it.next();
-    if (f.getMimeType() !== MimeType.GOOGLE_SHEETS) continue;
+  list.forEach(function (f) {
+    if (f.getMimeType() !== MimeType.GOOGLE_SHEETS) return;
     try {
       const tab = SpreadsheetApp.openById(f.getId()).getSheetByName(SHEETS.ORDERS);
-      if (!tab || tab.getLastRow() < 2) continue;
+      if (!tab || tab.getLastRow() < 2) return;
       const head = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
       tab.getRange(2, 1, tab.getLastRow() - 1, head.length).getValues().forEach(function (v) {
         const r = []; ORDER_HEADERS.forEach(function (h, i) { const j = head.indexOf(h); r[i] = j < 0 ? '' : v[j]; }); all.push(r); n++;
       });
     } catch (e) { console.error(e); }
-  }
+  });
   rememberArchivedPhones_(all);
   return n;
 }
@@ -980,6 +980,20 @@ function archivableRows(rows, before) {
 }
 
 function archiveFolder_() { return subFolder_(getFolder_(), ARCHIVE_FOLDER); }
+// בתוך "ארכיון הזמנות": "קבצי ארכיון" (PDF + גיליון של כל העברה), "דפי עבודה", "תמונות מהסדנה"
+const ARCHIVE_FILES_DIR = 'קבצי ארכיון';
+function archiveFilesFolder_(archive) { return subFolder_(archive || archiveFolder_(), ARCHIVE_FILES_DIR); }
+/** קבצי ארכיון ישנים (PDF / גיליון 'ארכיון הזמנות …') שנשארו ישר בתיקייה "ארכיון הזמנות" עוברים ל"קבצי ארכיון". מחזיר כמה. */
+function tidyArchiveFolder_(archive) {
+  archive = archive || archiveFolder_();
+  const it = archive.getFiles(), list = [];
+  while (it.hasNext()) { const f = it.next(); if (driveTarget(f.getName()) === 'archive') list.push(f); }
+  if (!list.length) return 0;
+  const dest = archiveFilesFolder_(archive);
+  let n = 0;
+  list.forEach(function (f) { try { f.moveTo(dest); n++; } catch (e) { console.error(e); } });
+  return n;
+}
 
 function showArchiveDialog() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
@@ -990,7 +1004,7 @@ function showArchiveDialog() {
     'input[type=date]{font-size:14px;padding:6px;width:100%;box-sizing:border-box}.hint{color:#555;font-size:12px}' +
     'button{margin-top:16px;padding:10px 16px;font-size:14px;font-weight:bold;background:#1E6B3A;color:#fff;border:0;border-radius:8px;cursor:pointer}' +
     'button[disabled]{background:#888;cursor:wait}#msg{margin-top:14px}#msg a{color:#0B57D0;font-weight:bold}.err{color:#9B1C12}</style></head><body>' +
-    '<p>הזמנות שהסתיימו (' + ARCHIVE_STATUSES.join(' / ') + ') נשמרות בתיקייה "' + ARCHIVE_FOLDER + '" בדרייב, כ-PDF וכגיליון עם כל הפרטים, ואז יורדות מהלשונית "' + SHEETS.ORDERS + '". הזמנות פתוחות ובעבודה נשארות.</p>' +
+    '<p>הזמנות שהסתיימו (' + ARCHIVE_STATUSES.join(' / ') + ') נשמרות בתיקייה "' + ARCHIVE_FOLDER + '/' + ARCHIVE_FILES_DIR + '" בדרייב, כ-PDF וכגיליון עם כל הפרטים, ואז יורדות מהלשונית "' + SHEETS.ORDERS + '". הזמנות פתוחות ובעבודה נשארות.</p>' +
     '<p>גם דף העבודה ותיקיית "תמונות מהסדנה" של כל הזמנה עוברים לשם (לתיקיות "' + DRIVE_DIRS.WORK + '" ו"תמונות מהסדנה" בתוך הארכיון).</p>' +
     '<p><b>יש עכשיו ' + n + ' הזמנות שהסתיימו.</b></p>' +
     '<label for="before">רק הזמנות מלפני תאריך (לא חובה)</label><input type="date" id="before">' +
@@ -1015,6 +1029,7 @@ function archiveOrders(opts) {
   const read = function () { return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ORDER_HEADERS.length).getValues() : []; };
   const all = read(), idx = archivableRows(all, opts.before);
   const folder = archiveFolder_();
+  try { tidyArchiveFolder_(folder); } catch (e) { console.error(e); }
   if (!idx.length) {   // אין הזמנות חדשות: רק דפי עבודה ותיקיות תמונות שנשארו מהזמנות שכבר בארכיון
     let left = { moved: 0, failed: [] };
     if (sh) try { left = archiveLeftoverFiles_(folder, all); } catch (e) { console.error(e); left.failed.push(String(e && e.message || e)); }
@@ -1029,10 +1044,11 @@ function archiveOrders(opts) {
   tab.getRange(1, 1, 1, ORDER_HEADERS.length).setValues([ORDER_HEADERS]).setFontWeight('bold');
   tab.getRange(2, 1, rows.length, ORDER_HEADERS.length).setValues(rows);
   tab.setFrozenRows(1);
-  DriveApp.getFileById(copy.getId()).moveTo(folder);
+  const filesDir = archiveFilesFolder_(folder);
+  DriveApp.getFileById(copy.getId()).moveTo(filesDir);
   // 2. PDF לקריאה ולהדפסה
   const desc = rows.length + ' הזמנות שהסתיימו' + (opts.before ? ' · מלפני ' + String(opts.before).split('-').reverse().join('/') : '');
-  const pdf = ordersPdf_(rows, 'ארכיון הזמנות', desc, folder, name);
+  const pdf = ordersPdf_(rows, 'ארכיון הזמנות', desc, filesDir, name);
   // 2א. הקבצים של כל הזמנה בדרייב עוברים גם הם לארכיון: דף העבודה (PDF) ותיקיית "תמונות מהסדנה" של ההזמנה
   let files = { moved: 0, failed: [] };
   try { files = archiveOrderFiles_(rows, folder); } catch (e) { console.error(e); files.failed.push(String(e && e.message || e)); }
@@ -2560,9 +2576,11 @@ function organizeDrive() {
     const created = f.getDateCreated ? f.getDateCreated() : new Date();
     const dest = t === 'work' ? workFolder_(created)
       : t === 'reports' ? subFolder_(subFolder_(main, DRIVE_DIRS.REPORTS), monthKey_(created).slice(0, 4))
-      : subFolder_(main, DRIVE_DIRS.ARCHIVE);
+      : archiveFilesFolder_(subFolder_(main, DRIVE_DIRS.ARCHIVE));
     f.moveTo(dest); moved[t]++;
   }
+  const ait = main.getFoldersByName(DRIVE_DIRS.ARCHIVE);
+  if (ait.hasNext()) moved.archive += tidyArchiveFolder_(ait.next());
   driveReadme_(main);
   const msg = 'התיקייה בדרייב סודרה: ' + moved.work + ' דפי עבודה, ' + moved.reports + ' דוחות, ' + moved.archive + ' קבצי ארכיון הועברו לתיקיות.';
   notify_(msg);
@@ -2580,7 +2598,7 @@ function driveReadme_(main) {
   p(DRIVE_DIRS.REPORTS + ' / <שנה>', DocumentApp.ParagraphHeading.HEADING2);
   p('קובצי PDF מ"ייצוא הזמנות ל-PDF (עם מסננים)".');
   p(DRIVE_DIRS.ARCHIVE, DocumentApp.ParagraphHeading.HEADING2);
-  p('הזמנות שהסתיימו והוצאו מהלשונית "הזמנות" (תפריט "ארכיון: הזמנות שהסתיימו"): PDF לקריאה וגיליון עם כל הפרטים. דפי העבודה ותיקיות התמונות של ההזמנות האלה עוברים לתיקיות "' + DRIVE_DIRS.WORK + '" ו"תמונות מהסדנה" שבתוכה.');
+  p('הזמנות שהסתיימו והוצאו מהלשונית "הזמנות" (תפריט "ארכיון: הזמנות שהסתיימו"): בתיקייה "' + ARCHIVE_FILES_DIR + '": PDF לקריאה וגיליון עם כל הפרטים לכל העברה. דפי העבודה ותיקיות התמונות של ההזמנות האלה עוברים לתיקיות "' + DRIVE_DIRS.WORK + '" ו"תמונות מהסדנה" שבתוכה.');
   p('קבצים ישנים שנשארו בתיקייה הראשית: תפריט "שורש" ← "סידור תיקיית הדרייב" מעביר אותם למקום.');
   doc.saveAndClose();
   DriveApp.getFileById(doc.getId()).moveTo(main);
