@@ -64,6 +64,13 @@ assert.ok(/2 יחידות מהמלאי/.test(r[col('הערות פנימיות')]
   assert.ok(/ספסל × 3/.test(m.html), 'morning email: × 3');
   assert.strictEqual((m.html.match(/ספסל × /g) || []).length, 1, 'morning email: no × for 1 / empty');
 }
+// 'Where is my order?' page shows the quantity too
+{
+  const rq = send({ quantity: '3' }), st = ctx.orderStatus(rq[col('מספר הזמנה')], '050-1234567');
+  assert.ok(st.ok && st.product === 'ספסל × 3', 'status page product: ' + JSON.stringify(st.product));
+  const r1 = send({}), s1 = ctx.orderStatus(r1[col('מספר הזמנה')], '0501234567');
+  assert.strictEqual(s1.product, 'ספסל', 'quantity 1: name only');
+}
 // 4. helpers
 assert.strictEqual(ctx.withQty_('ספסל', 1), 'ספסל'); assert.strictEqual(ctx.withQty_('ספסל', 2), 'ספסל × 2'); assert.strictEqual(ctx.withQty_('ספסל', ''), 'ספסל');
 console.log('gas_mock_test21: quantity OK');

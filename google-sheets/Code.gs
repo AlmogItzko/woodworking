@@ -1773,7 +1773,7 @@ function orderStatus(id, phone) {
     const st = String(r[COL['סטטוס'] - 1] || 'חדש').trim(), step = STEP_OF[st] || 'חדש';
     // תאריך שהוקלד כטקסט (20/12/2026) נקרא גם הוא, כמו בעמודת הדחיפות
     const iso = function (v) { const d = toDate_(v); return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
-    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: String(r[COL['מוצר'] - 1] || ''), date: iso(r[COL['תאריך'] - 1]),
+    return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: withQty_(String(r[COL['מוצר'] - 1] || '').replace(/^'/, ''), r[COL['כמות'] - 1]), date: iso(r[COL['תאריך'] - 1]),
       due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
   }
   return { ok: false, reason: 'notfound' };
