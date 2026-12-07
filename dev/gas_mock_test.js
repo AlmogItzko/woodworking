@@ -9,6 +9,9 @@ Sheet.prototype = {
   setRightToLeft() { return this; }, clear() { this.rows = []; return this; }, setFrozenRows() { return this; }, setConditionalFormatRules() { return this; }, setColumnWidth() { return this; },
   getLastRow() { return this.rows.length; }, getLastColumn() { return Math.max(0, ...this.rows.map(r => r.length)); },
   appendRow(r) { this.rows.push(r.slice()); return this; }, deleteColumn(c) { this.rows.forEach(r => r.splice(c - 1, 1)); return this; },
+  // Apps Script semantics: destination = insert-before position, counted before the move
+  moveColumns(range, dest) { const c = range.getColumn(), n = range.getNumColumns(), w = this.getLastColumn(); this.rows.forEach(r => { while (r.length < w) r.push(''); const cut = r.splice(c - 1, n); r.splice(dest > c ? dest - 1 - n : dest - 1, 0, ...cut); }); return this; },
+  insertColumnBefore(c) { const w = this.getLastColumn(); this.rows.forEach(r => { while (r.length < w) r.push(''); r.splice(c - 1, 0, ''); }); return this; },
   getRange(a, b, c, d) {
     const sh = this;
     if (typeof a === 'string') return rangeObj(sh, 2, 1, 999, 20);

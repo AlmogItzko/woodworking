@@ -9,7 +9,23 @@ ctx.setup();
 const P = sheets['מוצרים'], O = sheets['הזמנות'];
 const PH = vm.runInContext('PRODUCT_HEADERS', ctx), H = vm.runInContext('ORDER_HEADERS', ctx);
 const pcol = h => PH.indexOf(h), col = h => H.indexOf(h);
-assert.strictEqual(H[H.length - 1], 'כמות', 'new column at the end');
+assert.strictEqual(H[H.indexOf('מחיר (₪)') + 1], 'כמות', 'כמות right after the price');
+assert.strictEqual(H[H.length - 1], 'תאריך אספקה', 'תאריך אספקה at the end (swapped with כמות)');
+// existing Sheets: setup moves the columns with their data (a) layout before כמות existed, (b) כמות at the end
+{
+  const old = H.filter(h => h !== 'כמות'); old.splice(old.indexOf('תאריך אספקה'), 1); old.splice(H.indexOf('כמות'), 0, 'תאריך אספקה');
+  const mk = hdr => hdr.map(h => h === 'מספר הזמנה' ? 'SH-9' : h === 'תאריך אספקה' ? 'DUE' : h === 'דף עבודה' ? 'WP' : h === 'כמות' ? 2 : h === 'מחיר (₪)' ? 500 : '');
+  for (const hdr of [old, old.concat(['כמות'])]) {
+    const keep = O.rows; O.rows = [hdr.slice(), mk(hdr)];
+    ctx.setup();
+    assert.deepStrictEqual(O.rows[0].slice(0, H.length), H, 'headers in the new order');
+    const v = h => O.rows[1][H.indexOf(h)];
+    assert.strictEqual(v('תאריך אספקה'), 'DUE'); assert.strictEqual(v('דף עבודה'), 'WP'); assert.strictEqual(v('מחיר (₪)'), 500);
+    assert.strictEqual(v('כמות'), hdr.includes('כמות') ? 2 : '', 'quantity moved with its data (or empty when new)');
+    ctx.setup(); assert.deepStrictEqual(O.rows[0].slice(0, H.length), H, 'second setup changes nothing');
+    O.rows = keep;
+  }
+}
 const pr = P.rows[1];
 pr[pcol('מחיר (₪)')] = 1200; pr[pcol('מחיר הרכבה (₪)')] = 200; pr[pcol('גימורים')] = 'לכה שקופה'; pr[pcol('מחיר לשכבה (₪)')] = 100;
 ctx.clearProductsCache_();
