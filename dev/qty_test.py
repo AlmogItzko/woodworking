@@ -51,6 +51,33 @@ async def main():
                     await pg.locator('#order [data-qty-field]').scroll_into_view_if_needed(); await pg.locator('#order [data-qty="1"]').click()
                     await pg.screenshot(path='/home/claude/shots/qty_he_390.png')
                 await pg.close()
+        # Enter in the quantity box: applies the number (lowered to the max, with the reason) and does NOT send the order;
+        # 'from stock' lowers 3 → 1 and says why. (Bench marked 'ready' so the stock choice shows.)
+        SD2 = SD + "\nwindow.PRODUCTS.forEach(function (p) { if (p.id === 'balcony-bench') p.ready = true; });\n"
+        for lang in ('', 'en/'):
+            pg = await b.new_page(viewport={'width': 390, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD2, content_type='application/javascript'))
+            await pg.route('https://script.google.com/**', gas)
+            await pg.goto('file:///home/claude/site/' + lang + 'product.html#balcony-bench'); await pg.wait_for_timeout(900)
+            tag = lang or 'he/'
+            await pg.fill('#po-name', 'Test'); await pg.fill('#po-phone', '050-1234567'); await pg.fill('#po-email', 'dana.test@gmail.com')
+            await pg.check('#order [name="delivery"][value="pickup"]')
+            await pg.check('#order [name=stock][value=new]')
+            q = pg.locator('#order [name=quantity]'); msg = pg.locator('#order [data-qty-field] .notice')
+            posts.clear(); await q.fill('15'); await q.press('Enter'); await pg.wait_for_timeout(600)
+            check(not posts and await q.input_value() == '10' and '10' in await msg.inner_text() and await msg.is_visible(),
+                  f'{tag}: 15 + Enter → 10 with the reason shown, order not sent ({len(posts)} sent, «{await msg.inner_text()}»)')
+            await pg.locator('#order [data-qty="-1"]').click()
+            check(not await msg.is_visible(), f'{tag}: reason hides after − / +')
+            await q.fill('3'); await q.press('Tab')
+            await pg.check('#order [name=stock][value=stock]'); await pg.wait_for_timeout(200)
+            check(await q.input_value() == '1' and await msg.is_visible() and await pg.locator('#order [data-qty="1"]').is_disabled(),
+                  f'{tag}: 3 then «from stock» → 1, + disabled, reason «{await msg.inner_text()}»')
+            await pg.check('#order [name=stock][value=new]'); await pg.wait_for_timeout(200)
+            check(not await msg.is_visible() and not await pg.locator('#order [data-qty="1"]').is_disabled(), f'{tag}: back to «new» → reason gone, + enabled')
+            posts.clear(); await pg.click('#order [type=submit]'); await pg.wait_for_timeout(700)
+            check(posts and posts[0].get('quantity') == ['1'], f'{tag}: then Send → order sent ({posts[0].get("quantity") if posts else None})')
+            await pg.close()
         check(not errs, 'no page errors ' + '; '.join(errs[:3]))
         await b.close()
     print('ALL OK' if ok else 'SOME FAILED')

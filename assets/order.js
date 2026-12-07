@@ -167,6 +167,8 @@
     }
     var qIn = form.querySelector('[name="quantity"]'), qMsg = qIn && document.getElementById(qIn.getAttribute('aria-describedby'));
     function qtyLimit() { return form.querySelector('[name="stock"][value="stock"]:checked') ? 1 : maxQ; }
+    function qtyTooMany(lim) { return lim === 1 && maxQ > 1 ? T.qtyStock : T.qtyMax.replace('{n}', lim); }
+    var qNote = '';   // why a typed number was lowered; stays until the quantity is changed again
     // reads the box, keeps it inside 1…limit, updates the buttons and the message
     function qty(msg) {
       if (!qIn) return 1;
@@ -175,7 +177,8 @@
       qIn.max = lim;
       form.querySelector('[data-qty="-1"]').disabled = q <= 1;
       form.querySelector('[data-qty="1"]').disabled = q >= lim;
-      var why = msg || (raw > lim ? (lim === 1 && maxQ > 1 ? T.qtyStock : T.qtyMax.replace('{n}', lim)) : '');
+      if (raw > lim) qNote = qtyTooMany(lim);   // e.g. 3 typed, then 'from stock' chosen → 1 + why
+      var why = msg || qNote;
       if (qMsg) { qMsg.textContent = why; qMsg.hidden = !why; }
       return q;
     }
@@ -238,15 +241,19 @@
     }
     if (qIn) {
       form.querySelectorAll('[data-qty]').forEach(function (b) {
-        b.addEventListener('click', function () { qIn.value = Math.max(1, Math.min(qtyLimit(), (Math.floor(Number(qIn.value)) || 1) + Number(b.getAttribute('data-qty')))); render(); });
+        b.addEventListener('click', function () { qNote = ''; qIn.value = Math.max(1, Math.min(qtyLimit(), (Math.floor(Number(qIn.value)) || 1) + Number(b.getAttribute('data-qty')))); render(); });
       });
-      qIn.addEventListener('input', render);
-      qIn.addEventListener('change', function () { qIn.value = qty(); render(); });
+      qIn.addEventListener('input', function () { qNote = ''; render(); });
+      // a number above the limit is lowered, and the message saying why stays visible
+      var qFix = function () { var lim = qtyLimit(); qNote = Math.floor(Number(qIn.value)) > lim ? qtyTooMany(lim) : ''; qIn.value = qty(); render(); };
+      qIn.addEventListener('change', qFix);
+      // Enter in the quantity box only applies the number (it doesn't send the order with a quantity the customer didn't see)
+      qIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qFix(); } });
     }
     if (zoneSel) zoneSel.addEventListener('change', render);
     form.querySelectorAll('[name="delivery"]').forEach(function (r) { r.addEventListener('change', render); });
     if (asmBox) asmBox.addEventListener('change', render);
-    form.querySelectorAll('[name="finish"],[name="layers"],[name="stock"]').forEach(function (r) { r.addEventListener('change', render); });
+    form.querySelectorAll('[name="finish"],[name="layers"],[name="stock"]').forEach(function (r) { r.addEventListener('change', function () { if (r.name === 'stock') qNote = ''; render(); }); });
 
     if (cpIn) {
       var btn = form.querySelector('[data-apply]');
