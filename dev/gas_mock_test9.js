@@ -28,6 +28,10 @@ assert.strictEqual(G('SH-2026-0007', '0549999999').reason, 'notfound', 'wrong ph
 assert.strictEqual(G('SH-2026-0099', '0541234567').reason, 'notfound');
 assert.strictEqual(G('', '').reason, 'missing');
 r = G('SH-2026-0008', '052-7654321'); assert.strictEqual(r.status, 'נמסר'); assert.strictEqual(r.pickup, true);
+// delivery date typed as text by the owner (dd/MM/yyyy) still shows on the status page
+O.rows[1][H.indexOf('תאריך אספקה')] = '24/12/2026';
+r = G('SH-2026-0007', '0541234567'); assert.strictEqual(r.due, '2026-12-24', 'text delivery date');
+O.rows[1][H.indexOf('תאריך אספקה')] = new Date(2026, 11, 20);
 // "בייצור" without photos: no email, toast for the owner
 const mails = () => sent.map(x => ['MAIL'].concat(x));
 let before = mails().length;

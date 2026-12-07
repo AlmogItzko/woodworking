@@ -1748,7 +1748,8 @@ function orderStatus(id, phone) {
     if (String(r[COL['מספר הזמנה'] - 1]).trim().toUpperCase() !== id) continue;
     if (phoneKey_(String(r[COL['טלפון'] - 1]).replace(/^'/, '')) !== key) return { ok: false, reason: 'notfound' };   // לא מגלים שההזמנה קיימת
     const st = String(r[COL['סטטוס'] - 1] || 'חדש').trim(), step = STEP_OF[st] || 'חדש';
-    const iso = function (d) { return d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
+    // תאריך שהוקלד כטקסט (20/12/2026) נקרא גם הוא, כמו בעמודת הדחיפות
+    const iso = function (v) { const d = toDate_(v); return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
     return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: String(r[COL['מוצר'] - 1] || ''), date: iso(r[COL['תאריך'] - 1]),
       due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
   }
@@ -2215,7 +2216,7 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
     ['⏳ תקועות בשלב', stuck, function (it) { return line(it, daysWord_(it.stuck.days) + ' ב-' + it.stuck.status); }],
     ['📅 לצאת ב-7 הימים הקרובים', week, function (it) { return line(it, dueText(it) + ' · ' + it.status); }],
     ['🔵 חדשות, עוד לא טופלו', fresh, function (it) { return line(it, 'התקבלה ' + fmtDate_(it.r[COL['תאריך'] - 1])); }],
-    ['⏳ ממתינות לתשלום', pay, function (it) { return line(it, (it.wait === null ? it.status : it.wait + ' ימים מהאישור') + (days > 0 && it.wait >= days ? ' ⏰' : '') + (orderCell_(it.r, 'תזכורת תשלום נשלחה') || (reminded || []).indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? ' · תזכורת נשלחה' : '')); }],
+    ['⏳ ממתינות לתשלום', pay, function (it) { return line(it, (it.wait === null ? it.status : it.wait > 0 ? daysWord_(it.wait) + ' מהאישור' : 'אושרה היום') + (days > 0 && it.wait >= days ? ' ⏰' : '') + (orderCell_(it.r, 'תזכורת תשלום נשלחה') || (reminded || []).indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? ' · תזכורת נשלחה' : '')); }],
     ['⚪ מוכנות, ממתינות לאיסוף', pickups, function (it) { return line(it, (it.wait ? daysWord_(it.wait) + ' מוכן' : '') +
       (orderCell_(it.r, 'תזכורת איסוף נשלחה') || pickupReminded.indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? (it.wait ? ' · ' : '') + 'תזכורת איסוף נשלחה' : '')); }],
     ['🔨 בעבודה (שולם / בייצור)', work, function (it) { return line(it, it.status + (it.due ? ' · ' + dueText(it) : '')); }]

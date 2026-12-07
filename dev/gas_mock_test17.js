@@ -177,6 +177,7 @@ assert.ok(/📅 לצאת ב-7 הימים הקרובים \\(1\\)/.test(html) && /
 assert.ok(/🔵 חדשות, עוד לא טופלו \\(1\\)/.test(html) && /⚪ מוכנות, ממתינות לאיסוף \\(1\\)/.test(html), 'new + pickup');
 assert.ok(/תזכורות תשלום שנשלחו הבוקר: SH-1, SH-3/.test(html) && /⏰/.test(html), 'reminders listed');
 assert.ok(!/SH-11/.test(html), 'delivered orders left out');
+assert.ok(/3 ימים מהאישור/.test(html) && /יום מהאישור/.test(html) && !/\\b1 ימים/.test(html), 'waiting days in words (יום / 3 ימים, never "1 ימים")');
 assert.ok(html.includes('https://sheet#gid=') && html.includes('&amp;range=A'), 'links to the rows');
 // second morning: nobody is reminded twice
 sent.length = 0; assert.strictEqual(ctx.dailyOrders().length, 0, 'no second reminder');
