@@ -7,14 +7,14 @@
   var SYM = ((SITE.payments || {}).physical || {}).symbol || '₪';
   var T = HE ? {
     closedTitle: 'ההזמנות סגורות כרגע', unavailable: 'לא זמין', reopen: 'נחזור לקבל הזמנות ב-', waitlist: 'עדכנו אותי בוואטסאפ',
-    zone: 'אזור משלוח', choose: 'בחרו אזור', qty: 'כמות', qtyPlus: 'הוספת יחידה', qtyMinus: 'הורדת יחידה', qtyMax: 'אפשר להזמין עד {n} יחידות. ליותר כתבו לנו בוואטסאפ.', qtyStock: 'מהמלאי יש יחידה אחת. ליותר בחרו רהיט חדש.', qtyUnits: ' יחידות', qtyEach: ' ליחידה', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', color: 'גוון (קוד או שם מהמניפה)', colorRow: 'גוון', colorHelp: 'לא חובה. אפשר גם לבחור מולנו אחרי ההזמנה. ', colorFan: 'למניפת הגוונים', newTab: ' (נפתח בחלון חדש)', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
+    zone: 'אזור משלוח', choose: 'בחרו אזור', qty: 'כמות', qtyPlus: 'הוספת יחידה', qtyMinus: 'הורדת יחידה', qtyMax: 'אפשר להזמין עד {n} יחידות. ליותר כתבו לנו בוואטסאפ.', qtyStock: 'מהמלאי יש יחידה אחת. ליותר בחרו רהיט חדש.', qtyUnits: ' יחידות', qtyEach: ' ליחידה', how: 'איך תרצו לקבל את ההזמנה?', deliver: 'משלוח עד הבית', pickup: 'איסוף עצמי מהסדנה', asm: 'הרכבה אצלכם בבית', asmFree: 'כלולה', asmNoPickup: 'הרכבה זמינה רק עם משלוח.', asmNoZone: 'הרכבה לא זמינה כרגע באזור הזה.', kit: 'מחיר', asmRow: 'הרכבה', finish: 'גימור', layers: 'שכבות', color: 'גוון (קוד או שם מהמניפה)', colorRow: 'גוון', colorHelp: 'לא חובה. אפשר גם לבחור מולנו אחרי ההזמנה. ', colorFan: 'למניפת הגוונים', colorPick: 'גוון', colorLater: 'נבחר יחד אחרי ההזמנה', newTab: ' (נפתח בחלון חדש)', layer1: 'שכבה אחת', layer2: '2 שכבות', plusFin: ' + גימור', incl: 'כלול', layer2Row: 'שכבה שנייה', pickupRow: 'איסוף עצמי', tbd: 'מחיר יאושר מולכם', free: 'חינם', freeAbove: 'משלוח חינם בהזמנה מעל ',
     coupon: 'קוד קופון', apply: 'בדיקה', checking: 'בודק…', cpNoService: 'לא ניתן לבדוק קופון כרגע. כתבו אותו בהערות ונבדוק ידנית.',
     reasons: { notfound: 'הקוד לא נמצא.', inactive: 'הקופון אינו פעיל.', notyet: 'הקופון עדיין לא בתוקף.', expired: 'תוקף הקופון פג.', used: 'אזל מלאי הקופון.', min: 'הקופון תקף מהזמנה בסך ', notapplicable: 'הקופון לא חל על המוצר הזה.', error: 'לא ניתן לבדוק את הקופון כרגע.' },
     applied: 'הקופון הוחל: ', summary: 'סיכום הזמנה', size: 'מידות', item: 'מחיר', ship: 'משלוח', disc: 'הנחה', total: 'סה"כ', confirm: 'הסכום הסופי יאושר מולכם לפני התשלום.',
     priceTbd: 'לפי הזמנה', manual: 'אחרי שליחת הטופס נבדוק את הפרטים ונשלח אישור במייל עם הסכום הסופי וקישור לתשלום.', removeCp: 'הסרה', stockQ: 'איזה רהיט תרצו?', stockYes: 'הרהיט המוכן מהסדנה', stockNew: 'רהיט חדש שנבנה בשבילכם', weeks: ' שבועות', stockRow: 'סוג', stockRowYes: 'מהמלאי', stockRowNew: 'ייצור חדש', onlyFor: 'הוא חל על: '
   } : {
     closedTitle: 'Orders are closed right now', unavailable: 'Unavailable', reopen: 'We reopen on ', waitlist: 'Notify me on WhatsApp',
-    zone: 'Delivery area', choose: 'Choose an area', qty: 'Quantity', qtyPlus: 'Add one', qtyMinus: 'Remove one', qtyMax: 'You can order up to {n}. For more, message us on WhatsApp.', qtyStock: 'There is one piece in stock. For more, choose a new one.', qtyUnits: ' items', qtyEach: ' each', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', color: 'Colour (code or name from the colour chart)', colorRow: 'Colour', colorHelp: 'Optional. You can also choose with us after ordering. ', colorFan: 'See the colour chart', newTab: ' (opens in a new tab)', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
+    zone: 'Delivery area', choose: 'Choose an area', qty: 'Quantity', qtyPlus: 'Add one', qtyMinus: 'Remove one', qtyMax: 'You can order up to {n}. For more, message us on WhatsApp.', qtyStock: 'There is one piece in stock. For more, choose a new one.', qtyUnits: ' items', qtyEach: ' each', how: 'How would you like to get it?', deliver: 'Delivery to your home', pickup: 'Pickup from the workshop', asm: 'Assembly at your home', asmFree: 'included', asmNoPickup: 'Assembly is available with delivery only.', asmNoZone: 'Assembly isn’t available in this area yet.', kit: 'Price', asmRow: 'Assembly', finish: 'Finish', layers: 'Coats', color: 'Colour (code or name from the colour chart)', colorRow: 'Colour', colorHelp: 'Optional. You can also choose with us after ordering. ', colorFan: 'See the colour chart', colorPick: 'Colour', colorLater: 'Choose with us after ordering', newTab: ' (opens in a new tab)', layer1: 'One coat', layer2: 'Two coats', plusFin: ' + finish', incl: 'included', layer2Row: 'Second coat', pickupRow: 'Pickup', tbd: 'price confirmed with you', free: 'free', freeAbove: 'Free delivery on orders over ',
     coupon: 'Coupon code', apply: 'Apply', checking: 'Checking…', cpNoService: 'Coupons can’t be checked right now. Add it to the notes and we’ll apply it by hand.',
     reasons: { notfound: 'Code not found.', inactive: 'This coupon is not active.', notyet: 'This coupon isn’t valid yet.', expired: 'This coupon has expired.', used: 'This coupon has run out.', min: 'This coupon needs an order of at least ', notapplicable: 'This coupon doesn’t apply to this item.', error: 'Couldn’t check the coupon right now.' },
     applied: 'Coupon applied: ', summary: 'Order summary', size: 'Size', item: 'Price', ship: 'Delivery', disc: 'Discount', total: 'Total', confirm: 'We confirm the final amount with you before payment.',
@@ -23,12 +23,15 @@
   function L(o, k) { return o ? (HE && o[k + '_he'] ? o[k + '_he'] : o[k]) : ''; }
   // 'outdoor,dining' → 'מרפסת וגינה, פינת אוכל ושבת' (category names from SHOP.rooms in site-data.js, in the page language)
   function roomNames(ids) { return String(ids || '').split(',').map(function (id) { var r = ((window.SHOP || {}).rooms || []).filter(function (x) { return x.id === id.trim(); })[0]; return r ? L(r, 'name') : ''; }).filter(Boolean).join(', '); }
-  // colour chart link for a finish: SITE.finishFans = [{ match: 'אטום', url: '…' }] (matched in the Hebrew or English finish name)
+  // colour chart for a finish: SITE.finishFans = [{ match: 'אטום', url: '…', colors: [{ he, en, code }] }] (matched in the Hebrew or English finish name)
   function fanFor(f) {
     var list = SITE.finishFans || [], n = (f.name_he || '') + ' ' + (f.name || '');
-    for (var i = 0; i < list.length; i++) if (list[i].match && list[i].url && n.indexOf(list[i].match) !== -1 && /^https:\/\//.test(list[i].url)) return list[i].url;
+    for (var i = 0; i < list.length; i++) if (list[i].match && list[i].url && n.indexOf(list[i].match) !== -1 && /^https:\/\//.test(list[i].url)) return list[i];
     return null;
   }
+  // value saved in the Sheet is always Hebrew + code ('אגוז A534'); the option text follows the page language
+  function colVal(c) { return (c.he || c.en || '') + (c.code ? ' ' + c.code : ''); }
+  function colTxt(c) { return (HE ? c.he || c.en : c.en || c.he) + (c.code ? ' (' + c.code + ')' : ''); }
   function pickupWhere() { var p = window.shoreshPickup ? window.shoreshPickup() : {}; return p.city ? (HE ? ' ב' : ' in ') + p.city : ''; }
   function money(n) { return SYM + Number(n).toLocaleString(HE ? 'he-IL' : 'en-US'); }
   function day(s) { var d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString(HE ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
@@ -114,6 +117,7 @@
       // colour from the maker's colour chart, for finishes that have one (SITE.finishFans: solid / semi-transparent)
       '<div class="field full" data-color-field hidden><label for="' + idp + '-color">' + esc(T.color) + '</label>' +
       '<input id="' + idp + '-color" name="finish_color" type="text" maxlength="60" autocomplete="off" aria-describedby="' + idp + '-color-help" disabled>' +
+      '<select id="' + idp + '-colorsel" name="finish_color" aria-describedby="' + idp + '-color-help" hidden disabled></select>' +
       '<p class="notice" id="' + idp + '-color-help" style="margin:6px 0 0">' + esc(T.colorHelp) + '<a data-color-fan href="#" target="_blank" rel="noopener">' + esc(T.colorFan) + '<span class="sr-only">' + esc(T.newTab) + '</span></a></p></div>' +
       '<input type="hidden" name="finish_name" value=""><input type="hidden" name="finish_price" value=""><input type="hidden" name="layer_price" value=""><input type="hidden" name="finish_extra" value="">';
     // a piece that is also in stock ('מוכן במלאי'): take the finished one, or have a new one made
@@ -227,8 +231,19 @@
       }
       var cf = form.querySelector('[data-color-field]'), fan = fin ? fanFor(fin) : null, colour = '';
       if (cf) {
-        var cIn = cf.querySelector('input'); cf.hidden = !fan; cIn.disabled = !fan;
-        if (fan) { cf.querySelector('[data-color-fan]').href = fan; colour = cIn.value.trim(); }
+        var cIn = cf.querySelector('input'), cSel = cf.querySelector('select'), cols = fan && Array.isArray(fan.colors) && fan.colors.length ? fan.colors : null;
+        cf.hidden = !fan; cIn.disabled = !fan || !!cols; cIn.hidden = !!cols; cSel.disabled = !cols; cSel.hidden = !cols;
+        cf.querySelector('label').htmlFor = cols ? cSel.id : cIn.id;
+        cf.querySelector('label').textContent = cols ? T.colorPick : T.color;
+        if (cols && cSel.getAttribute('data-for') !== fan.match) {   // fill the list once per chart (keeps the choice while other fields change)
+          cSel.innerHTML = '<option value="">' + esc(T.colorLater) + '</option>' + cols.map(function (c) { return '<option value="' + esc(colVal(c)) + '">' + esc(colTxt(c)) + '</option>'; }).join('');
+          cSel.setAttribute('data-for', fan.match);
+        }
+        if (fan) {
+          cf.querySelector('[data-color-fan]').href = fan.url;
+          if (cols) { var o = cSel.options[cSel.selectedIndex]; colour = cSel.value ? o.textContent : ''; }
+          else colour = cIn.value.trim();
+        }
       }
       var fx = form.querySelector('[name="finish_extra"]'); if (fx) fx.value = finX;   // per item (the Sheet multiplies by the quantity)
       finX = finX * q;
@@ -269,7 +284,7 @@
     if (zoneSel) zoneSel.addEventListener('change', render);
     form.querySelectorAll('[name="delivery"]').forEach(function (r) { r.addEventListener('change', render); });
     if (asmBox) asmBox.addEventListener('change', render);
-    var cIn0 = form.querySelector('[name="finish_color"]'); if (cIn0) cIn0.addEventListener('input', render);
+    form.querySelectorAll('[name="finish_color"]').forEach(function (c) { c.addEventListener(c.tagName === 'SELECT' ? 'change' : 'input', render); });
     form.querySelectorAll('[name="finish"],[name="layers"],[name="stock"]').forEach(function (r) { r.addEventListener('change', function () { if (r.name === 'stock') qNote = ''; render(); }); });
 
     if (cpIn) {

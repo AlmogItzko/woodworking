@@ -1,5 +1,5 @@
 """Order form: 'colour' box for finishes with a colour chart (SITE.finishFans: צבע אטום → Sundeck, צבע חצי שקוף → Tambour).
-Shown + enabled with a link to the right chart (new tab) for solid / semi-transparent; hidden + not sent for clear lacquer,
+Semi-transparent: a dropdown (clear + 24 Tambour colours, saved as 'אגוז A534'); solid: a free text box. Shown + enabled with a link to the right chart (new tab) for solid / semi-transparent; hidden + not sent for clear lacquer,
 for a finish without a chart and for a piece taken from stock. The colour shows in the summary and is posted as finish_color.
 Hebrew and English, 390 and 1280, no sideways scroll."""
 import asyncio, urllib.parse
@@ -27,7 +27,7 @@ async def main():
                 await pg.route('https://script.google.com/**', gas)
                 await pg.goto('file:///home/claude/site/' + pre + 'product.html#step-stool'); await pg.wait_for_timeout(700)
                 field = '#order [data-color-field]'
-                vis = lambda: pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'); return !!f && !f.hidden && !f.querySelector('input').disabled; }})()")
+                vis = lambda: pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'); return !!f && !f.hidden && !!f.querySelector('[name=finish_color]:not([disabled])'); }})()")
                 need(await vis(), f'{tag}: solid colour (default) → colour box shown')
                 href = await pg.get_attribute(f'{field} [data-color-fan]', 'href')
                 need('sundeck.co.il' in (href or ''), f'{tag}: link to the solid colour chart {href}')
@@ -39,9 +39,17 @@ async def main():
                 await pg.select_option('#order [name="finish"]', 'semi'); await pg.wait_for_timeout(100)
                 href = await pg.get_attribute(f'{field} [data-color-fan]', 'href')
                 need(await vis() and 'tambourpaints.com' in (href or ''), f'{tag}: semi-transparent → Tambour chart')
-                await pg.fill(f'{field} input', 'ורנית 1234' if not pre else 'Varnit 1234'); await pg.wait_for_timeout(100)
+                st = await pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'), s = f.querySelector('select'), i = f.querySelector('input'); return {{ sel: !s.hidden && !s.disabled, inp: !i.hidden || !i.disabled, n: s.options.length, first: s.options[0].value, lab: document.querySelector('label[for=\"' + s.id + '\"]') ? 1 : 0, fs: parseFloat(getComputedStyle(s).fontSize) }}; }})()")
+                need(st['sel'] and not st['inp'], f'{tag}: semi-transparent → dropdown, not a text box {st}')
+                need(st['n'] == 26 and st['first'] == '' and st['lab'] and st['fs'] >= 16, f'{tag}: 25 colours + "choose later" first, labelled, ≥16px {st}')
+                await pg.select_option(f'{field} select', 'אגוז A534'); await pg.wait_for_timeout(100)
                 summ = await pg.inner_text('#order [data-summary]')
-                need('1234' in summ, f'{tag}: colour in the summary')
+                need(('אגוז (A534)' if not pre else 'Walnut (A534)') in summ, f'{tag}: colour in the summary')
+                await pg.select_option('#order [name="layers"]', '2'); await pg.wait_for_timeout(100)
+                need(await pg.input_value(f'{field} select') == 'אגוז A534', f'{tag}: choice kept when coats change')
+                await pg.select_option('#order [name="finish"]', index=0); await pg.wait_for_timeout(100)
+                need(await pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'); return !f.querySelector('input').disabled && f.querySelector('select').disabled; }})()"), f'{tag}: back to solid → text box again')
+                await pg.select_option('#order [name="finish"]', 'semi'); await pg.wait_for_timeout(100)
                 need(not await pg.evaluate('document.documentElement.scrollWidth > innerWidth'), f'{tag}: no sideways scroll')
                 if vw == 390:
                     await pg.evaluate(f"(() => {{ document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('[data-finish-field]').scrollIntoView({{block:'start'}}); scrollBy(0,-60); }})()"); await pg.wait_for_timeout(200)
@@ -51,7 +59,7 @@ async def main():
                     await pg.select_option('#order [data-zone]', index=1)
                     await pg.route('https://dns.google/**', lambda r: r.fulfill(body='{"Status":0,"Answer":[{"type":15,"data":"5 mx.gmail.com."}]}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}))
                     await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(2500)
-                    need(bool(posted) and posted[-1].get('finish_color') == 'ורנית 1234', f'{tag}: colour posted ({posted[-1].get("finish_color") if posted else None})')
+                    need(bool(posted) and posted[-1].get('finish_color') == 'אגוז A534', f'{tag}: colour posted ({posted[-1].get("finish_color") if posted else None})')
                     await pg.reload(); await pg.wait_for_timeout(700)
                 await pg.select_option('#order [name="finish"]', 'clear'); await pg.wait_for_timeout(100)
                 need(not await vis(), f'{tag}: clear lacquer → no colour box (not sent)')

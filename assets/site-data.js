@@ -106,7 +106,34 @@ window.SITE = {
   // colour charts: a finish whose name contains `match` gets a 'colour' box in the order form with a link to the chart
   finishFans: [
     { match: 'אטום', url: 'https://www.sundeck.co.il/%D7%9E%D7%A0%D7%99%D7%A4%D7%AA-%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D//10462/' },
-    { match: 'חצי שקוף', url: 'https://tambourpaints.com/fan_category/%D7%95%D7%A8%D7%A0%D7%99%D7%AA/' }
+    // colors = a dropdown instead of a free text box (Tambour water-based silk varnish, clear + 24 colours)
+    { match: 'חצי שקוף', url: 'https://tambourpaints.com/fan_category/%D7%95%D7%A8%D7%A0%D7%99%D7%AA/', colors: [
+        { he: 'שקוף', en: 'Clear' },
+        { he: 'אבוקדו', en: 'Avocado', code: 'A611' },
+        { he: 'אגוז', en: 'Walnut', code: 'A534' },
+        { he: 'אגוז כהה', en: 'Dark walnut', code: 'A535' },
+        { he: 'אדום חם', en: 'Warm red', code: 'A507' },
+        { he: 'אורן', en: 'Pine', code: 'A540' },
+        { he: 'אפור סתוי', en: 'Autumn grey', code: 'A501' },
+        { he: 'אפור עתיק', en: 'Antique grey', code: 'A555' },
+        { he: 'דובדבן', en: 'Cherry', code: 'A531' },
+        { he: 'ונגה', en: 'Wenge', code: 'A532' },
+        { he: 'ורוד עתיק', en: 'Antique pink', code: 'A503' },
+        { he: 'חלודה', en: 'Rust', code: 'A615' },
+        { he: 'טיק', en: 'Teak', code: 'A536' },
+        { he: 'ירוק יער', en: 'Forest green', code: 'A553' },
+        { he: 'ירוק ערבה', en: 'Willow green', code: 'A512' },
+        { he: 'ירוק שקד', en: 'Almond green', code: 'A511' },
+        { he: 'כחול גלים', en: 'Wave blue', code: 'A509' },
+        { he: 'כחול ים', en: 'Sea blue', code: 'A502' },
+        { he: 'כחול מעושן', en: 'Smoky blue', code: 'A613' },
+        { he: 'לבן חם', en: 'Warm white', code: 'A550' },
+        { he: 'מהגוני', en: 'Mahogany', code: 'A533' },
+        { he: 'ערמון', en: 'Chestnut', code: 'A542' },
+        { he: 'פוליסנדר', en: 'Palisander', code: 'A530' },
+        { he: 'פיוטר', en: 'Pewter', code: 'A614' },
+        { he: 'שחור', en: 'Black', code: 'A541' }
+      ] }
   ],
 
   /* ---------- PAYMENTS (infrastructure only — not connected yet) ----------
