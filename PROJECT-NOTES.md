@@ -134,7 +134,7 @@ Each run, in order:
    - `IN PROGRESS`: a run is working on it (set it before starting). If a task has been IN PROGRESS for more than 3 hours, a previous run died: take it again.
    - `DONE`: finished and merged. Note in D: what changed, branch name, commit.
    - `NEEDS OWNER`: needs a decision, the owner's accounts, or an action only the owner can do (e.g. pasting `Code.gs` into Apps Script). Note in D: one short question or the exact steps.
-   - `SUGGESTION`: an improvement to an existing page or feature, found by a run. **Do not work on these** until the owner changes them to BACKLOG.
+   - `SUGGESTION`: an older improvement idea. **Do not work on these** until the owner changes them to BACKLOG. Runs no longer add new ones (rule 4).
    - Any other status (e.g. `Declined`, `Save For Later`): leave it alone.
    Tasks that change `google-sheets/Code.gs`: implement and test in the repo (mock tests), merge, then set NEEDS OWNER with: paste the new Code.gs, run `setup` if tabs/columns were added, Deploy → Manage deployments → New version.
 3. When no open tasks remain: **test and improve what already exists** (owner's direction, 2026-12-04). Focus on quality, not new features:
@@ -143,14 +143,8 @@ Each run, in order:
    - broken or dead links (internal and external), missing images, missing translations, placeholder text;
    - forms (order, contact, newsletter, coupon, status page) behave correctly, including error and slow-network cases;
    - accessibility (WCAG 2.2 AA / IS 5568), text styles (`dev/type_audit.py`), layout overflow, speed.
-   Fix clear problems yourself. Add anything else as a row with status SUGGESTION, **only about improving existing pages and features**.
-4. **Do not propose new features, new pages, or ideas from other sites.** The owner will direct new work himself.
-   **Exception, focus until 2026-12-12 (owner, 2026-12-05): order management in the Google Sheet.** Goal: the owner sees at a glance what is new, what he is working on, what is most urgent, what is late or waiting (payment, delivery). In each run, after BACKLOG tasks:
-   - read `google-sheets/Code.gs` (orders tab, statuses, menu, summary/export, emails) and the mock tests, and look for what makes daily order handling slow or unclear;
-   - add up to 3 SUGGESTION rows per run, each one concrete and small (what the owner sees, which tab/menu, one example), e.g. an urgency/priority column with colours, a 'today' view sorted by urgency, a morning summary email, dates per status, overdue warnings, delivery calendar, workload per week;
-   - before adding, read the existing rows (all statuses) and do not repeat or re-word one that exists, was Declined or Saved For Later;
-   - do not build them: they wait for the owner to move them to BACKLOG. Bugs found in the existing order code: fix them (with mock tests) as usual.
-   After 2026-12-12 this exception ends and rule 4 applies fully again.
+   Fix clear problems yourself. Anything that needs the owner's decision: leave it unchanged and mention it in one short line in the run report.
+4. **No suggestions (owner, 2026-12-10, until he says otherwise):** never add SUGGESTION rows to the to-do Sheet, and do not propose new features, new pages, improvements or ideas from other sites. The owner will direct new work himself. (The order-management suggestions focus that ran until 2026-12-12 ended early on 2026-12-10.)
 5. Add a line to the change log below.
 
 **Branches (scheduled runs):** every run works on its own new branch, never directly on the default branch (`main`).
@@ -225,3 +219,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-10 10:39 (scheduled run, branch auto/2026-12-10-1039-sheet-tasks): 7 Sheet tasks. Home page: latest Instagram video (link pasted in הגדרות row 'סרטון אינסטגרם בעמוד הבית'; empty = hidden; assets/site.js, products.js, style.css, dev/build2.py). Order form: 'גוון' box with a colour-chart link for צבע אטום (Sundeck) / צבע חצי שקוף (Tambour), saved as 'צבע אטום · גוון: …' (new `finishFans` in assets/site-data.js). Code.gs: compact view of הזמנות (3 frozen columns, rare columns in folding groups + 2 menu items); paid / in production without תאריך אספקה → red cell + '📅 לקבוע תאריך אספקה' + count in the summary; delivery date with the weekday (cell format + morning email); money line in the morning email; refund reminder (new column 'הוחזר' before תאריך אספקה, '💸 להחזיר ₪X', morning email section). Column guide doc updated. New tests gas_mock_test22.js, insta_test.py, color_test.py; gas_mock_test6/17/19 updated. Full test suite passed. Needs owner: Code.gs paste + run setup + New version. 3 order-management suggestions added (deposit, status backwards, archive reminder).
 - 2026-12-10 12:39 (scheduled run, branch auto/2026-12-10-1239-site-review): no BACKLOG tasks; site review (180 page views: every page, product, plan and category, he/en, 390/1280: no console errors, broken links/images, overflow or missing translations; only the known [placeholders]). Full test suite passed. No code changes. 3 order-management suggestions added (every open order in the morning email, 'ready to deliver' urgency label, delivery/pickup + city in the 'this week' list).
 - 2026-12-10 14:40 (scheduled run, branch auto/2026-12-10-1440-site-review): no BACKLOG tasks; site review (182 page views: every page, product, plan and category, he/en, 390/1280: no console errors, broken links/images, overflow or missing translations; only the known [placeholders]; audit only known false positives). Full test suite passed. No code changes. 3 order-management suggestions added ('דחיפות' next to 'סטטוס', days in the ⚪ waiting labels, total + delivery in the new-order email subject).
+- 2026-12-10 (owner): stop all suggestions. Scheduled runs no longer add SUGGESTION rows (section 8 rules 3–4; both site scheduled tasks updated); order-management suggestions focus ended early.
