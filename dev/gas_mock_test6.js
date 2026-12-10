@@ -54,6 +54,23 @@ assert.strictEqual(r[col('גימור')], 'צבע אטום'); assert.ok(/לא נ�
 // 4. English customer gets the English finish name
 r = send({ finish: 'f2', layers: '1', language: 'en', finish_extra: '150' });
 assert.ok(mails.some(l => /Semi-transparent stain/.test(l)), 'English finish name in the receipt');
+// 4a. colour from the colour chart: saved after the finish name, shown in the emails; English name + colour for English orders;
+//     work plan still finds the finish (coverage); a long / multi-line / formula-like colour is cleaned
+mails.length = 0;
+r = send({ finish: 'f1', layers: '1', finish_extra: '150', finish_color: '  RAL 7016\\nאפור  ' });
+assert.strictEqual(r[col('גימור')], 'צבע אטום · גוון: RAL 7016 אפור', r[col('גימור')]);
+assert.strictEqual(r[col('תוספת גימור (₪)')], 150, 'price unchanged by the colour');
+assert.ok(mails.some(l => /צבע אטום · גוון: RAL 7016 אפור/.test(l)), 'colour in the emails');
+assert.strictEqual(vm.runInContext('FINISH_COVERAGE', ctx).filter(x => x[0].test(r[col('גימור')]))[0][2], 'צבע אטום', 'work plan: still a solid colour');
+mails.length = 0;
+r = send({ finish: 'f2', layers: '1', language: 'en', finish_extra: '150', finish_color: 'Tambour 1234' });
+assert.ok(mails.some(l => /Semi-transparent stain · colour: Tambour 1234/.test(l)), 'English receipt: English finish + colour');
+r = send({ finish: 'f3', layers: '1', finish_extra: '150', finish_color: '' });
+assert.strictEqual(r[col('גימור')], 'לכה שקופה', 'no colour → finish name only');
+r = send({ finish: 'f1', layers: '1', finish_extra: '150', finish_color: 'x'.repeat(200) });
+assert.strictEqual(r[col('גימור')].length, 'צבע אטום · גוון: '.length + 60, 'colour cut at 60 characters');
+r = send({ finish: 'f1', layers: '1', finish_extra: '150', finish_color: '=HYPERLINK("x")' });
+assert.ok(!/^=/.test(r[col('גימור')]), 'never a formula');
 // 4b. price per coat 0 = included
 pr[pcol('מחיר לשכבה (₪)')] = 0; ctx.clearProductsCache_();
 r = send({ finish: 'f2', layers: '2', finish_extra: '0' });

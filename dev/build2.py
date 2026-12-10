@@ -213,6 +213,12 @@ def home():
 </div>
 </div>
 </section>
+<section class="l-section" id="instagram" data-insta hidden>
+<div class="wrap">
+<div class="l-head"><h2>{tr('From the workshop on Instagram', 'מהסדנה באינסטגרם')}</h2><a href="https://www.instagram.com/_wood.nuts_/" target="_blank" rel="noopener">{tr('Follow us on Instagram', 'לעקוב אחרינו באינסטגרם')}<span class="sr-only">{tr(" (opens in a new tab)", " (נפתח בחלון חדש)")}</span></a></div>
+<div class="insta-box" data-insta-box></div>
+</div>
+</section>
 <section class="l-section" style="padding-bottom:64px">
 <div class="wrap">
 <a href="plans.html" class="plans-band">
