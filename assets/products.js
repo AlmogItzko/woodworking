@@ -20,6 +20,8 @@
     var O = SITE.orders = SITE.orders || {};
     if (st.closedMessage_he) O.closedMessage_he = st.closedMessage_he;
     if (st.closedMessage) O.closedMessage = st.closedMessage;
+    // "סרטון אינסטגרם בעמוד הבית": the latest video, shown on the home page
+    if (st.instagramVideo) SITE.instagramVideo = st.instagramVideo;
     if (st.ordersOpen === false) {
       O.open = false;
       // the Sheet gives the reopening day; site-data's closedUntil is the last closed day

@@ -288,6 +288,10 @@ a:hover .ph .zoom,a:focus-visible .ph .zoom{transform:scale(1.04)}
 .maker .ph{flex:1 1 480px;min-height:560px;background:#3D454D}
 .maker > div:last-child{flex:1 1 380px;min-width:0}
 .quote{font-family:var(--serif);font-style:italic;font-size:clamp(28px,3vw,38px);line-height:1.25;margin:0 0 24px}
+/* latest Instagram video on the home page (Sheet setting) */
+.insta-box{max-width:420px}
+.insta-box iframe{display:block;width:100%;height:640px;border:0;border-radius:16px;background:#F3EEE6}
+.insta-box p{margin:12px 0 0}
 .plans-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding:48px 52px;border-radius:28px;background:#08111C;color:#EEF3F8;text-decoration:none}
 .plans-band:hover{color:#EEF3F8}
 .plans-band .eyebrow,.theme-light .plans-band .eyebrow{color:#FF9F43}

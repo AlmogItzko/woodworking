@@ -20,6 +20,7 @@
     waOrder: 'שלום! אני מעוניין/ת להזמין: ', waAbout: 'לגבי: ', photo: 'תמונה: ', photoOf: 'תמונה ', of: ' מתוך ', weeks: ' שבועות', view: 'לפרטים', noProduct: 'המוצר לא נמצא', noPlan: 'התוכנית לא נמצאה', noPlanLine: 'ייתכן שהקישור ישן או שגוי.', allPlans: 'לכל תוכניות הבנייה', carousel: 'גלריה', slide: 'תמונה', photosOf: 'תמונות של ', prevPhoto: 'התמונה הקודמת', nextPhoto: 'התמונה הבאה', finishPick: 'לבחירה בהזמנה: ', coat2: 'שכבה שנייה', coats: '1 או 2 שכבות', perCoat: 'לשכבה', inclP: 'כלול', kitNote: 'המחיר לקיט להרכבה עצמית, עם הוראות מלאות. אפשר להוסיף הרכבה בהזמנה.', asmFree: 'הרכבה אצלכם בבית כלולה במחיר', asmOptional: 'הרכבה אצלכם בבית בתשלום', deliveryLine: 'לכל הארץ, או איסוף עצמי מהסדנה', shipFrom: 'מ-', shipFree: 'חינם', pickupFree: ' ללא עלות', pickupIn: 'ב', mapLink: 'מפה', backShop: 'חזרה לחנות', noItems: 'אין כרגע מוצרים להצגה.', loadFail: 'לא הצלחנו לטעון את המוצרים כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', loadFailTitle: 'המוצר לא נטען', retry: 'נסו שוב',
     level: { beginner: 'מתחילים', intermediate: 'מתקדמים' }, time: { afternoon: 'אחר צהריים אחד', weekend: 'סוף שבוע', longer: 'פרויקט ארוך' },
     tools: { drill: 'מקדחה בלבד', power: 'כלים חשמליים בסיסיים' }, category: { balcony: 'מרפסת', garden: 'גינה', indoor: 'בית' },
+    instaTitle: 'סרטון מהסדנה באינסטגרם', instaOpen: 'לצפייה באינסטגרם', newTab: ' (נפתח בחלון חדש)',
     notFound: 'המוצר לא נמצא', deal: 'מבצע', deals: 'מבצעים', dealsLine: 'רהיטים במחיר מופחת, לזמן מוגבל.', wasPrice: 'מחיר קודם: ', nowPrice: 'מחיר במבצע: ', noDeals: 'אין מבצעים כרגע. כדאי להצטרף לעדכונים במייל כדי לשמוע ראשונים.', ready: 'מוכן עכשיו', readyTitle: 'מוכן עכשיו', readyLine: 'רהיטים גמורים שכבר נמצאים בסדנה. יחידה אחת מכל אחד.', readyLead: 'מוכן עכשיו בסדנה', orNew: '. או רהיט חדש: '
   } : {
     order: 'Order', orderWa: 'Order on WhatsApp', payNow: 'Pay now', buyPlan: 'Buy plan', getPlan: 'Build it yourself: get the plan',
@@ -28,6 +29,7 @@
     waOrder: 'Hi! I\'d like to order: ', waAbout: 'About: ', photo: 'Photo: ', photoOf: 'Photo ', of: ' of ', weeks: ' weeks', view: 'View', noProduct: 'Product not found', noPlan: 'Plan not found', noPlanLine: 'The link may be old or wrong.', allPlans: 'See all build plans', carousel: 'gallery', slide: 'photo', photosOf: 'Photos of ', prevPhoto: 'Previous photo', nextPhoto: 'Next photo', finishPick: 'Choose when you order: ', coat2: 'second coat', coats: '1 or 2 coats', perCoat: 'per coat', inclP: 'included', kitNote: 'Price for a self-assembly kit with full instructions. You can add assembly when you order.', asmFree: 'Assembly at your home included', asmOptional: 'Assembly at your home, paid', deliveryLine: 'anywhere in Israel, or pickup from the workshop', shipFrom: 'from ', shipFree: 'Free', pickupFree: ' (free)', pickupIn: ' in ', mapLink: 'map', backShop: 'Back to the shop', noItems: 'No products to show right now.', loadFail: 'We couldn’t load the products right now. Check your internet connection and try again.', loadFailTitle: 'The product didn’t load', retry: 'Try again',
     level: { beginner: 'Beginner', intermediate: 'Intermediate' }, time: { afternoon: 'One afternoon', weekend: 'A weekend', longer: 'Longer project' },
     tools: { drill: 'Drill only', power: 'Basic power tools' }, category: { balcony: 'Balcony', garden: 'Garden', indoor: 'Indoor' },
+    instaTitle: 'Workshop video on Instagram', instaOpen: 'Watch on Instagram', newTab: ' (opens in a new tab)',
     notFound: 'Product not found', deal: 'Sale', deals: 'Deals', dealsLine: 'Pieces at a lower price, for a limited time.', wasPrice: 'Was ', nowPrice: 'Sale price: ', noDeals: 'No deals right now. Join the email updates to hear first.', ready: 'Ready now', readyTitle: 'Ready now', readyLine: 'Finished pieces already in the workshop. One of each.', readyLead: 'Ready now in the workshop', orNew: '. Or a new one: '
   };
   var TONES = { bedroom: '#55606A', outdoor: '#4E5A52', kitchen: '#5B5F66', living: '#4A5560', dining: '#3F4A44', gifts: '#606A62' };
@@ -187,6 +189,18 @@
       '<span class="cat-name">' + esc(L(c, 'name')) + '</span><span class="cat-count">' + esc(T.pieces(list.length)) + '</span>';
     catBox.appendChild(a);
   });
+
+  // Latest Instagram video (Sheet הגדרות 'סרטון אינסטגרם בעמוד הבית'); hidden when there is no link
+  var insta = $('[data-insta]');
+  if (insta) {
+    var im = /^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i.exec(SITE.instagramVideo || '');
+    if (im) {
+      var kind = /^p$/i.test(im[1]) ? 'p' : /^tv$/i.test(im[1]) ? 'tv' : 'reel', postUrl = 'https://www.instagram.com/' + kind + '/' + im[2] + '/';
+      $('[data-insta-box]', insta).innerHTML = '<iframe src="' + postUrl + 'embed/" title="' + esc(T.instaTitle) + '" loading="lazy" allowfullscreen></iframe>' +
+        '<p class="small"><a href="' + postUrl + '" target="_blank" rel="noopener">' + esc(T.instaOpen) + '<span class="sr-only">' + esc(T.newTab) + '</span></a></p>';
+      insta.hidden = false;
+    }
+  }
 
   var strRoot = $('[data-str]');
   if (strRoot && STR) {
