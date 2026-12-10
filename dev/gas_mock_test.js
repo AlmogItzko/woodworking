@@ -11,6 +11,10 @@ Sheet.prototype = {
   appendRow(r) { this.rows.push(r.slice()); return this; }, deleteColumn(c) { this.rows.forEach(r => r.splice(c - 1, 1)); return this; },
   // Apps Script semantics: destination = insert-before position, counted before the move
   moveColumns(range, dest) { const c = range.getColumn(), n = range.getNumColumns(), w = this.getLastColumn(); this.rows.forEach(r => { while (r.length < w) r.push(''); const cut = r.splice(c - 1, n); r.splice(dest > c ? dest - 1 - n : dest - 1, 0, ...cut); }); return this; },
+  // column groups (compact view): depth per column, collapsed flag
+  setFrozenColumns(n) { this.frozenCols = n; return this; },
+  getColumnGroupDepth(c) { return (this.groups || {})[c] || 0; },
+  collapseAllColumnGroups() { this.collapsed = true; return this; }, expandAllColumnGroups() { this.collapsed = false; return this; },
   insertColumnBefore(c) { const w = this.getLastColumn(); this.rows.forEach(r => { while (r.length < w) r.push(''); r.splice(c - 1, 0, ''); }); return this; },
   getRange(a, b, c, d) {
     const sh = this;
@@ -21,6 +25,7 @@ Sheet.prototype = {
 function rangeObj(sh, r, c, nr, nc) {
   return {
     getSheet: () => sh, getRow: () => r, getColumn: () => c, getNumRows: () => nr, getNumColumns: () => nc,
+    shiftColumnGroupDepth(dlt) { sh.groups = sh.groups || {}; for (let j = c; j < c + nc; j++) sh.groups[j] = Math.max(0, (sh.groups[j] || 0) + dlt); return this; },
     setDataValidation() { return this; }, setNumberFormat() { return this; }, setValueKeep() {}, setFontWeight() { return this; }, setBackground() { return this; }, setWrap() { return this; }, setFontColor() { return this; }, setHorizontalAlignment() { return this; }, setNote() { return this; },
     getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = sh.rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },
     getValue() { return this.getValues()[0][0]; },
