@@ -103,6 +103,11 @@ window.SITE = {
     { key: 'semi', name: 'Semi-transparent stain', name_he: 'צבע חצי שקוף', price: null },
     { key: 'clear', name: 'Clear lacquer', name_he: 'לכה שקופה', price: null }
   ],
+  // colour charts: a finish whose name contains `match` gets a 'colour' box in the order form with a link to the chart
+  finishFans: [
+    { match: 'אטום', url: 'https://www.sundeck.co.il/%D7%9E%D7%A0%D7%99%D7%A4%D7%AA-%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D//10462/' },
+    { match: 'חצי שקוף', url: 'https://tambourpaints.com/fan_category/%D7%95%D7%A8%D7%A0%D7%99%D7%AA/' }
+  ],
 
   /* ---------- PAYMENTS (infrastructure only — not connected yet) ----------
      digital  = the PDF plans. provider: 'none' | 'link' | 'payhip' | 'lemonsqueezy' | 'stripe-link'

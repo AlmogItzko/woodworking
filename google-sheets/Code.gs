@@ -409,7 +409,7 @@ function saveOrder_(p) {
   row[COL['עץ'] - 1] = clean_(p.wood) || (product ? product.wood : '');
   // גימור ושכבות: המחיר נלקח מלשונית "מוצרים" (לא מהאתר)
   const fin = finishFor_(product, p, notes);
-  if (fin.name) row[COL['גימור'] - 1] = fin.name;
+  if (fin.name) row[COL['גימור'] - 1] = fin.name + colourPart_(p.finish_color);   // "צבע אטום · גוון: RAL 7016" (גוון מהמניפה, לא חובה)
   row[COL['שכבות גימור'] - 1] = fin.layers || '';
   row[COL['תוספת גימור (₪)'] - 1] = fin.extra === null ? '' : times(fin.extra);
   row[COL['הערות לקוח'] - 1] = clean_(p.message);
@@ -537,12 +537,20 @@ function removeOldProductColumns_(sh) {
     .sort(function (a, b) { return b - a; }).forEach(function (i) { sh.deleteColumn(i + 1); });
 }
 
-/** שם הגימור בשפת הלקוח (בגיליון נשמר בעברית) */
+/** הגוון שהלקוח כתב (קוד / שם מהמניפה) → " · גוון: …" אחרי שם הגימור. ריק = כלום. */
+const COLOUR_SEP = ' · גוון: ';
+function colourPart_(v) {
+  const c = String(v === null || v === undefined ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return c ? COLOUR_SEP + c : '';
+}
+/** שם הגימור בשפת הלקוח (בגיליון נשמר בעברית, אולי עם " · גוון: …") */
 function finishName_(o, he) {
   if (he || !o.finish) return o.finish;
+  const at = String(o.finish).indexOf(COLOUR_SEP);
+  const base = at === -1 ? o.finish : String(o.finish).slice(0, at), colour = at === -1 ? '' : String(o.finish).slice(at + COLOUR_SEP.length);
   const product = getProduct_(o.productId);
-  const f = product && product.finishes ? product.finishes.filter(function (x) { return x.name_he === o.finish; })[0] : null;
-  return f ? f.name : o.finish;
+  const f = product && product.finishes ? product.finishes.filter(function (x) { return x.name_he === base; })[0] : null;
+  return (f ? f.name : base) + (colour ? ' · colour: ' + colour : '');
 }
 function finishLine_(o, he, money) {
   if (!o.finish || (!o.layers && o.finishExtra === '')) return null;
