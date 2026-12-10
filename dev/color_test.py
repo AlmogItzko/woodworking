@@ -52,7 +52,7 @@ async def main():
                     await pg.route('https://dns.google/**', lambda r: r.fulfill(body='{"Status":0,"Answer":[{"type":15,"data":"5 mx.gmail.com."}]}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}))
                     await pg.click('#order button[type=submit]'); await pg.wait_for_timeout(2500)
                     need(bool(posted) and posted[-1].get('finish_color') == 'ורנית 1234', f'{tag}: colour posted ({posted[-1].get("finish_color") if posted else None})')
-                    await pg.goto('file:///home/claude/site/product.html#step-stool'); await pg.wait_for_timeout(700)
+                    await pg.reload(); await pg.wait_for_timeout(700)
                 await pg.select_option('#order [name="finish"]', 'clear'); await pg.wait_for_timeout(100)
                 need(not await vis(), f'{tag}: clear lacquer → no colour box (not sent)')
                 await pg.close()
