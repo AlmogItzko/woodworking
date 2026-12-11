@@ -186,7 +186,7 @@
     var a = document.createElement('a');
     a.className = 'cat'; a.href = 'collection.html#' + c.id;
     a.innerHTML = photoHTML(ph && ph[0], TONES[(list[0] || {}).room] || '#55606A', L(c, 'name')).replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '').replace(/ alt="[^"]*"/, ' alt=""') +
-      '<span class="cat-name">' + esc(L(c, 'name')) + '</span><span class="cat-count">' + esc(T.pieces(list.length)) + '</span>';
+      '<span class="cat-name">' + esc(L(c, 'name')) + '</span>';   // no item count (owner, 2026-12-11)
     catBox.appendChild(a);
   });
 
@@ -250,7 +250,7 @@
       var eb = $('[data-coll-eyebrow]'); if (eb) eb.hidden = cur === 'all';
       $('[data-coll-title]').textContent = cur === 'all' ? T.everything : L(r, 'name');
       $('[data-coll-line]').textContent = cur === 'all' ? T.allLine : cur === 'ready' ? T.readyLine : cur === 'deals' ? T.dealsLine : cat ? L(cat, 'line') : L(r, 'line') + T.roomLine;
-      $('[data-coll-count]').textContent = T.pieces(n);
+      // no item count on the shop page (owner, 2026-12-11); the empty line keeps the spacing above the products
     };
     window.addEventListener('hashchange', apply);
     apply();
