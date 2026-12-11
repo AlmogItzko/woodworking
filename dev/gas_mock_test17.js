@@ -26,14 +26,14 @@ setS('תזכורת תשלום אחרי (ימים)', '3 ימים'); assert.strict
 setS('תזכורת תשלום אחרי (ימים)', 0); assert.strictEqual(ctx.orderSettings_().reminderDays, 0);
 setS('תזכורת תשלום אחרי (ימים)', 2);
 assert.ok(!('reminderDays' in JSON.parse(ctx.doGet({ parameter: { action: 'settings' } }).s).settings), 'tracking settings are not sent to the site');
-// colours: empty delivery date rule, 7 urgency rules (column A + urgency column) first, then one rule per status (all 10)
-assert.strictEqual(rules.length, 1 + 7 + 10, 'rules: ' + rules.length);   // empty delivery date + urgency + statuses
+// colours: empty delivery date rule, 9 urgency rules (column A + urgency column) first, then one rule per status (all 10)
+assert.strictEqual(rules.length, 1 + 9 + 10, 'rules: ' + rules.length);   // empty delivery date + urgency (9) + statuses
 const STATUSES = vm.runInContext('STATUSES', ctx);
-STATUSES.forEach(s => assert.ok(rules.slice(8).some(r => r.calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1] === '=$C2="' + s + '"')), 'colour for ' + s));
+STATUSES.forEach(s => assert.ok(rules.slice(10).some(r => r.calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1] === '=$C2="' + s + '"')), 'colour for ' + s));
 const urgLetter = ctx.colLetter_(C('דחיפות'));
-assert.ok(/^[A-Z]{2}$/.test(urgLetter) && ctx.colLetter_(1) === 'A' && ctx.colLetter_(27) === 'AA' && ctx.colLetter_(52) === 'AZ', 'column letters past Z');
+assert.ok(urgLetter === 'D' && ctx.colLetter_(1) === 'A' && ctx.colLetter_(27) === 'AA' && ctx.colLetter_(52) === 'AZ', 'column letters past Z');
 assert.ok(rules[1].calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1].includes('$' + urgLetter + '2') && c[1].includes('🔴')), 'urgency rule reads the urgency column');
-const bgOf = s => rules.slice(8).find(r => r.calls.some(c => c[1] === '=$C2="' + s + '"')).calls.find(c => c[0] === 'setBackground')[1];
+const bgOf = s => rules.slice(10).find(r => r.calls.some(c => c[1] === '=$C2="' + s + '"')).calls.find(c => c[0] === 'setBackground')[1];
 assert.strictEqual(new Set(STATUSES.map(bgOf)).size, 10, 'every status has its own colour');
 
 // --- urgency
@@ -213,7 +213,8 @@ sent.length = 0;
 ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 3, 1), value: undefined });
 assert.ok(O.rows[m1 - 1][col('תאריך אושר')] instanceof Date && O.rows[m2 - 1][col('תאריך אושר')] instanceof Date, 'multi-row: approval date on every row');
 assert.strictEqual(+O.rows[m3 - 1][col('תאריך אושר')], +new Date(2026, 0, 2), 'multi-row: an existing date is kept');
-[m1, m2, m3].forEach(rw => assert.strictEqual(O.rows[rw - 1][col('דחיפות')], '⚪ ממתין לתשלום', 'multi-row: urgency on row ' + rw));
+[m1, m2].forEach(rw => assert.strictEqual(O.rows[rw - 1][col('דחיפות')], '⚪ ממתין לתשלום', 'multi-row: urgency on row ' + rw));
+assert.ok(/^⚪ ממתין לתשלום \\d+ ימים$/.test(O.rows[m3 - 1][col('דחיפות')]), 'multi-row: urgency on row ' + m3 + ' (old approval date → days)');
 assert.strictEqual(sent.length, 0, 'multi-row: no customer emails');
 // whole rows pasted (many columns incl. status) → handled too
 O.rows[m1 - 1][col('סטטוס')] = 'בייצור'; O.rows[m2 - 1][col('סטטוס')] = 'בייצור';

@@ -185,7 +185,7 @@ assert.strictEqual(U({ 'סטטוס': 'חדש', 'תאריך': day(-1) }), '🔵 �
 assert.strictEqual(U({ 'סטטוס': 'בייצור', 'תאריך בייצור': day(-25), 'תאריך אספקה': day(-1) }), '🔴 באיחור יום', 'late beats stuck');
 assert.strictEqual(U({ 'סטטוס': 'בייצור', 'תאריך בייצור': day(-25), 'תאריך אספקה': day(6) }), '⏳ תקוע 25 ימים ב-בייצור', 'stuck beats this week');
 assert.strictEqual(U({ 'סטטוס': 'שולם' }), '📅 לקבוע תאריך אספקה', 'no step date: stuck never guessed (only the missing delivery date shows)');
-assert.strictEqual(U({ 'סטטוס': 'אושר', 'תאריך אושר': day(-30) }), '⚪ ממתין לתשלום', 'step without a limit');
+assert.strictEqual(U({ 'סטטוס': 'אושר', 'תאריך אושר': day(-30) }), '⚪ ממתין לתשלום 30 ימים', 'step without a limit (days shown, not stuck)');
 assert.strictEqual(ctx.urgencyOf(row({ 'סטטוס': 'בבירור', 'תאריך': day(-9) }), now).label, '', 'no limits passed: old behaviour');
 setS('תקוע בשלב אחרי (ימים)', ''); assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.orderSettings_().stuck)), {}, 'empty = off');
 setS('תקוע בשלב אחרי (ימים)', 'חדש 1, בבירור 3, שולם 3, בייצור 21');

@@ -32,7 +32,7 @@ assert.strictEqual(insta('javascript:alert(1)//instagram.com/reel/x/'), '', 'scr
 insta('');
 
 // === 2. compact view: frozen first 3 columns, rare columns grouped + collapsed; data untouched
-assert.strictEqual(O.frozenCols, 3, 'first 3 columns frozen');
+assert.strictEqual(O.frozenCols, 4, 'first 4 columns frozen (with דחיפות)');
 assert.strictEqual(H.slice(0, 3).join('|'), 'מספר הזמנה|תאריך|סטטוס');
 const hide = vm.runInContext('COMPACT_HIDE', ctx);
 hide.forEach(h => assert.ok(col(h) !== -1, 'rare column exists: ' + h));
@@ -53,7 +53,7 @@ assert.strictEqual(U({ 'סטטוס': 'שולם' }), '📅 לקבוע תאריך 
 assert.strictEqual(U({ 'סטטוס': 'בייצור' }), '📅 לקבוע תאריך אספקה');
 assert.strictEqual(U({ 'סטטוס': 'שולם', 'תאריך אספקה': day(20) }), '', 'date set → no warning');
 assert.strictEqual(U({ 'סטטוס': 'אושר' }), '⚪ ממתין לתשלום', 'not paid yet → no date needed');
-assert.strictEqual(U({ 'סטטוס': 'מוכן למשלוח' }), '', 'ready → no warning');
+assert.strictEqual(U({ 'סטטוס': 'מוכן למשלוח' }), '🚚 לתאם משלוח', 'ready (delivery) → arrange the delivery, no date warning');
 const dueLetter = ctx.colLetter_(C('תאריך אספקה'));
 assert.ok(rules[0].calls.some(c => c[0] === 'whenFormulaSatisfied' && c[1].includes('$' + dueLetter + '2=""') && c[1].includes('"שולם"') && c[1].includes('"בייצור"')), 'red empty date cell rule first');
 assert.ok(rules[0].calls.some(c => c[0] === 'setRanges' && c[1][0].getColumn() === C('תאריך אספקה')), 'rule only on the delivery date column');

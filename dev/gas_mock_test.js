@@ -127,31 +127,32 @@ ctx.doPost({ parameter: { 'form-name': 'newsletter', email: 'a@b.co', consent: '
 assert.strictEqual(sheets['ניוזלטר'].rows.length, 2);
 assert.ok(!JSON.parse(ctx.doPost({ parameter: { 'form-name': 'newsletter', email: 'c@b.co' } }).s).ok);
 const orders = sheets['הזמנות'];
-console.log('row 3 dims (defaults):', orders.rows[2].slice(9, 12));
+const OH = vm.runInContext('ORDER_HEADERS', ctx), oi = h => OH.indexOf(h), L0 = oi('אורך (ס"מ)');
+console.log('row 3 dims (defaults):', orders.rows[2].slice(L0, L0 + 3));
 // mark paid -> work order
 const statusCol = 3;
 ctx.onStatusEdit({ range: orders.getRange(2, statusCol), value: 'שולם' });
 const cutTable = docLog.filter(e => e.kind === 'table')[1].text;
 console.log('work order cut table:\n' + cutTable);
 assert.ok(cutTable.includes('1110') && !cutTable.includes('1310'), 'fixed size from products tab wins over a size sent by the site');
-assert.strictEqual(JSON.stringify(orders.rows[1].slice(9, 12).map(Number)), '[120,45,46]');
+assert.strictEqual(JSON.stringify(orders.rows[1].slice(L0, L0 + 3).map(Number)), '[120,45,46]');
 // price: products tab has none -> site price used with a note
 res = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'P1', phone: '0521111111', product_id: 'balcony-bench', subtotal: '2400' } }).s);
 let r = orders.rows[orders.rows.length - 1];
-console.log('price from site:', r[15], '| note:', r[19]);
-assert.strictEqual(r[15], 2400); assert.ok(/מהאתר/.test(r[19]));
+console.log('price from site:', r[oi('מחיר (₪)')], '| note:', r[oi('הערות פנימיות')]);
+assert.strictEqual(r[oi('מחיר (₪)')], 2400); assert.ok(/מהאתר/.test(r[oi('הערות פנימיות')]));
 // products tab price set -> sheet price wins, mismatch noted
 sheets['מוצרים'].rows[1][vm.runInContext('PRODUCT_HEADERS', ctx).indexOf('מחיר (₪)')] = 2600;
 res = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'P2', phone: '0521111111', product_id: 'balcony-bench', subtotal: '1' } }).s);
 r = orders.rows[orders.rows.length - 1];
-console.log('price from sheet:', r[15], '| note:', r[19]);
-assert.strictEqual(r[15], 2600); assert.ok(/₪1, בגיליון ₪2600/.test(r[19]));
+console.log('price from sheet:', r[oi('מחיר (₪)')], '| note:', r[oi('הערות פנימיות')]);
+assert.strictEqual(r[oi('מחיר (₪)')], 2600); assert.ok(/₪1, בגיליון ₪2600/.test(r[oi('הערות פנימיות')]));
 // unknown product -> note
 ctx.doPost({ parameter: { 'form-name': 'order', name: 'P3', phone: '0521111111', product_id: 'oak-bed', subtotal: '5000', length: '210', width: '170', height: '35' } });
 r = orders.rows[orders.rows.length - 1];
-console.log('unknown product:', r.slice(9, 12), r[15], '|', r[19]);
-assert.ok(/לא מופיע/.test(r[19])); assert.strictEqual(r[9], 210);
-assert.strictEqual(orders.rows[1][17], 'https://drive/pdf');
+console.log('unknown product:', r.slice(L0, L0 + 3), r[oi('מחיר (₪)')], '|', r[oi('הערות פנימיות')]);
+assert.ok(/לא מופיע/.test(r[oi('הערות פנימיות')])); assert.strictEqual(r[L0], 210);
+assert.strictEqual(orders.rows[1][oi('דף עבודה')], 'https://drive/pdf');
 // editing again doesn't duplicate
 const mailsBefore = log.filter(l => String(l).startsWith('MAIL')).length;
 ctx.onStatusEdit({ range: orders.getRange(2, statusCol), value: 'שולם' });
