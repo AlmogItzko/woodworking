@@ -698,3 +698,4 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 .qty-btn:hover:not(:disabled){background:rgba(0,0,0,.06)}
 .qty-btn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .qty-btn:disabled{color:#9A948A;cursor:not-allowed}
+.color-fan-btn{margin-top:10px;min-height:44px;padding:10px 22px}
