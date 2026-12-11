@@ -105,7 +105,8 @@ window.SITE = {
   ],
   // colour charts: a finish whose name contains `match` gets a 'colour' box in the order form with a link to the chart
   finishFans: [
-    { match: 'אטום', url: 'https://www.sundeck.co.il/%D7%9E%D7%A0%D7%99%D7%A4%D7%AA-%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D//10462/' },
+    // required: true = the customer must type a colour before sending
+    { match: 'אטום', url: 'https://www.sundeck.co.il/%D7%9E%D7%A0%D7%99%D7%A4%D7%AA-%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D//10462/', required: true },
     // colors = a dropdown instead of a free text box (Tambour water-based silk varnish, לכה (clear) + 24 colours)
     { match: 'חצי שקוף', url: 'https://tambourpaints.com/fan_category/%D7%95%D7%A8%D7%A0%D7%99%D7%AA/', colors: [
         { he: 'לכה', en: 'Lacquer' },
