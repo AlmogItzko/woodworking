@@ -41,7 +41,7 @@ async def main():
                 need(await vis() and 'tambourpaints.com' in (href or ''), f'{tag}: semi-transparent → Tambour chart')
                 st = await pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'), s = f.querySelector('select'), i = f.querySelector('input'); return {{ sel: !s.hidden && !s.disabled, inp: !i.hidden || !i.disabled, n: s.options.length, first: s.options[0].value, lab: document.querySelector('label[for=\"' + s.id + '\"]') ? 1 : 0, fs: parseFloat(getComputedStyle(s).fontSize) }}; }})()")
                 need(st['sel'] and not st['inp'], f'{tag}: semi-transparent → dropdown, not a text box {st}')
-                need(st['n'] == 26 and st['first'] == '' and st['lab'] and st['fs'] >= 16, f'{tag}: 25 colours + "choose later" first, labelled, ≥16px {st}')
+                need(st['n'] == 26 and st['first'] == '' and st['lab'] and st['fs'] >= 16, f'{tag}: 25 colours + "choose a colour" first, labelled, ≥16px {st}')
                 await pg.select_option(f'{field} select', 'אגוז A534'); await pg.wait_for_timeout(100)
                 summ = await pg.inner_text('#order [data-summary]')
                 need(('אגוז (A534)' if not pre else 'Walnut (A534)') in summ, f'{tag}: colour in the summary')

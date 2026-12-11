@@ -106,9 +106,9 @@ window.SITE = {
   // colour charts: a finish whose name contains `match` gets a 'colour' box in the order form with a link to the chart
   finishFans: [
     { match: 'אטום', url: 'https://www.sundeck.co.il/%D7%9E%D7%A0%D7%99%D7%A4%D7%AA-%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D//10462/' },
-    // colors = a dropdown instead of a free text box (Tambour water-based silk varnish, clear + 24 colours)
+    // colors = a dropdown instead of a free text box (Tambour water-based silk varnish, לכה (clear) + 24 colours)
     { match: 'חצי שקוף', url: 'https://tambourpaints.com/fan_category/%D7%95%D7%A8%D7%A0%D7%99%D7%AA/', colors: [
-        { he: 'שקוף', en: 'Clear' },
+        { he: 'לכה', en: 'Lacquer' },
         { he: 'אבוקדו', en: 'Avocado', code: 'A611' },
         { he: 'אגוז', en: 'Walnut', code: 'A534' },
         { he: 'אגוז כהה', en: 'Dark walnut', code: 'A535' },
