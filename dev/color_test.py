@@ -1,5 +1,5 @@
 """Order form: 'colour' box for finishes with a colour chart (SITE.finishFans: צבע אטום → Sundeck, צבע חצי שקוף → Tambour).
-Semi-transparent: a dropdown (clear + 24 Tambour colours, saved as 'אגוז A534'); solid: a free text box. Shown + enabled with a link to the right chart (new tab) for solid / semi-transparent; hidden + not sent for clear lacquer,
+Semi-transparent: a dropdown (clear + 24 Tambour colours, saved as 'אגוז A534'); solid: a free text box + 'מניפת צבעים' button (Sundeck). Shown + enabled with a link to the right chart (new tab) for solid / semi-transparent; hidden + not sent for clear lacquer,
 for a finish without a chart and for a piece taken from stock. The colour shows in the summary and is posted as finish_color.
 Hebrew and English, 390 and 1280, no sideways scroll."""
 import asyncio, urllib.parse
@@ -29,9 +29,9 @@ async def main():
                 field = '#order [data-color-field]'
                 vis = lambda: pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'); return !!f && !f.hidden && !!f.querySelector('[name=finish_color]:not([disabled])'); }})()")
                 need(await vis(), f'{tag}: solid colour (default) → colour box shown')
-                href = await pg.get_attribute(f'{field} [data-color-fan]', 'href')
-                need('sundeck.co.il' in (href or ''), f'{tag}: link to the solid colour chart {href}')
-                need(await pg.get_attribute(f'{field} [data-color-fan]', 'target') == '_blank', f'{tag}: chart opens in a new tab')
+                bt = await pg.evaluate(f"(() => {{ const b = document.querySelector('{field} [data-color-btn]'), r = b.getBoundingClientRect(); return {{ shown: !b.hidden && r.height > 0, href: b.href, tgt: b.target, txt: b.textContent, h: r.height, link: !document.querySelector('{field} [data-color-fan]').hidden }}; }})()")
+                need(bt['shown'] and 'sundeck.co.il' in bt['href'] and bt['tgt'] == '_blank', f'{tag}: solid → colour chart button (Sundeck, new tab) {bt}')
+                need(('מניפת צבעים' if not pre else 'Colour chart') in bt['txt'] and bt['h'] >= 44 and not bt['link'], f'{tag}: button text, ≥44px, no duplicate text link')
                 lab = await pg.evaluate(f"(() => {{ const i = document.querySelector('{field} input'); return (document.querySelector('label[for=\"' + i.id + '\"]') || {{}}).textContent; }})()")
                 need(bool(lab), f'{tag}: colour box has a label ({lab})')
                 fs = await pg.evaluate(f"parseFloat(getComputedStyle(document.querySelector('{field} input')).fontSize)")
@@ -39,9 +39,10 @@ async def main():
                 await pg.select_option('#order [name="finish"]', 'semi'); await pg.wait_for_timeout(100)
                 href = await pg.get_attribute(f'{field} [data-color-fan]', 'href')
                 need(await vis() and 'tambourpaints.com' in (href or ''), f'{tag}: semi-transparent → Tambour chart')
+                need(await pg.evaluate(f"document.querySelector('{field} [data-color-btn]').hidden && !document.querySelector('{field} [data-color-fan]').hidden"), f'{tag}: semi-transparent → text link, no button')
                 st = await pg.evaluate(f"(() => {{ const f = document.querySelector('{field}'), s = f.querySelector('select'), i = f.querySelector('input'); return {{ sel: !s.hidden && !s.disabled, inp: !i.hidden || !i.disabled, n: s.options.length, first: s.options[0].value, lab: document.querySelector('label[for=\"' + s.id + '\"]') ? 1 : 0, fs: parseFloat(getComputedStyle(s).fontSize) }}; }})()")
                 need(st['sel'] and not st['inp'], f'{tag}: semi-transparent → dropdown, not a text box {st}')
-                need(st['n'] == 26 and st['first'] == '' and st['lab'] and st['fs'] >= 16, f'{tag}: 25 colours + "choose later" first, labelled, ≥16px {st}')
+                need(st['n'] == 26 and st['first'] == '' and st['lab'] and st['fs'] >= 16, f'{tag}: 25 colours + "choose a colour" first, labelled, ≥16px {st}')
                 await pg.select_option(f'{field} select', 'אגוז A534'); await pg.wait_for_timeout(100)
                 summ = await pg.inner_text('#order [data-summary]')
                 need(('אגוז (A534)' if not pre else 'Walnut (A534)') in summ, f'{tag}: colour in the summary')
