@@ -2358,11 +2358,13 @@ function waPhone_(v) {
   const s = String(v || '').replace(/^'/, '').trim();
   let d = s.replace(/\D/g, '');
   if (!d) return '';
-  if (/^\+/.test(s)) return d;
-  if (/^00/.test(d)) return d.slice(2);
-  if (/^972/.test(d)) return d;
-  if (/^0/.test(d)) return '972' + d.slice(1);
-  return d.length >= 9 ? '972' + d : d;
+  if (!/^\+/.test(s)) {
+    if (/^00/.test(d)) d = d.slice(2);
+    else if (/^0/.test(d)) return '972' + d.slice(1);
+    else if (!/^972/.test(d)) return d.length >= 9 ? '972' + d : d;
+  }
+  // "+972 054-…" (accepted by the phone check) → 97254… : the 0 after 972 is dropped, like WhatsApp expects.
+  return d.replace(/^9720/, '972');
 }
 function waUrl_(phone, name, id, product, lang) {
   const n = waPhone_(phone);

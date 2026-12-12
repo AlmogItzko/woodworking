@@ -45,6 +45,11 @@ assert.ok(!ctx.waAllowed(true, false, 'he', '050-1234567', true), 'no consent');
 assert.ok(!ctx.waAllowed(true, true, 'en', '050-1234567', true), 'English → email');
 assert.ok(!ctx.waAllowed(true, true, 'he', '123', true), 'bad phone');
 assert.ok(!ctx.waAllowed(true, true, 'he', '050-1234567', false), 'no key');
+// every phone form the order form accepts → one WhatsApp number (the 0 after 972 is dropped)
+[['054-5410844', '972545410844'], ['+972 54-541-0844', '972545410844'], ['+972 054-5410844', '972545410844'], ['00972-054-5410844', '972545410844'],
+ ['972545410844', '972545410844'], ['9720545410844', '972545410844'], ["'0545410844", '972545410844'], ['+44 20 7946 0958', '442079460958'], ['0044 20 7946 0958', '442079460958']]
+  .forEach(([v, want]) => assert.strictEqual(ctx.waPhone_(v), want, 'waPhone_ ' + v));
+assert.ok(ctx.waUrl_('+972 054-5410844', 'דנה', 'SH-1', '', 'he').startsWith('https://wa.me/972545410844?'), 'wa.me link without the 0');
 assert.strictEqual(ctx.waParam('a\\nb\\t c      d'), 'a b  c   d'); assert.strictEqual(ctx.waParam(''), '-');
 const pl = JSON.parse(JSON.stringify(ctx.waPayload('972501234567', 'shoresh_order_approved', ['דנה', 'SH-1'])));
 assert.deepStrictEqual(pl, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '972501234567', type: 'template',
