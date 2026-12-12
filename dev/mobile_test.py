@@ -1,6 +1,6 @@
 """Phone layout: two products per row on shop / home / 'you may also like' at 390px (one wide row stays at 1280),
 text boxes at 16px+ on phones (no iPhone zoom-in), footer links 44px tall, footer's last line not under the floating buttons,
-no horizontal scroll. Hebrew + English."""
+no horizontal scroll, tick boxes 24×24 even next to long labels. Hebrew + English."""
 import asyncio
 from playwright.async_api import async_playwright
 SD = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }")
@@ -10,7 +10,9 @@ CHECK = """(() => {
   const small = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea')]
     .filter(e => e.offsetParent && !e.closest('.hp')).filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.name || e.id);
   const shortLinks = [...document.querySelectorAll('.site-footer nav a')].filter(a => a.offsetParent && a.getBoundingClientRect().height < 44).map(a => a.innerText);
-  return { small, shortLinks, scroll: document.documentElement.scrollWidth > innerWidth };
+  const squashed = [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(e => e.offsetParent && !e.closest('.hp'))
+    .filter(e => { const r = e.getBoundingClientRect(); return r.width < 23.5 || r.height < 23.5; }).map(e => e.name || e.id);
+  return { small, shortLinks, squashed, scroll: document.documentElement.scrollWidth > innerWidth };
 })()"""
 COVER = """(() => {
   const fixed = [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.height > 0 && r.top > innerHeight / 2);
@@ -43,6 +45,7 @@ async def main():
                     if n and phone: check(n == 2, f'{tag} plan cards {n} per row')
                     r = await pg.evaluate(CHECK)
                     check(not r['scroll'], f'{tag} no horizontal scroll')
+                    check(not r['squashed'], f'{tag} tick boxes stay 24×24 (not squeezed by long labels) {r["squashed"]}')
                     if phone:
                         check(not r['small'], f'{tag} text boxes ≥16px {r["small"]}')
                         check(not r['shortLinks'], f'{tag} footer links ≥44px tall {r["shortLinks"][:3]}')
