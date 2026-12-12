@@ -31,7 +31,7 @@ assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות ו�
 assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
 assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
 assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
-assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 9);
+assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 10);
 
 // === 2. consent saved
 let r1 = order({}); assert.strictEqual(cell(r1, 'עדכונים בוואטסאפ'), 'כן');
@@ -138,7 +138,7 @@ delete P.KAPSO_API_KEY; alerts.length = 0; ctx.whatsappTestNow(); assert.ok(/ח�
 // === 8. channel per stage (הגדרות → 'ערוץ: …')
 P.KAPSO_API_KEY = 'test-key';
 const CH = vm.runInContext('WA_CHANNEL_ROWS', ctx);
-assert.strictEqual(Object.keys(CH).length, 8);
+assert.strictEqual(Object.keys(CH).length, 9);
 Object.keys(CH).forEach(k => assert.ok(S.rows.some(r => r[0] === CH[k]), 'settings row ' + CH[k]));
 assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: התקבלה')[1], 'שניהם'); assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: בייצור')[1], 'שניהם');
 assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: אושרה')[1], 'וואטסאפ');
@@ -173,5 +173,43 @@ let a5 = order({ email: '' }); set(a5, 'מחיר (₪)', 900); set(a5, 'סטטו
 assert.ok(!ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id).includes(cell(a5, 'מספר הזמנה')), 'מייל + no email → no reminder');
 setS('ערוץ: תזכורת תשלום', 'וואטסאפ');
 assert.ok(ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id).includes(cell(a5, 'מספר הזמנה')), 'וואטסאפ → reminder due');
+// === 9. thank-you after 'נמסר'
+let trig = []; ctx.ScriptApp = { getProjectTriggers: () => trig, deleteTrigger: t => { trig = trig.filter(x => x !== t); },
+  newTrigger: name => { const c = { timeBased: () => c, after: ms => { c.ms = ms; return c; }, create: () => { trig.push({ name, ms: c.ms, getHandlerFunction: () => name }); return c; } }; return c; } };
+assert.strictEqual(ctx.thanksDelayMin(''), 60); assert.strictEqual(ctx.thanksDelayMin(0), 0); assert.strictEqual(ctx.thanksDelayMin('15'), 15);
+assert.strictEqual(ctx.thanksDelayMin('לא'), null); assert.strictEqual(ctx.thanksDelayMin('abc'), 60);
+['הודעת תודה אחרי (דקות)', 'קישור לביקורת בגוגל', 'קישור אינסטגרם', 'קישור פייסבוק', 'קישור יוטיוב', 'קישור טיקטוק', 'ערוץ: תודה'].forEach(k => assert.ok(S.rows.some(r => r[0] === k), 'setting ' + k));
+assert.ok(col('הודעת תודה נשלחה') !== -1);
+let L = ctx.thanksLinks({ 'קישור אינסטגרם': 'https://www.instagram.com/_wood.nuts_/', 'קישור פייסבוק': 'not a link', 'קישור לביקורת בגוגל': '' });
+assert.strictEqual(L.review, ''); assert.strictEqual(L.social.map(x => x.he).join(), 'אינסטגרם', 'only real links');
+setS('הודעת תודה אחרי (דקות)', 30);
+let t1 = order({}); set(t1, 'מחיר (₪)', 800); calls.length = 0; sent.length = 0;
+editCell(t1, 'סטטוס', 'נמסר', 'מוכן למשלוח');
+const id1 = cell(t1, 'מספר הזמנה');
+assert.ok(P['THANKS_' + id1] && Number(P['THANKS_' + id1]) > Date.now() + 29 * 60000, 'queued ~30 min');
+assert.ok(trig.some(t => t.getHandlerFunction() === 'sendThanksDue' && t.ms >= 30 * 60000), 'trigger after 30 min');
+assert.strictEqual(ctx.sendThanksDue(), 0, 'not yet'); assert.ok(trig.some(t => t.getHandlerFunction() === 'sendThanksDue'), 'rescheduled');
+P['THANKS_' + id1] = String(Date.now() - 1000);
+assert.strictEqual(ctx.sendThanksDue(), 1);
+let c9 = calls.find(x => x.p.template.name === 'shoresh_thank_you'); assert.ok(c9, 'thank-you template');
+const tv = c9.p.template.components[0].parameters.map(x => x.text);
+assert.strictEqual(tv[2], 'נשמח לשמוע מה דעתך.', 'no review link yet → placeholder sentence'); assert.ok(tv[3].includes('אינסטגרם: https://www.instagram.com'), tv[3]);
+assert.ok(cell(t1, 'הודעת תודה נשלחה') instanceof Date); assert.strictEqual(customerMails().length, 0, 'WhatsApp channel → no email');
+P['THANKS_' + id1] = String(Date.now() - 1000); calls.length = 0; ctx.sendThanksDue();
+assert.strictEqual(calls.length, 0, 'only once');
+// review link + email (English order), immediate
+setS('קישור לביקורת בגוגל', 'https://g.page/r/TEST/review'); setS('הודעת תודה אחרי (דקות)', 0);
+let t2 = order({ language: 'en', email: 'en@gmail.com' }); sent.length = 0;
+editCell(t2, 'סטטוס', 'נמסר', 'מוכן למשלוח');
+const m9 = customerMails().find(x => /Thank you/.test(x.subj)); assert.ok(m9, 'English email at once');
+assert.ok(m9.html.includes('g.page/r/TEST/review') && /Instagram/.test(m9.html), 'review + Instagram links');
+// moved back before the time → not sent
+setS('הודעת תודה אחרי (דקות)', 10);
+let t3 = order({}); editCell(t3, 'סטטוס', 'נמסר', 'מוכן למשלוח'); set(t3, 'סטטוס', 'בייצור');
+P['THANKS_' + cell(t3, 'מספר הזמנה')] = String(Date.now() - 1000); calls.length = 0; sent.length = 0;
+ctx.sendThanksDue(); assert.strictEqual(calls.length + customerMails().length, 0, 'status went back → nothing');
+// לא = off
+setS('הודעת תודה אחרי (דקות)', 'לא');
+let t4 = order({}); editCell(t4, 'סטטוס', 'נמסר', 'מוכן למשלוח'); assert.ok(!P['THANKS_' + cell(t4, 'מספר הזמנה')], 'off → not queued');
 console.log('gas_mock_test25: all OK');
 `);

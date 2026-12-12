@@ -59,6 +59,14 @@ const SETTINGS_ROWS = [
   ['ערוץ: מוכן', 'וואטסאפ', 'מוכן לאיסוף / מוכן למשלוח. וואטסאפ / מייל / שניהם.'],
   ['ערוץ: תזכורת איסוף', 'וואטסאפ', 'תזכורת איסוף מהסדנה. וואטסאפ / מייל / שניהם.'],
   ['ערוץ: ביטול', 'וואטסאפ', 'ההזמנה בוטלה (+ החזר אם שולם). וואטסאפ / מייל / שניהם.'],
+  ['ערוץ: תודה', 'וואטסאפ', '"תודה שקנית אצלנו" אחרי "נמסר" (+ ביקורת בגוגל ורשתות). וואטסאפ / מייל / שניהם.'],
+  // הודעת תודה אחרי מסירה + קישורים שמופיעים בה
+  ['הודעת תודה אחרי (דקות)', 60, 'כמה דקות אחרי שהסטטוס עובר ל"נמסר" נשלחת ללקוח הודעת "תודה שקנית אצלנו" (פעם אחת). 0 = מיד. לא = לא לשלוח בכלל.'],
+  ['קישור לביקורת בגוגל', '', 'הקישור לכתיבת ביקורת בעמוד העסק בגוגל (Google Business → "קבלת ביקורות" / Ask for reviews). מופיע בהודעת התודה. ריק = ההודעה מבקשת לשמוע מה דעתם, בלי קישור.'],
+  ['קישור אינסטגרם', 'https://www.instagram.com/_wood.nuts_/', 'מופיע בהודעת התודה. ריק = לא מופיע.'],
+  ['קישור פייסבוק', '', 'מופיע בהודעת התודה. ריק = לא מופיע.'],
+  ['קישור יוטיוב', '', 'מופיע בהודעת התודה. ריק = לא מופיע.'],
+  ['קישור טיקטוק', '', 'מופיע בהודעת התודה. ריק = לא מופיע.'],
   ['סרטון אינסטגרם בעמוד הבית', '', 'קישור לסרטון או פוסט באינסטגרם (למשל https://www.instagram.com/reel/ABC123/). הוא מוצג בדף הבית תחת "מהסדנה באינסטגרם", עם קישור לעמוד האינסטגרם. כשעולה סרטון חדש: מדביקים כאן את הקישור שלו (באינסטגרם: ⋯ → העתקת קישור). האתר מתעדכן תוך כמה דקות. ריק = החלק לא מוצג.']
 ];
 const STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר', 'בוטל'];
@@ -90,6 +98,8 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'דח�
   'תאריך אספקה שנשלח ללקוח',
   // וואטסאפ ללקוח: "עדכונים בוואטסאפ" = מה שהלקוח סימן בטופס (כן / לא). "הודעות וואטסאפ" = מה נשלח (✓) או נכשל (✗), החדש למעלה.
   'עדכונים בוואטסאפ', 'הודעות וואטסאפ',
+  // מתי נשלחה ללקוח הודעת "תודה שקנית אצלנו" (כמה דקות אחרי "נמסר", לפי הגדרות). ריק = עוד לא.
+  'הודעת תודה נשלחה',
   // "תאריך אספקה" (הוחלף במקום עם "כמות", 2026-12-07). "כמות" (ליד המחיר): כמה יחידות מאותו מוצר (ריק = 1).
   // "מחיר", "מחיר הרכבה" ו"תוספת גימור" בשורה הם כבר לכל היחידות (מחיר ליחידה × כמות).
   // "הוחזר": הזמנה ששולמה ובוטלה — כותבים כאן את התאריך שבו הכסף הוחזר ללקוח. עד אז "דחיפות" מראה "💸 להחזיר ₪X".
@@ -185,7 +195,7 @@ function setup() {
     ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyOrders') ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger('dailyOrders').timeBased().everyDays(1).atHour(CONFIG.MORNING_HOUR).create();
   } catch (e) { console.error(e); }
-  ['תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר', 'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח']
+  ['תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר', 'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'הודעת תודה נשלחה']
     .forEach(function (h) { orders.getRange(2, COL[h], 999, 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
   orders.getRange(2, COL['תאריך אספקה שנשלח ללקוח'], 999, 1).setNumberFormat('dd/MM/yyyy');
 
@@ -712,6 +722,7 @@ function onStatusEdit(e) {
   if (String(e.value) === CONFIG.READY_STATUS) { readyEmail_(row, false); return; }
   if (String(e.value) === CONFIG.APPROVED_STATUS) { approveOrder_(row); return; }
   if (String(e.value) === CONFIG.CANCELLED_STATUS) { releaseCoupon_(row); try { cancelEmail_(row, false); } catch (err) { console.error(err); } return; }
+  if (value === 'נמסר') { try { queueThanks_(sh, row); } catch (err) { console.error(err); } }
   if (String(e.value) === CONFIG.PRODUCTION_STATUS) {
     let byWa = false;
     try { const o = readOrder_(row); byWa = waOnce_(o, 'production', [o.name, productShort_(o.product), o.id]); } catch (err) { console.error(err); }
@@ -742,6 +753,7 @@ function multiRowEdit_(sh, range) {
         // כמו בשינוי של שורה אחת (בלי מיילים ללקוח): "בוטל" מחזיר את הקופון, "שולם" בלי דף עבודה → דף עבודה ברקע.
         if (st === CONFIG.CANCELLED_STATUS) releaseCoupon_(row);
         if (st === CONFIG.PAID_STATUS) fillDueDate_(sh, row);
+        if (st === 'נמסר') queueThanks_(sh, row);
         if (st === CONFIG.APPROVED_STATUS || st === CONFIG.PAID_STATUS) releaseStockPiece_(row);
         if (st === CONFIG.PAID_STATUS && String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim() && !hasWorkplan_(sh, row)) {
           sh.getRange(row, COL['דף עבודה']).setValue(WORKPLAN_PENDING); pending = true;
@@ -2220,12 +2232,13 @@ const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי
   ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
   ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר'] },
   pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר'] },
-  cancelled:        { name: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] }
+  cancelled:        { name: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] },
+  thanks:           { name: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'מוצר', 'משפט ביקורת', 'רשתות'] }
 };
 /** ערוץ לכל שלב (הגדרות → "ערוץ: …"). ready_pickup / ready_delivery = "מוכן". */
 const WA_CHANNELS = ['וואטסאפ', 'מייל', 'שניהם'];
 const WA_CHANNEL_ROWS = { received: 'ערוץ: התקבלה', approved: 'ערוץ: אושרה', payment_reminder: 'ערוץ: תזכורת תשלום', production: 'ערוץ: בייצור',
-  delivery_date: 'ערוץ: תאריך אספקה', ready: 'ערוץ: מוכן', pickup_reminder: 'ערוץ: תזכורת איסוף', cancelled: 'ערוץ: ביטול' };
+  delivery_date: 'ערוץ: תאריך אספקה', ready: 'ערוץ: מוכן', pickup_reminder: 'ערוץ: תזכורת איסוף', cancelled: 'ערוץ: ביטול', thanks: 'ערוץ: תודה' };
 const WA_CHANNEL_DEFAULT = { received: 'שניהם', production: 'שניהם' };
 function channelOf(kind, map) {
   const k = kind === 'ready_pickup' || kind === 'ready_delivery' ? 'ready' : kind;
@@ -2308,6 +2321,78 @@ function whatsappTestNow() {
   safeAlert_(r.ok ? 'נשלח ✓ (תבנית ' + WA_TEMPLATES.received.name + ' ל-' + waPhone_(phone) + '). בדקו בטלפון.'
     : 'לא נשלח ✗\n' + r.error + '\n\nבדקו: המפתח נכון, התבנית ' + WA_TEMPLATES.received.name + ' אושרה ב-Kapso, ומספר הטלפון תקין.');
   return r;
+}
+
+/* ======================= "תודה שקנית אצלנו" אחרי מסירה ======================= */
+// "נמסר" → כעבור X דקות (הגדרות → "הודעת תודה אחרי (דקות)") הלקוח מקבל תודה + בקשה לביקורת בגוגל + הרשתות. פעם אחת.
+function thanksDelayMin(v) {
+  const t = String(v === undefined || v === null ? '' : v).trim();
+  if (t === '') return 60;
+  if (t === 'לא') return null;
+  const n = Number(t);
+  return isFinite(n) && n >= 0 ? Math.round(n) : 60;
+}
+/** הקישורים מההגדרות: { review, social: 'אינסטגרם: … · פייסבוק: …' } */
+function thanksLinks(map) {
+  const m = map || {}, get = function (k) { const v = String(m[k] === undefined || m[k] === null ? '' : m[k]).trim(); return /^https?:\/\//i.test(v) ? v : ''; };
+  const social = [['אינסטגרם', 'Instagram', 'קישור אינסטגרם'], ['פייסבוק', 'Facebook', 'קישור פייסבוק'], ['יוטיוב', 'YouTube', 'קישור יוטיוב'], ['טיקטוק', 'TikTok', 'קישור טיקטוק']]
+    .map(function (x) { return { he: x[0], en: x[1], url: get(x[2]) }; }).filter(function (x) { return x.url; });
+  return { review: get('קישור לביקורת בגוגל'), social: social };
+}
+function queueThanks_(sh, row) {
+  const id = String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim();
+  if (!id || String(sh.getRange(row, COL['הודעת תודה נשלחה']).getValue() || '').trim()) return false;
+  const delay = thanksDelayMin(settingsMap_()['הודעת תודה אחרי (דקות)']);
+  if (delay === null) return false;
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('THANKS_' + id, String(Date.now() + delay * 60000));
+  if (delay === 0) { sendThanksDue(); return true; }
+  ScriptApp.newTrigger('sendThanksDue').timeBased().after(delay * 60000 + 30000).create();
+  return true;
+}
+/** רץ מהטריגר (וגם כל בוקר): שולח לכל הזמנה שהגיע זמנה, אם היא עדיין "נמסר" / "נסגר" ולא קיבלה תודה. */
+function sendThanksDue() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendThanksDue') ScriptApp.deleteTrigger(t); });
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties(), now = Date.now();
+  const keys = Object.keys(all).filter(function (k) { return k.indexOf('THANKS_') === 0; });
+  if (!keys.length) return 0;
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const ids = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (x) { return String(x[0]).trim(); }) : [];
+  let sent = 0, next = null;
+  keys.forEach(function (k) {
+    const at = Number(all[k]);
+    if (at > now) { next = next === null ? at : Math.min(next, at); return; }
+    props.deleteProperty(k);
+    const i = ids.indexOf(k.slice('THANKS_'.length));
+    if (i === -1) return;
+    try { if (thanksMessage_(i + 2)) sent++; } catch (e) { console.error(e); }
+  });
+  if (next !== null) ScriptApp.newTrigger('sendThanksDue').timeBased().after(Math.max(60000, next - now + 30000)).create();
+  return sent;
+}
+function thanksMessage_(row) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const o = readOrder_(row);
+  if (['נמסר', 'נסגר'].indexOf(String(sh.getRange(row, COL['סטטוס']).getValue()).trim()) === -1) return false;   // חזר אחורה / בוטל
+  if (String(sh.getRange(row, COL['הודעת תודה נשלחה']).getValue() || '').trim()) return false;
+  const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product), L = thanksLinks(settingsMap_());
+  const reviewHe = L.review ? 'נשמח מאוד אם תכתבו לנו ביקורת קצרה בגוגל: ' + L.review : 'נשמח לשמוע מה דעתך.';
+  const socialHe = L.social.length ? L.social.map(function (x) { return x.he + ': ' + x.url; }).join(' · ') : 'מחכים לתמונה שלכם!';
+  let done = waSendFor_(o, 'thanks', [o.name, pr, reviewHe, socialHe]);
+  if (!done && EMAIL_RE.test(String(o.email || ''))) {
+    const a = function (url, text) { return '<a href="' + esc_(url) + '" style="color:#7A4A1E">' + esc_(text) + '</a>'; };
+    const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D;line-height:1.6">' +
+      '<h2 style="margin:0 0 8px">' + esc_(he ? 'תודה שקנית אצלנו!' : 'Thank you for buying from us!') + '</h2>' +
+      '<p style="margin:0 0 12px">' + esc_(he ? 'שלום ' + o.name + ', מקווים שתיהנו מ' + pr + ' לאורך שנים.' : 'Hi ' + o.name + ', we hope you enjoy your ' + pr + ' for many years.') + '</p>' +
+      (L.review ? '<p style="margin:0 0 12px;font-weight:bold">' + esc_(he ? 'נשמח מאוד לביקורת קצרה בגוגל: ' : 'A short Google review would mean a lot to us: ') + a(L.review, he ? 'לכתיבת ביקורת' : 'Write a review') + '</p>'
+        : '<p style="margin:0 0 12px">' + esc_(he ? 'נשמח לשמוע מה דעתך, פשוט להשיב למייל הזה.' : 'We’d love to hear what you think: just reply to this email.') + '</p>') +
+      '<p style="margin:0 0 12px">' + esc_(he ? 'נשמח לראות איך זה נראה אצלכם: אפשר לשלוח תמונה בתשובה' : 'We’d love to see it in your home: reply with a photo') + (L.social.length ? esc_(he ? ' או לתייג אותנו: ' : ' or tag us: ') + L.social.map(function (x) { return a(x.url, he ? x.he : x.en); }).join(' · ') : '') + '.</p></div>';
+    MailApp.sendEmail(o.email, (he ? 'תודה שקנית אצלנו, ' + o.name : 'Thank you, ' + o.name) + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+    done = true;
+  }
+  if (!done && channel_('thanks') === 'שניהם') done = String(readOrder_(row).waLog || '').indexOf(' תודה ✓') !== -1;
+  if (done) { sh.getRange(row, COL['הודעת תודה נשלחה']).setValue(new Date()); notify_('נשלחה ללקוח הודעת תודה (' + o.id + ').'); }
+  return done;
 }
 
 /* ======================= לשלב הבא (שורה מסומנת) ======================= */
@@ -2754,6 +2839,7 @@ function sendMorningSummary_(reminded, pickupReminded) {
 /** רץ כל בוקר (טריגר מ-setup): דחיפות, תזכורות תשלום ואיסוף, מייל בוקר. מחזיר את ההזמנות שקיבלו תזכורת תשלום. */
 function dailyOrders() {
   try { refreshOrders_(); } catch (e) { console.error(e); }
+  try { sendThanksDue(); } catch (e) { console.error(e); }   // גיבוי, אם טריגר התודה לא רץ
   const set = orderSettings_(), reminded = [], pickupReminded = [];
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
@@ -3138,7 +3224,7 @@ function colorStatuses_(sh) {
 const FROZEN_ORDER_COLS = 4;   // מספר הזמנה, תאריך, סטטוס, דחיפות
 const COMPACT_HIDE = ['מזהה מוצר', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'דף עבודה', 'שפה', 'מייל אישור נשלח', 'קופון שוחרר',
   'מייל ייצור נשלח', 'תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר',
-  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'תאריך אספקה שנשלח ללקוח', 'עדכונים בוואטסאפ'];
+  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'תאריך אספקה שנשלח ללקוח', 'עדכונים בוואטסאפ', 'הודעת תודה נשלחה'];
 /** עמודות נדירות → רצפים [עמודה ראשונה, כמה עמודות] (מספור מ-1) */
 function compactRuns(headers) {
   const runs = [];
