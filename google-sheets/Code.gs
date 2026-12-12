@@ -32,6 +32,7 @@ const CONFIG = {
   MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
   PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
+  KAPSO_PHONE_NUMBER_ID: '1507926579069632',   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
@@ -48,6 +49,7 @@ const SETTINGS_ROWS = [
   ['אמצעי תשלום ברירת מחדל', '', 'מה שמופיע במייל "ההזמנה אושרה" ובתזכורת כשהעמודה "קישור לתשלום" ריקה. קישור (https://…) = כפתור "לתשלום מאובטח". טקסט, למשל "בביט למספר 054-5410844" = שורה "לתשלום: …" עם הסכום. ריק = ההודעה הרגילה (נשלח קישור לתשלום).'],
   ['תזכורת איסוף אחרי (ימים)', 4, 'הזמנה עם איסוף עצמי שהיא "מוכן למשלוח" כמה ימים ועוד לא נאספה: הלקוח מקבל מייל תזכורת אחד ("מחכה לך בסדנה"). נבדק כל בוקר. 0 = לא לשלוח.'],
   ['מייל תאריך אספקה ללקוח', 'כן', 'כן = כשממלאים או משנים "תאריך אספקה" בהזמנה ששולמה (שולם / בייצור / מוכן למשלוח), הלקוח מקבל מייל קצר עם התאריך, כ-5 דקות אחרי השינוי האחרון. התאריך המשוער שנכתב לבד ב"שולם" לא נשלח. לא = לא לשלוח.'],
+  ['הודעות וואטסאפ ללקוח', 'לא', 'כן = עדכוני ההזמנה נשלחים ללקוח בוואטסאפ (דרך Kapso) במקום במייל, ללקוחות שסימנו "עדכונים בוואטסאפ" בטופס ושהזמינו בעברית. אם הוואטסאפ נכשל, נשלח מייל כרגיל. מייל "קיבלנו את ההזמנה" ותמונות מהסדנה ממשיכים להישלח גם במייל. להפעיל רק אחרי שכל התבניות אושרו ב-Kapso. לא = רק מייל.'],
   ['סרטון אינסטגרם בעמוד הבית', '', 'קישור לסרטון או פוסט באינסטגרם (למשל https://www.instagram.com/reel/ABC123/). הוא מוצג בדף הבית תחת "מהסדנה באינסטגרם", עם קישור לעמוד האינסטגרם. כשעולה סרטון חדש: מדביקים כאן את הקישור שלו (באינסטגרם: ⋯ → העתקת קישור). האתר מתעדכן תוך כמה דקות. ריק = החלק לא מוצג.']
 ];
 const STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר', 'בוטל'];
@@ -77,6 +79,8 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'דח�
   'מייל ביטול נשלח',
   // תאריך האספקה האחרון שנשלח ללקוח במייל (ריק = עוד לא נשלח). משנים "תאריך אספקה" → מייל חדש כעבור ~5 דקות.
   'תאריך אספקה שנשלח ללקוח',
+  // וואטסאפ ללקוח: "עדכונים בוואטסאפ" = מה שהלקוח סימן בטופס (כן / לא). "הודעות וואטסאפ" = מה נשלח (✓) או נכשל (✗), החדש למעלה.
+  'עדכונים בוואטסאפ', 'הודעות וואטסאפ',
   // "תאריך אספקה" (הוחלף במקום עם "כמות", 2026-12-07). "כמות" (ליד המחיר): כמה יחידות מאותו מוצר (ריק = 1).
   // "מחיר", "מחיר הרכבה" ו"תוספת גימור" בשורה הם כבר לכל היחידות (מחיר ליחידה × כמות).
   // "הוחזר": הזמנה ששולמה ובוטלה — כותבים כאן את התאריך שבו הכסף הוחזר ללקוח. עד אז "דחיפות" מראה "💸 להחזיר ₪X".
@@ -220,6 +224,7 @@ function onOpen() {
     .addItem('הזמנות: תצוגה מקוצרת (קיפול עמודות נדירות)', 'compactViewNow')
     .addItem('הזמנות: הצגת כל העמודות', 'fullViewNow')
     .addItem('שליחת מייל הבוקר עכשיו', 'morningSummaryNow')
+    .addItem('בדיקת וואטסאפ (הודעת ניסיון אליך)', 'whatsappTestNow')
     .addItem('שליחת עדכון לרשימת התפוצה (ניוזלטר)', 'showNewsletterDialog')
     .addItem('הסרה מרשימת התפוצה (שורות מסומנות)', 'removeSelectedFromNewsletter')
     .addSeparator()
@@ -423,6 +428,7 @@ function saveOrder_(p) {
   row[COL['תוספת גימור (₪)'] - 1] = fin.extra === null ? '' : times(fin.extra);
   row[COL['הערות לקוח'] - 1] = clean_(p.message);
   row[COL['שפה'] - 1] = clean_(p.language);
+  row[COL['עדכונים בוואטסאפ'] - 1] = /^(on|yes|true|1|כן)$/i.test(clean_(p.whatsapp_updates)) ? 'כן' : 'לא';
   row[COL['אזור משלוח'] - 1] = clean_(p.shipping_name) || clean_(p.shipping_zone);
   row[COL['דמי משלוח (₪)'] - 1] = p.shipping_price === '' || p.shipping_price === undefined ? '' : Number(p.shipping_price);
   const pickup = clean_(p.delivery) === 'pickup' || clean_(p.shipping_zone) === 'pickup';
@@ -481,6 +487,7 @@ function saveOrder_(p) {
   const newRow = sh.getLastRow();
   try { notifyNewOrder_(id, p, newRow, warnings, info); } catch (e) { console.error(e); }
   try { sendReceipt_(newRow); } catch (e) { console.error(e); }
+  try { const o = readOrder_(newRow); waOnce_(o, 'received', [o.name, o.id, productShort_(o.product)]); } catch (e) { console.error(e); }
   try { scheduleWorkplans_(); } catch (e) { console.error(e); }
   return { ok: true, id: id };
 }
@@ -693,7 +700,7 @@ function onStatusEdit(e) {
   if (String(e.value) === CONFIG.READY_STATUS) { readyEmail_(row, false); return; }
   if (String(e.value) === CONFIG.APPROVED_STATUS) { approveOrder_(row); return; }
   if (String(e.value) === CONFIG.CANCELLED_STATUS) { releaseCoupon_(row); try { cancelEmail_(row, false); } catch (err) { console.error(err); } return; }
-  if (String(e.value) === CONFIG.PRODUCTION_STATUS) { productionUpdate_(row, false); return; }
+  if (String(e.value) === CONFIG.PRODUCTION_STATUS) { try { const o = readOrder_(row); waOnce_(o, 'production', [o.name, productShort_(o.product), o.id]); } catch (err) { console.error(err); } productionUpdate_(row, false); return; }
   if (String(e.value) !== CONFIG.PAID_STATUS) return;
   if (hasWorkplan_(sh, row)) return;       // כבר נוצר
   createWorkOrder_(row);
@@ -1241,7 +1248,7 @@ function readOrder_(row) {
     delivery: g('אופן קבלה'), assembly: g('הרכבה') === 'כן', assemblyPrice: g('מחיר הרכבה (₪)'),
     layers: g('שכבות גימור'), finishExtra: g('תוספת גימור (₪)'), photos: g('תמונות מהסדנה'), productionSent: g('מייל ייצור נשלח'), stock: g('מלאי או ייצור'),
     reminderSent: g('תזכורת תשלום נשלחה'), readySent: g('מייל מוכן נשלח'), pickupReminderSent: g('תזכורת איסוף נשלחה'), cancelSent: g('מייל ביטול נשלח'),
-    qty: Math.max(1, Math.floor(Number(g('כמות'))) || 1) };
+    qty: Math.max(1, Math.floor(Number(g('כמות'))) || 1), waConsent: String(g('עדכונים בוואטסאפ') || '').trim() === 'כן', waLog: String(g('הודעות וואטסאפ') || '') };
 }
 
 /* ======================= דף עבודה לכל הזמנה חדשה ======================= */
@@ -1779,9 +1786,11 @@ function approveOrder_(row) {
   }
   const t = computeTotal(o.price, o.discount, o.shipping, o.assemblyPrice, o.finishExtra);
   sh.getRange(row, COL['סה"כ לתשלום (₪)']).setValue(t.total);
-  if (!CONFIG.SEND_CUSTOMER_CONFIRMATION || !o.email || o.confirmed) return;
+  if (!CONFIG.SEND_CUSTOMER_CONFIRMATION || o.confirmed) return;
   const he = String(o.language || 'he') !== 'en';
   const money = function (n) { return '₪' + Number(n).toLocaleString('he-IL'); };
+  if (waOnce_(o, 'approved', [o.name, o.id, productShort_(o.product), money(t.total), payText_(o)])) { sh.getRange(row, COL['מייל אישור נשלח']).setValue(new Date()); return; }
+  if (!o.email) return;
   const lines = he ? [
     ['מוצר', withQty_(o.product, o.qty)], ['מידות', o.L + ' × ' + o.W + ' × ' + o.H + ' ס"מ'], ['מחיר' + (o.assembly ? ' (קיט)' : '') + (o.qty > 1 ? ' · ' + o.qty + ' יחידות' : ''), money(t.price)],
     o.assembly ? ['הרכבה', t.assembly ? money(t.assembly) : 'כלולה'] : null, finishLine_(o, true, money),
@@ -2124,7 +2133,7 @@ function queueDueEmail_(sh, row) {
 /** האם לשלוח עכשיו? null = לא, 'new' = תאריך ראשון, 'changed' = התאריך השתנה. נבדק בטסטים. */
 function dueEmailKind(r) {
   if (DUE_EMAIL_STATUSES.indexOf(orderCell_(r, 'סטטוס')) === -1) return null;
-  if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, ''))) return null;
+  if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, '')) && !waRowReady_(r)) return null;
   const due = toDate_(r[COL['תאריך אספקה'] - 1]);
   if (!due) return null;
   const told = toDate_(r[COL['תאריך אספקה שנשלח ללקוח'] - 1]);
@@ -2166,6 +2175,10 @@ function dueDateEmail_(row, manual) {
   const body = he ? 'שלום ' + o.name + ', ' + (kind === 'changed' ? 'התאריך עודכן: ' : '') + 'לפי התכנון ההזמנה ' + o.id + ' תהיה מוכנה' + (pickup ? ' לאיסוף מהסדנה' : '') + ' בסביבות ' + when + '.'
     : 'Hi ' + o.name + ', ' + (kind === 'changed' ? 'the date has changed: ' : '') + 'order ' + o.id + ' is planned to be ready' + (pickup ? ' for pickup at the workshop' : '') + ' around ' + when + '.';
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
+  let viaWa = false;
+  try { viaWa = waSendFor_(o, 'delivery_date', [o.name, o.id, dayDate_(due)]); } catch (e) { console.error(e); }
+  if (viaWa) { sh.getRange(row, COL['תאריך אספקה שנשלח ללקוח']).setValue(due); return true; }
+  if (!EMAIL_RE.test(String(o.email || ''))) return false;
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(title) + '</h2><p style="margin:0 0 12px">' + esc_(body) + '</p>' +
     (statusLink ? '<p style="margin:0 0 12px"><a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check your order status') + '</a></p>' : '') +
@@ -2174,6 +2187,97 @@ function dueDateEmail_(row, manual) {
   sh.getRange(row, COL['תאריך אספקה שנשלח ללקוח']).setValue(due);
   notify_('נשלח ללקוח מייל עם תאריך האספקה (' + o.id + ', ' + fmtDate_(due) + ').');
   return true;
+}
+
+/* ======================= וואטסאפ ללקוח (Kapso) ======================= */
+// עדכוני ההזמנה בוואטסאפ במקום מייל, ללקוח שסימן "עדכונים בוואטסאפ" והזמין בעברית, כשהגדרות → "הודעות וואטסאפ ללקוח" = כן.
+// כל הודעה היא תבנית שאושרה ב-Meta (נוצרת ב-Kapso: WhatsApp → Templates). נכשל → מייל כרגיל + שורה ✗ ב"הודעות וואטסאפ".
+// המפתח של Kapso נשמר רק ב-Apps Script: ⚙️ Project Settings → Script Properties → KAPSO_API_KEY.
+const KAPSO_API = 'https://api.kapso.ai/meta/whatsapp/v24.0/';
+const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי הסדר)
+  received:         { name: 'shoresh_order_received',    label: 'התקבלה',       vars: ['שם', 'מספר הזמנה', 'מוצר'] },
+  approved:         { name: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
+  payment_reminder: { name: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
+  production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מוצר', 'מספר הזמנה'] },
+  delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
+  ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
+  ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר'] },
+  pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר'] },
+  cancelled:        { name: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] }
+};
+function kapsoKey_() { try { return String(PropertiesService.getScriptProperties().getProperty('KAPSO_API_KEY') || '').trim(); } catch (e) { return ''; } }
+/** האם ההזמנה מקבלת וואטסאפ: הגדרה = כן, הלקוח הסכים, עברית, טלפון תקין, ויש מפתח. */
+function waAllowed(on, consent, lang, phone, hasKey) {
+  return !!on && !!consent && String(lang || 'he') !== 'en' && waPhone_(phone).length >= 11 && !!hasKey;
+}
+function waReady_(o) { return waAllowed(orderSettings_().whatsapp, o.waConsent, o.language, o.phone, !!kapsoKey_()); }
+function waRowReady_(r) { return waAllowed(orderSettings_().whatsapp, orderCell_(r, 'עדכונים בוואטסאפ') === 'כן', orderCell_(r, 'שפה'), orderCell_(r, 'טלפון'), !!kapsoKey_()); }
+/** פרמטר לתבנית: בלי שורות חדשות / טאבים / רווחים כפולים (חוקי Meta), לא ריק. */
+function waParam(v) { const t = String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim(); return (t || '-').slice(0, 900); }
+function waPayload(to, templateName, vars) {
+  return { messaging_product: 'whatsapp', recipient_type: 'individual', to: to, type: 'template',
+    template: { name: templateName, language: { code: 'he' }, components: [{ type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: waParam(v) }; }) }] } };
+}
+/** שליחת תבנית דרך Kapso → { ok, id, error } */
+function waSendTemplate_(phone, templateName, vars) {
+  const key = kapsoKey_();
+  if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
+  const to = waPhone_(phone);
+  if (to.length < 11) return { ok: false, error: 'מספר טלפון לא תקין' };
+  let res;
+  try {
+    res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/messages', { method: 'post', contentType: 'application/json',
+      headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars)), muteHttpExceptions: true });
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  const code = res.getResponseCode();
+  let j = {};
+  try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) { j = {}; }
+  if (code >= 200 && code < 300 && j.messages && j.messages.length) return { ok: true, id: j.messages[0].id };
+  const err = j.error ? (j.error.message || j.error.error_user_msg || JSON.stringify(j.error)) : 'HTTP ' + code;
+  return { ok: false, error: String(err).slice(0, 200) };
+}
+/** רישום בעמודה "הודעות וואטסאפ": "12/12 10:30 אושרה ✓", החדש למעלה. כישלון גם בהערות הפנימיות. */
+function waLog_(o, kind, r) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS), c = sh.getRange(o.row, COL['הודעות וואטסאפ']);
+  let when;
+  try { when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM HH:mm'); } catch (e) { when = noteDay_(new Date()); }
+  const line = when + ' ' + WA_TEMPLATES[kind].label + (r.ok ? ' ✓' : ' ✗ ' + r.error);
+  const v = String(c.getValue() || '').trim();
+  c.setValue(line + (v ? '\n' + v : ''));
+  o.waLog = c.getValue();
+  if (!r.ok) { try { addInternalNote_(sh, o.row, 'וואטסאפ "' + WA_TEMPLATES[kind].label + '" לא נשלח (' + r.error + '), נשלח מייל במקום'); } catch (e) { console.error(e); } }
+}
+/** שולח את התבנית אם ההזמנה מקבלת וואטסאפ. true = נשלח (לא צריך מייל). */
+function waSendFor_(o, kind, vars) {
+  if (!waReady_(o)) return false;
+  const r = waSendTemplate_(o.phone, WA_TEMPLATES[kind].name, vars);
+  try { waLog_(o, kind, r); } catch (e) { console.error(e); }
+  if (r.ok) notify_('נשלחה הודעת וואטסאפ "' + WA_TEMPLATES[kind].label + '" ל' + o.name + ' (' + o.id + ').');
+  return r.ok;
+}
+/** כמו waSendFor_, אבל רק פעם אחת לכל סוג הודעה (לפי "הודעות וואטסאפ"). להודעות שנשלחות בנוסף למייל. */
+function waOnce_(o, kind, vars) {
+  const label = WA_TEMPLATES[kind].label;
+  if (String(o.waLog || '').split('\n').some(function (l) { return l.indexOf(' ' + label + ' ✓') !== -1; })) return false;
+  return waSendFor_(o, kind, vars);
+}
+/** אופן התשלום כטקסט לתבנית: הקישור / הטקסט מהעמודה, או מההגדרות, או הודעה כללית. */
+function payText_(o) {
+  let v = String(o.payLink || '').trim();
+  if (!v) { try { v = String(settingsMap_()['אמצעי תשלום ברירת מחדל'] || '').trim(); } catch (e) { v = ''; } }
+  return v || 'נשלח אליך קישור לתשלום בהודעה נפרדת';
+}
+/** תפריט שורש → "בדיקת וואטסאפ": שולח את התבנית "התקבלה" עם נתוני דוגמה למספר שתכתבו, ומציג מה קרה. */
+function whatsappTestNow() {
+  const ui = SpreadsheetApp.getUi();
+  if (!kapsoKey_()) return safeAlert_('חסר המפתח של Kapso.\n\nב-Apps Script: ⚙️ Project Settings → Script Properties → Add script property\nשם: KAPSO_API_KEY, ערך: המפתח מ-Kapso → Save.');
+  const a = ui.prompt('בדיקת וואטסאפ', 'לאיזה מספר לשלוח הודעת ניסיון? (למשל 054-5410844)', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const phone = String(a.getResponseText() || '').trim();
+  const r = waSendTemplate_(phone, WA_TEMPLATES.received.name, ['בדיקה', 'SH-TEST', 'ספסל לדוגמה']);
+  safeAlert_(r.ok ? 'נשלח ✓ (תבנית ' + WA_TEMPLATES.received.name + ' ל-' + waPhone_(phone) + '). בדקו בטלפון.'
+    : 'לא נשלח ✗\n' + r.error + '\n\nבדקו: המפתח נכון, התבנית ' + WA_TEMPLATES.received.name + ' אושרה ב-Kapso, ומספר הטלפון תקין.');
+  return r;
 }
 
 /* ======================= לשלב הבא (שורה מסומנת) ======================= */
@@ -2225,10 +2329,12 @@ function cancelEmail_(row, manual) {
   if (!CONFIG.SEND_CANCEL_EMAIL && !manual) return false;
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const o = readOrder_(row);
-  if (!o.id || !EMAIL_RE.test(String(o.email || ''))) return false;
+  if (!o.id) return false;
   if (!manual && o.cancelSent) return false;
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
   const paid = !!toDate_(sh.getRange(row, COL['תאריך שולם']).getValue());
+  if (waSendFor_(o, 'cancelled', [o.name, o.id, paid ? 'ההחזר על התשלום יועבר אליך בימים הקרובים.' : 'לא בוצע חיוב.'])) { sh.getRange(row, COL['מייל ביטול נשלח']).setValue(new Date()); return true; }
+  if (!EMAIL_RE.test(String(o.email || ''))) return false;
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(he ? 'הזמנה ' + o.id + ' בוטלה' : 'Order ' + o.id + ' was cancelled') + '</h2>' +
     '<p style="margin:0 0 12px">' + esc_(he ? 'שלום ' + o.name + ', ההזמנה של ' + pr + ' בוטלה.' : 'Hi ' + o.name + ', your order for ' + pr + ' was cancelled.') + '</p>' +
@@ -2390,7 +2496,8 @@ function orderSettings_() {
   const stuckRaw = map['תקוע בשלב אחרי (ימים)'];
   return { reminderDays: dayNum(raw, 2), morning: String(map['מייל בוקר'] === undefined ? 'כן' : map['מייל בוקר']).trim() !== 'לא',
     stuck: parseStuckLimits(stuckRaw === undefined ? STUCK_DEFAULT : stuckRaw), pickupDays: dayNum(map['תזכורת איסוף אחרי (ימים)'], 4),
-    dueEmail: String(map['מייל תאריך אספקה ללקוח'] === undefined ? 'כן' : map['מייל תאריך אספקה ללקוח']).trim() !== 'לא' };
+    dueEmail: String(map['מייל תאריך אספקה ללקוח'] === undefined ? 'כן' : map['מייל תאריך אספקה ללקוח']).trim() !== 'לא',
+    whatsapp: String(map['הודעות וואטסאפ ללקוח'] === undefined ? 'לא' : map['הודעות וואטסאפ ללקוח']).trim() === 'כן' };
 }
 
 /** הזמנות שממתינות לתשלום לפחות days ימים מהאישור, בלי תזכורת קודמת, עם מייל → [{ index, id, days }] */
@@ -2399,7 +2506,7 @@ function paymentRemindersDue(rows, now, days) {
   const out = [];
   rows.forEach(function (r, i) {
     if (WAITING_PAY_STATUSES.indexOf(orderCell_(r, 'סטטוס')) === -1 || orderCell_(r, 'תזכורת תשלום נשלחה')) return;
-    if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, ''))) return;
+    if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, '')) && !waRowReady_(r)) return;
     const since = toDate_(r[COL['תאריך אושר'] - 1]) || toDate_(r[COL['מייל אישור נשלח'] - 1]);
     if (!since) return;
     const d = dayDiff_(since, now);
@@ -2412,12 +2519,15 @@ function paymentReminder_(row, manual) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const o = readOrder_(row);
   const fail = function (m) { if (manual) safeAlert_(m); else console.log(m); return false; };
-  if (!EMAIL_RE.test(String(o.email || ''))) return fail('אין כתובת מייל תקינה בהזמנה ' + o.id + '.');
+  if (!EMAIL_RE.test(String(o.email || '')) && !waReady_(o)) return fail('אין כתובת מייל תקינה בהזמנה ' + o.id + '.');
   if (!manual && o.reminderSent) return false;
   const total = Number(o.total) > 0 ? Number(o.total) : (Number(o.price) > 0 ? computeTotal(o.price, o.discount, o.shipping, o.assemblyPrice, o.finishExtra).total : 0);
   if (!total) return fail('חסר מחיר בהזמנה ' + o.id + '. קודם מלאו מחיר ואשרו את ההזמנה.');
   const he = String(o.language || 'he') !== 'en';
   const money = function (n) { return '₪' + Number(n).toLocaleString('he-IL'); };
+  const viaWa = waSendFor_(o, 'payment_reminder', [o.name, o.id, money(total), payText_(o)]);
+  if (!viaWa && !EMAIL_RE.test(String(o.email || ''))) return fail('וואטסאפ לא נשלח ואין מייל תקין בהזמנה ' + o.id + '.');
+  if (!viaWa) {
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   const pay = payBlock_(o, he, total, money);
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
@@ -2429,6 +2539,7 @@ function paymentReminder_(row, manual) {
     '<p style="color:#555;font-size:13px">' + esc_(he ? 'כבר שילמת? תודה, אפשר להתעלם מהמייל. לשאלות פשוט להשיב למייל הזה.' : 'Already paid? Thank you, please ignore this email. Questions? Just reply.') +
     (statusLink ? ' · <a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check my order status') + '</a>' : '') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'תזכורת תשלום: הזמנה ' : 'Payment reminder: order ') + o.id + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  }
   sh.getRange(row, COL['תזכורת תשלום נשלחה']).setValue(new Date());
   try { refreshOrderRow_(sh, row); } catch (e) { console.error(e); }   // "⚪ ממתין לתשלום … · תזכורת נשלחה"
   if (manual) notify_('נשלחה תזכורת תשלום ל' + o.name + ' (' + o.id + ').');
@@ -2446,7 +2557,7 @@ function pickupRemindersDue(rows, now, days) {
   const out = [];
   rows.forEach(function (r, i) {
     if (orderCell_(r, 'סטטוס') !== CONFIG.READY_STATUS || orderCell_(r, 'אופן קבלה') !== 'איסוף עצמי' || orderCell_(r, 'תזכורת איסוף נשלחה')) return;
-    if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, ''))) return;
+    if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, '')) && !waRowReady_(r)) return;
     const since = toDate_(r[COL['תאריך מוכן למשלוח'] - 1]) || toDate_(r[COL['מייל מוכן נשלח'] - 1]);
     if (!since) return;
     const d = dayDiff_(since, now);
@@ -2459,10 +2570,13 @@ function pickupReminder_(row, manual) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const o = readOrder_(row);
   const fail = function (m) { if (manual) safeAlert_(m); else console.log(m); return false; };
-  if (!EMAIL_RE.test(String(o.email || ''))) return fail('אין כתובת מייל תקינה בהזמנה ' + o.id + '.');
+  if (!EMAIL_RE.test(String(o.email || '')) && !waReady_(o)) return fail('אין כתובת מייל תקינה בהזמנה ' + o.id + '.');
   if (o.delivery !== 'איסוף עצמי') return fail('הזמנה ' + o.id + ' היא משלוח, לא איסוף עצמי.');
   if (!manual && o.pickupReminderSent) return false;
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
+  const viaWa = waSendFor_(o, 'pickup_reminder', [o.name, o.id, pr]);
+  if (!viaWa && !EMAIL_RE.test(String(o.email || ''))) return fail('וואטסאפ לא נשלח ואין מייל תקין בהזמנה ' + o.id + '.');
+  if (!viaWa) {
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   const head = he ? 'ה' + pr + ' שלך מחכה לך בסדנה' : 'Your ' + pr + ' is waiting for you at the workshop';
   const body = he ? (CONFIG.PICKUP_ADDRESS ? 'כתובת הסדנה: ' + CONFIG.PICKUP_ADDRESS + '. ' : '') + 'השיבו למייל הזה או שלחו לנו וואטסאפ, ונתאם יום ושעה לאיסוף.'
@@ -2473,6 +2587,7 @@ function pickupReminder_(row, manual) {
     (statusLink ? ' · <a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check my order status') + '</a>' : '') + '</p></div>';
   MailApp.sendEmail(o.email, (he ? 'תזכורת: ' + pr + ' מחכה לאיסוף' : 'Reminder: your ' + pr + ' is ready for pickup') + ' — ' + CONFIG.BUSINESS_NAME, '',
     { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  }
   sh.getRange(row, COL['תזכורת איסוף נשלחה']).setValue(new Date());
   try { refreshOrderRow_(sh, row); } catch (e) { console.error(e); }
   if (manual) notify_('נשלחה תזכורת איסוף ל' + o.name + ' (' + o.id + ').');
@@ -2489,9 +2604,14 @@ function readyEmail_(row, manual) {
   if (!CONFIG.SEND_READY_EMAIL && !manual) return false;
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const o = readOrder_(row);
-  if (!EMAIL_RE.test(String(o.email || ''))) { if (manual) safeAlert_('אין כתובת מייל תקינה בהזמנה ' + o.id + '.'); return false; }
   if (!manual && o.readySent) return false;
   const he = String(o.language || 'he') !== 'en', pickup = o.delivery === 'איסוף עצמי', pr = productShort_(o.product);
+  if (pickup ? waSendFor_(o, 'ready_pickup', [o.name, o.id, pr, CONFIG.PICKUP_ADDRESS ? 'כתובת הסדנה: ' + CONFIG.PICKUP_ADDRESS + '.' : 'נשלח לך את הכתובת.'])
+    : waSendFor_(o, 'ready_delivery', [o.name, o.id, pr])) {
+    sh.getRange(row, COL['מייל מוכן נשלח']).setValue(new Date());
+    return true;
+  }
+  if (!EMAIL_RE.test(String(o.email || ''))) { if (manual) safeAlert_('אין כתובת מייל תקינה בהזמנה ' + o.id + '.'); return false; }
   const due = toDate_(o.due);
   const head = pickup ? (he ? 'ה' + pr + ' שלך מוכן לאיסוף מהסדנה' : 'Your ' + pr + ' is ready for pickup')
     : (he ? 'ה' + pr + ' שלך מוכן' : 'Your ' + pr + ' is ready');
@@ -2986,7 +3106,7 @@ function colorStatuses_(sh) {
 const FROZEN_ORDER_COLS = 4;   // מספר הזמנה, תאריך, סטטוס, דחיפות
 const COMPACT_HIDE = ['מזהה מוצר', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'דף עבודה', 'שפה', 'מייל אישור נשלח', 'קופון שוחרר',
   'מייל ייצור נשלח', 'תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר',
-  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'תאריך אספקה שנשלח ללקוח'];
+  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'תאריך אספקה שנשלח ללקוח', 'עדכונים בוואטסאפ'];
 /** עמודות נדירות → רצפים [עמודה ראשונה, כמה עמודות] (מספור מ-1) */
 function compactRuns(headers) {
   const runs = [];

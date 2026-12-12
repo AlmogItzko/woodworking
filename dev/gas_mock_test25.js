@@ -1,0 +1,134 @@
+// WhatsApp order updates through Kapso (Apps Script, mocked): consent box saved as 'עדכונים בוואטסאפ'; setting
+// 'הודעות וואטסאפ ללקוח' (default לא); approved Meta templates sent with UrlFetchApp to the Kapso API instead of the
+// customer emails; failure → email + ✗ line + internal note; English / no consent / setting off → email as before;
+// 'received' and 'production' go in addition to the emails, once; the test menu item.
+const fs = require('fs');
+let src = fs.readFileSync(require('path').join(__dirname, 'gas_mock_test.js'), 'utf8');
+src = src.slice(0, src.indexOf('ctx.setup();'));
+eval(src + `
+const iso = ctx.Utilities.formatDate; const p2 = n => ('0' + n).slice(-2);
+ctx.Utilities.formatDate = (d, tz, f) => f === 'dd/MM' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) : f === 'dd/MM/yyyy' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() : f === 'dd/MM HH:mm' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : f === 'u' ? String(d.getDay() || 7) : iso(d);
+const sent = []; ctx.MailApp.sendEmail = (to, subj, body, opts) => { sent.push({ to, subj, html: (opts || {}).htmlBody || body }); };
+ctx.DriveApp.getFileById = () => ({ getAs: () => 'blob', moveTo() {}, setTrashed() {} });
+const alerts = []; let promptAnswer = '054-5410844';
+const UI = { alert: (t, m) => { alerts.push(m === undefined ? t : t + ' | ' + m); return 'NO'; }, prompt: () => ({ getSelectedButton: () => 'OK', getResponseText: () => promptAnswer }),
+  createMenu: () => chain, ButtonSet: { YES_NO: 1, OK_CANCEL: 2 }, Button: { YES: 'YES', OK: 'OK' } };
+ctx.SpreadsheetApp.getUi = () => UI;
+const calls = []; let reply = { code: 200, body: { messages: [{ id: 'wamid.1' }] } };
+ctx.UrlFetchApp = { fetch: (url, o) => { calls.push({ url, o, p: JSON.parse(o.payload) }); return { getResponseCode: () => reply.code, getContentText: () => JSON.stringify(reply.body) }; } };
+ctx.setup();
+const O = sheets['הזמנות'], S = sheets['הגדרות'], H = vm.runInContext('ORDER_HEADERS', ctx), col = h => H.indexOf(h), C = h => H.indexOf(h) + 1;
+const P = ctx.PropertiesService._store;
+const setS = (k, v) => S.rows.forEach(r => { if (r[0] === k) r[1] = v; });
+const cell = (rw, h) => O.rows[rw - 1][col(h)];
+const set = (rw, h, v) => { O.rows[rw - 1][col(h)] = v; };
+const editCell = (rw, h, value, oldValue) => { set(rw, h, value); ctx.onStatusEdit({ range: O.getRange(rw, C(h)), value, oldValue }); };
+const order = o => { const a = JSON.parse(ctx.doPost({ parameter: Object.assign({ 'form-name': 'order', name: 'דנה', phone: '050-' + (1000000 + Math.floor(Math.random() * 8999999)), email: 'dana@gmail.com', product: 'ספסל (balcony-bench)', product_id: 'balcony-bench', language: 'he', whatsapp_updates: 'yes' }, o) }).s); assert.ok(a.ok, JSON.stringify(a)); return O.rows.findIndex(q => q[0] === a.id) + 1; };
+const customerMails = () => sent.filter(x => x.to === 'dana@gmail.com' || x.to === 'en@gmail.com');
+
+// === 1. setup: columns + setting off by default; config
+assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות וואטסאפ') === col('עדכונים בוואטסאפ') + 1, 'new columns');
+assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
+assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
+assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
+assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 9);
+
+// === 2. consent saved
+let r1 = order({}); assert.strictEqual(cell(r1, 'עדכונים בוואטסאפ'), 'כן');
+let r0 = order({ whatsapp_updates: undefined }); assert.strictEqual(cell(r0, 'עדכונים בוואטסאפ'), 'לא', 'unticked → לא');
+assert.strictEqual(calls.length, 0, 'setting off → no WhatsApp calls');
+
+// === 3. helpers
+assert.ok(ctx.waAllowed(true, true, 'he', '050-1234567', true));
+assert.ok(!ctx.waAllowed(false, true, 'he', '050-1234567', true), 'setting off');
+assert.ok(!ctx.waAllowed(true, false, 'he', '050-1234567', true), 'no consent');
+assert.ok(!ctx.waAllowed(true, true, 'en', '050-1234567', true), 'English → email');
+assert.ok(!ctx.waAllowed(true, true, 'he', '123', true), 'bad phone');
+assert.ok(!ctx.waAllowed(true, true, 'he', '050-1234567', false), 'no key');
+assert.strictEqual(ctx.waParam('a\\nb\\t c      d'), 'a b  c   d'); assert.strictEqual(ctx.waParam(''), '-');
+const pl = JSON.parse(JSON.stringify(ctx.waPayload('972501234567', 'shoresh_order_approved', ['דנה', 'SH-1'])));
+assert.deepStrictEqual(pl, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '972501234567', type: 'template',
+  template: { name: 'shoresh_order_approved', language: { code: 'he' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'דנה' }, { type: 'text', text: 'SH-1' }] }] } });
+
+// === 4. on + key: messages go by WhatsApp instead of email
+setS('הודעות וואטסאפ ללקוח', 'כן');
+assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, 'חסר KAPSO_API_KEY ב-Script Properties', 'no key → clear error');
+P.KAPSO_API_KEY = 'test-key';
+sent.length = 0;
+let r2 = order({});
+const rec = calls.filter(c => c.p.template.name === 'shoresh_order_received');
+assert.strictEqual(rec.length, 1, 'order received by WhatsApp');
+assert.strictEqual(rec[0].url, 'https://api.kapso.ai/meta/whatsapp/v24.0/1507926579069632/messages');
+assert.strictEqual(rec[0].o.headers['X-API-Key'], 'test-key'); assert.strictEqual(rec[0].o.method, 'post');
+assert.ok(/^9725\\d{8}$/.test(rec[0].p.to), 'international number: ' + rec[0].p.to);
+assert.deepStrictEqual(rec[0].p.template.components[0].parameters.map(x => x.text), ['דנה', cell(r2, 'מספר הזמנה'), 'ספסל']);
+assert.ok(customerMails().some(x => /קיבלנו את ההזמנה/.test(x.subj)), 'receipt email still sent (record)');
+assert.ok(/^\\d{2}\\/\\d{2} \\d{2}:\\d{2} התקבלה ✓$|התקבלה ✓/.test(cell(r2, 'הודעות וואטסאפ')), 'log: ' + cell(r2, 'הודעות וואטסאפ'));
+// approved
+set(r2, 'מחיר (₪)', 1000); set(r2, 'קישור לתשלום', 'בביט למספר 054-5410844'); sent.length = 0; calls.length = 0;
+editCell(r2, 'סטטוס', 'אושר', 'חדש');
+let c = calls.find(x => x.p.template.name === 'shoresh_order_approved');
+assert.ok(c, 'approved template'); const v = c.p.template.components[0].parameters.map(x => x.text);
+assert.strictEqual(v.length, 5); assert.ok(/^₪/.test(v[3]) && v[4] === 'בביט למספר 054-5410844', JSON.stringify(v));
+assert.strictEqual(customerMails().length, 0, 'no approval email'); assert.ok(cell(r2, 'מייל אישור נשלח') instanceof Date, 'marked as sent');
+assert.ok(/אושרה ✓/.test(cell(r2, 'הודעות וואטסאפ').split('\\n')[0]), 'newest log line on top');
+// payment reminder (WhatsApp-only customer, no email)
+let r3 = order({ email: '' }); set(r3, 'מחיר (₪)', 900); editCell(r3, 'סטטוס', 'אושר', 'חדש');
+set(r3, 'תאריך אושר', new Date(Date.now() - 5 * 864e5)); calls.length = 0;
+const due = ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id);
+assert.ok(due.includes(cell(r3, 'מספר הזמנה')), 'WhatsApp-only order is due for a reminder');
+assert.ok(ctx.paymentReminder_(r3, false)); assert.ok(calls.some(x => x.p.template.name === 'shoresh_payment_reminder'));
+assert.ok(cell(r3, 'תזכורת תשלום נשלחה') instanceof Date);
+// production: WhatsApp once, photo email logic unchanged
+calls.length = 0; editCell(r2, 'סטטוס', 'שולם', 'אושר'); editCell(r2, 'סטטוס', 'בייצור', 'שולם');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1);
+editCell(r2, 'סטטוס', 'בייצור', 'בייצור');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1, 'only once');
+// ready: pickup / delivery
+set(r2, 'אופן קבלה', 'איסוף עצמי'); calls.length = 0; sent.length = 0;
+editCell(r2, 'סטטוס', 'מוכן למשלוח', 'בייצור');
+c = calls.find(x => x.p.template.name === 'shoresh_ready_pickup'); assert.ok(c, 'ready for pickup');
+assert.strictEqual(c.p.template.components[0].parameters[3].text, 'נשלח לך את הכתובת.', 'no address configured → sentence');
+assert.strictEqual(customerMails().length, 0); assert.ok(cell(r2, 'מייל מוכן נשלח') instanceof Date);
+let r4 = order({}); set(r4, 'אופן קבלה', 'משלוח'); calls.length = 0; editCell(r4, 'סטטוס', 'מוכן למשלוח', 'בייצור');
+assert.ok(calls.some(x => x.p.template.name === 'shoresh_ready_delivery'));
+// pickup reminder
+calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); assert.ok(calls.some(x => x.p.template.name === 'shoresh_pickup_reminder'));
+// delivery date
+let r5 = order({}); set(r5, 'סטטוס', 'בייצור'); set(r5, 'תאריך אספקה', new Date(2027, 0, 10)); calls.length = 0; sent.length = 0;
+assert.ok(ctx.dueDateEmail_(r5, false));
+c = calls.find(x => x.p.template.name === 'shoresh_delivery_date'); assert.ok(c && /10\\/01\\/2027/.test(c.p.template.components[0].parameters[2].text), 'date param');
+assert.strictEqual(customerMails().length, 0); assert.strictEqual(+cell(r5, 'תאריך אספקה שנשלח ללקוח'), +new Date(2027, 0, 10));
+// cancelled (paid → refund sentence)
+let r6 = order({}); set(r6, 'תאריך שולם', new Date()); calls.length = 0; sent.length = 0;
+editCell(r6, 'סטטוס', 'בוטל', 'שולם');
+c = calls.find(x => x.p.template.name === 'shoresh_order_cancelled'); assert.ok(c);
+assert.strictEqual(c.p.template.components[0].parameters[2].text, 'ההחזר על התשלום יועבר אליך בימים הקרובים.');
+assert.strictEqual(customerMails().length, 0); assert.ok(cell(r6, 'מייל ביטול נשלח') instanceof Date);
+
+// === 5. failure → email instead, ✗ in the log, internal note
+reply = { code: 400, body: { error: { message: 'Template name does not exist in the translation' } } };
+let r7 = order({}); set(r7, 'מחיר (₪)', 700); sent.length = 0;
+editCell(r7, 'סטטוס', 'אושר', 'חדש');
+assert.ok(customerMails().some(x => /אישור הזמנה/.test(x.subj)), 'approval email as fallback');
+assert.ok(/אושרה ✗ Template name does not exist/.test(cell(r7, 'הודעות וואטסאפ')), cell(r7, 'הודעות וואטסאפ'));
+assert.ok(/וואטסאפ "אושרה" לא נשלח/.test(cell(r7, 'הערות פנימיות')), 'internal note');
+reply = { code: 200, body: { messages: [{ id: 'wamid.2' }] } };
+
+// === 6. English / no consent → email; setting off → email
+sent.length = 0; calls.length = 0;
+let r8 = order({ language: 'en', email: 'en@gmail.com' }); set(r8, 'מחיר (₪)', 700); editCell(r8, 'סטטוס', 'אושר', 'חדש');
+assert.strictEqual(calls.length, 0, 'English: no WhatsApp'); assert.ok(customerMails().some(x => /Order confirmation/.test(x.subj)));
+let r9 = order({ whatsapp_updates: '' }); set(r9, 'מחיר (₪)', 700); calls.length = 0; editCell(r9, 'סטטוס', 'אושר', 'חדש');
+assert.strictEqual(calls.length, 0, 'no consent: no WhatsApp');
+setS('הודעות וואטסאפ ללקוח', 'לא'); let r10 = order({}); assert.strictEqual(calls.length, 0, 'setting off');
+setS('הודעות וואטסאפ ללקוח', 'כן');
+
+// === 7. test menu item
+calls.length = 0; alerts.length = 0;
+const t = ctx.whatsappTestNow();
+assert.ok(t.ok && calls[0].p.to === '972545410844' && calls[0].p.template.name === 'shoresh_order_received', 'test message');
+assert.ok(/נשלח ✓/.test(alerts.join()), alerts.join());
+delete P.KAPSO_API_KEY; alerts.length = 0; ctx.whatsappTestNow(); assert.ok(/חסר המפתח של Kapso/.test(alerts.join()), 'missing key explained');
+console.log('gas_mock_test25: all OK');
+`);

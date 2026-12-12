@@ -144,6 +144,9 @@ def order_form(idp, product_select=True):
                if product_select else '<input type="hidden" name="product" value=""><input type="hidden" name="product_id" value="">')
 
     star = '<span aria-hidden="true" class="req">*</span>'
+    # WhatsApp order updates (Hebrew site only; English orders keep email). Ticked by default; unticked = email as before.
+    wa = (f'<div class="field full check-field"><label><input type="checkbox" id="{idp}-wa" name="whatsapp_updates" value="yes" checked> '
+          '<span>אני רוצה לקבל עדכונים על ההזמנה בוואטסאפ (במקום מייל)</span></label></div>\n') if LANG == 'he' else ''
     return f'''<form class="form" data-form="order" name="order" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="#" aria-label="{tr('Order enquiry', 'פנייה להזמנה')}">
 <input type="hidden" name="form-name" value="order">
 <input type="hidden" name="language" value="{LANG}">
@@ -156,7 +159,7 @@ def order_form(idp, product_select=True):
 {product}
 <div data-order-extras></div>
 <div class="field full"><label for="{idp}-msg">{tr('Notes (e.g. floor, access, delivery times)', 'הערות (למשל קומה, גישה לבית, זמני משלוח)')}</label><textarea id="{idp}-msg" name="message" rows="4"></textarea></div>
-<div class="field full">
+{wa}<div class="field full">
 <button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
 <p class="notice">{tr('We use these details only to handle your request.', 'נשתמש בפרטים רק כדי לטפל בפנייה.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
 <p data-status></p>
