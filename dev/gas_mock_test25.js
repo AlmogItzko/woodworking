@@ -135,5 +135,43 @@ const t = ctx.whatsappTestNow();
 assert.ok(t.ok && calls[0].p.to === '972545410844' && calls[0].p.template.name === 'shoresh_order_received', 'test message');
 assert.ok(/נשלח ✓/.test(alerts.join()), alerts.join());
 delete P.KAPSO_API_KEY; alerts.length = 0; ctx.whatsappTestNow(); assert.ok(/חסר המפתח של Kapso/.test(alerts.join()), 'missing key explained');
+// === 8. channel per stage (הגדרות → 'ערוץ: …')
+P.KAPSO_API_KEY = 'test-key';
+const CH = vm.runInContext('WA_CHANNEL_ROWS', ctx);
+assert.strictEqual(Object.keys(CH).length, 8);
+Object.keys(CH).forEach(k => assert.ok(S.rows.some(r => r[0] === CH[k]), 'settings row ' + CH[k]));
+assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: התקבלה')[1], 'שניהם'); assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: בייצור')[1], 'שניהם');
+assert.strictEqual(S.rows.find(r => r[0] === 'ערוץ: אושרה')[1], 'וואטסאפ');
+assert.strictEqual(ctx.channelOf('ready_pickup', { 'ערוץ: מוכן': 'מייל' }), 'מייל', 'ready_* share one row');
+assert.strictEqual(ctx.channelOf('approved', { 'ערוץ: אושרה': 'משהו' }), 'וואטסאפ', 'bad value → default');
+assert.strictEqual(ctx.channelOf('received', {}), 'שניהם');
+// מייל: no WhatsApp at all
+setS('ערוץ: אושרה', 'מייל');
+let a1 = order({}); set(a1, 'מחיר (₪)', 800); calls.length = 0; sent.length = 0;
+editCell(a1, 'סטטוס', 'אושר', 'חדש');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved').length, 0, 'מייל → no WhatsApp');
+assert.ok(customerMails().some(x => /אישור הזמנה/.test(x.subj)), 'מייל → email');
+// שניהם: both
+setS('ערוץ: אושרה', 'שניהם');
+let a2 = order({}); set(a2, 'מחיר (₪)', 800); calls.length = 0; sent.length = 0;
+editCell(a2, 'סטטוס', 'אושר', 'חדש');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved').length, 1, 'שניהם → WhatsApp');
+assert.ok(customerMails().some(x => /אישור הזמנה/.test(x.subj)), 'שניהם → email too');
+setS('ערוץ: אושרה', 'וואטסאפ');
+// received: וואטסאפ → no receipt email when WhatsApp went out
+setS('ערוץ: התקבלה', 'וואטסאפ'); sent.length = 0; calls.length = 0;
+let a3 = order({});
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_received').length, 1);
+assert.ok(!customerMails().some(x => /קיבלנו את ההזמנה/.test(x.subj)), 'received by WhatsApp only');
+setS('ערוץ: התקבלה', 'מייל'); sent.length = 0; calls.length = 0;
+let a4 = order({});
+assert.strictEqual(calls.length, 0); assert.ok(customerMails().some(x => /קיבלנו את ההזמנה/.test(x.subj)), 'received by email only');
+setS('ערוץ: התקבלה', 'שניהם');
+// payment reminder on מייל for a WhatsApp-only customer (no email) → not due
+setS('ערוץ: תזכורת תשלום', 'מייל');
+let a5 = order({ email: '' }); set(a5, 'מחיר (₪)', 900); set(a5, 'סטטוס', 'אושר'); set(a5, 'תאריך אושר', new Date(Date.now() - 5 * 864e5));
+assert.ok(!ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id).includes(cell(a5, 'מספר הזמנה')), 'מייל + no email → no reminder');
+setS('ערוץ: תזכורת תשלום', 'וואטסאפ');
+assert.ok(ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id).includes(cell(a5, 'מספר הזמנה')), 'וואטסאפ → reminder due');
 console.log('gas_mock_test25: all OK');
 `);
