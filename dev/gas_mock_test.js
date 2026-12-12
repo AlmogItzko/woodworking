@@ -49,6 +49,7 @@ const ctx = {
   ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => chain },
   MailApp: { sendEmail: (to, subj, body, opts) => { if (/קיבלנו/.test(subj)) console.log('RECEIPT:', (opts.htmlBody||'').replace(/<\/?(tr|p|h2)[^>]*>/g,'\n').replace(/<[^>]+>/g,' ').replace(/\n\s*\n/g,'\n')); log.push(['MAIL', to, subj, opts && opts.attachments ? 'with attachment' : '', opts && opts.replyTo || ''].join(' | ')); } },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  PropertiesService: (() => { const P = {}; const sp = { getProperty: k => P[k] === undefined ? null : P[k], setProperty: (k, v) => { P[k] = String(v); return sp; }, deleteProperty: k => { delete P[k]; return sp; }, getProperties: () => Object.assign({}, P) }; return { getScriptProperties: () => sp, _store: P }; })(),
   ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }), getScriptTimeZone: () => 'Asia/Jerusalem' },
   Utilities: { formatDate: d => d.toISOString().slice(0, 10) },

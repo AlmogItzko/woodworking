@@ -47,6 +47,7 @@ const SETTINGS_ROWS = [
   ['תקוע בשלב אחרי (ימים)', 'חדש 1, בבירור 3, שולם 3, בייצור 21', 'הזמנה שנשארת בשלב יותר ימים מהמספר: בעמודה "דחיפות" מופיע "⏳ תקוע 4 ימים ב-בבירור" (כתום), והיא מופיעה במייל הבוקר. כותבים: שלב ומספר, מופרדים בפסיקים. שלב שלא כתוב = בלי מגבלה. "חדש" ו"בבירור" נספרים מתאריך ההזמנה. ריק = לא לבדוק.'],
   ['אמצעי תשלום ברירת מחדל', '', 'מה שמופיע במייל "ההזמנה אושרה" ובתזכורת כשהעמודה "קישור לתשלום" ריקה. קישור (https://…) = כפתור "לתשלום מאובטח". טקסט, למשל "בביט למספר 054-5410844" = שורה "לתשלום: …" עם הסכום. ריק = ההודעה הרגילה (נשלח קישור לתשלום).'],
   ['תזכורת איסוף אחרי (ימים)', 4, 'הזמנה עם איסוף עצמי שהיא "מוכן למשלוח" כמה ימים ועוד לא נאספה: הלקוח מקבל מייל תזכורת אחד ("מחכה לך בסדנה"). נבדק כל בוקר. 0 = לא לשלוח.'],
+  ['מייל תאריך אספקה ללקוח', 'כן', 'כן = כשממלאים או משנים "תאריך אספקה" בהזמנה ששולמה (שולם / בייצור / מוכן למשלוח), הלקוח מקבל מייל קצר עם התאריך, כ-5 דקות אחרי השינוי האחרון. התאריך המשוער שנכתב לבד ב"שולם" לא נשלח. לא = לא לשלוח.'],
   ['סרטון אינסטגרם בעמוד הבית', '', 'קישור לסרטון או פוסט באינסטגרם (למשל https://www.instagram.com/reel/ABC123/). הוא מוצג בדף הבית תחת "מהסדנה באינסטגרם", עם קישור לעמוד האינסטגרם. כשעולה סרטון חדש: מדביקים כאן את הקישור שלו (באינסטגרם: ⋯ → העתקת קישור). האתר מתעדכן תוך כמה דקות. ריק = החלק לא מוצג.']
 ];
 const STATUSES = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר', 'בוטל'];
@@ -74,6 +75,8 @@ const ORDER_HEADERS = ['מספר הזמנה', 'תאריך', 'סטטוס', 'דח�
   'תזכורת איסוף נשלחה',
   // מתי נשלח ללקוח מייל "ההזמנה בוטלה" (ריק = עוד לא).
   'מייל ביטול נשלח',
+  // תאריך האספקה האחרון שנשלח ללקוח במייל (ריק = עוד לא נשלח). משנים "תאריך אספקה" → מייל חדש כעבור ~5 דקות.
+  'תאריך אספקה שנשלח ללקוח',
   // "תאריך אספקה" (הוחלף במקום עם "כמות", 2026-12-07). "כמות" (ליד המחיר): כמה יחידות מאותו מוצר (ריק = 1).
   // "מחיר", "מחיר הרכבה" ו"תוספת גימור" בשורה הם כבר לכל היחידות (מחיר ליחידה × כמות).
   // "הוחזר": הזמנה ששולמה ובוטלה — כותבים כאן את התאריך שבו הכסף הוחזר ללקוח. עד אז "דחיפות" מראה "💸 להחזיר ₪X".
@@ -171,6 +174,7 @@ function setup() {
   } catch (e) { console.error(e); }
   ['תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר', 'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח']
     .forEach(function (h) { orders.getRange(2, COL[h], 999, 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
+  orders.getRange(2, COL['תאריך אספקה שנשלח ללקוח'], 999, 1).setNumberFormat('dd/MM/yyyy');
 
   const st = getOrCreate_(ss, SHEETS.SETTINGS, ['הגדרה', 'ערך', 'הסבר']);
   st.setFrozenRows(1); st.setColumnWidth(1, 190); st.setColumnWidth(2, 420); st.setColumnWidth(3, 520);
@@ -198,6 +202,7 @@ function setup() {
 /** תפריט "שורש" בתוך הגיליון */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('שורש')
+    .addItem('לשלב הבא (שורה מסומנת)', 'nextStepForSelectedRow')
     .addItem('יצירת דף עבודה לשורה המסומנת', 'workOrderForSelectedRow')
     .addItem('בדיקת תבנית חיתוך (תצוגה מקדימה)', 'previewCutsForSelectedRow')
     .addItem('הוספת תבניות מוכנות ללשונית תבניות חיתוך', 'addDefaultTemplates')
@@ -667,6 +672,8 @@ function onStatusEdit(e) {
   if (sh.getName() !== SHEETS.ORDERS) return;
   if (multiRowEdit_(sh, e.range)) return;
   if (e.range.getRow() < 2) return;
+  if (e.range.getColumn() === COL['הערות פנימיות']) { try { dateNewNote_(e.range, e.oldValue, e.value); } catch (err) { console.error(err); } return; }
+  if (e.range.getColumn() === COL['תאריך אספקה']) { try { queueDueEmail_(sh, e.range.getRow()); } catch (err) { console.error(err); } }
   if (e.range.getColumn() === COL['תאריך אספקה'] || e.range.getColumn() === COL['אופן קבלה'] || e.range.getColumn() === COL['הוחזר']) { try { refreshOrderRow_(sh, e.range.getRow()); } catch (err) { console.error(err); } return; }
   if (e.range.getColumn() !== COL['סטטוס']) return;
   const row = e.range.getRow(), value = String(e.value || ''), old = e.oldValue === undefined || e.oldValue === null ? '' : String(e.oldValue);
@@ -674,7 +681,12 @@ function onStatusEdit(e) {
   if (statusWentBack(old, value)) { try { refreshOrderRow_(sh, row); } catch (err) { console.error(err); } backwardsWarning_(sh, row, old, value); return; }
   try {
     stampStatusDate_(sh, row, value, e.oldValue);
-    if (value === CONFIG.PAID_STATUS) fillDueDate_(sh, row);
+    if (value === CONFIG.PAID_STATUS) {
+      // תאריך שהוקלד לפני התשלום → נשלח ללקוח עכשיו (כעבור ~5 דקות). תאריך משוער שנכתב לבד → לא נשלח.
+      const hadDue = String(sh.getRange(row, COL['תאריך אספקה']).getValue() || '').trim() !== '';
+      fillDueDate_(sh, row);
+      if (hadDue) queueDueEmail_(sh, row);
+    }
     refreshOrderRow_(sh, row);
   } catch (err) { console.error(err); }
   if (value === CONFIG.APPROVED_STATUS || value === CONFIG.PAID_STATUS) { try { releaseStockPiece_(row); } catch (err) { console.error(err); } }
@@ -761,8 +773,8 @@ function summarizeOrders(rows) {
     const total = String(g(r, 'סה"כ לתשלום (₪)')).trim() !== '' ? n(g(r, 'סה"כ לתשלום (₪)')) : price + ship + asm;
     const disc = Math.max(0, Math.round((price + ship + asm - total) * 100) / 100);
     const product = String(g(r, 'מוצר') || g(r, 'מזהה מוצר') || 'ללא שם').trim();
-    const p = out.byProduct[product] || (out.byProduct[product] = { count: 0, total: 0 });
-    p.count++; p.total += total;
+    const p = out.byProduct[product] || (out.byProduct[product] = { count: 0, units: 0, total: 0 });
+    p.count++; p.units += orderQtyOf_(r); p.total += total;
     const d = g(r, 'תאריך');
     const dt = d instanceof Date ? d : new Date(String(d || ''));
     const month = isNaN(dt) ? 'ללא תאריך' : dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2);
@@ -788,9 +800,9 @@ function showOrdersSummary() {
     ['לפי סטטוס', 'הזמנות']];
   STATUSES.concat(Object.keys(s.byStatus).filter(function (k) { return STATUSES.indexOf(k) === -1; }))
     .forEach(function (k) { if (s.byStatus[k]) rows.push([k, s.byStatus[k]]); });
-  rows.push(['', ''], ['לפי מוצר (בלי בוטלו)', 'הזמנות · סכום']);
+  rows.push(['', ''], ['לפי מוצר (בלי בוטלו)', 'הזמנות · יחידות · סכום']);
   Object.keys(s.byProduct).sort(function (a, b) { return s.byProduct[b].total - s.byProduct[a].total; })
-    .forEach(function (k) { rows.push([k, s.byProduct[k].count + ' · ' + money(s.byProduct[k].total)]); });
+    .forEach(function (k) { rows.push([k, s.byProduct[k].count + ' · ' + s.byProduct[k].units + ' יח׳ · ' + money(s.byProduct[k].total)]); });
   rows.push(['', ''], ['לפי חודש (בלי בוטלו)', 'הזמנות · סכום']);
   Object.keys(s.byMonth).sort().forEach(function (k) { rows.push([k, s.byMonth[k].count + ' · ' + money(s.byMonth[k].total)]); });
   let sh = ss.getSheetByName(SHEETS.SUMMARY);
@@ -873,16 +885,19 @@ function countOrdersByProduct(rows) {
     const st = orderCell_(r, 'סטטוס') || 'חדש';
     if (st === CONFIG.CANCELLED_STATUS) return;
     const k = orderCell_(r, 'מוצר') || orderCell_(r, 'מזהה מוצר') || 'ללא שם';
-    const p = out[k] || (out[k] = { count: 0, open: 0, work: 0, delivered: 0, total: 0 });
-    p.count++;
-    if (OPEN_STATUSES.indexOf(st) !== -1) p.open++;
-    else if (STATUS_GROUPS['בעבודה'].indexOf(st) !== -1) p.work++;
-    else p.delivered++;
+    const p = out[k] || (out[k] = { count: 0, units: 0, open: 0, work: 0, delivered: 0, openUnits: 0, workUnits: 0, deliveredUnits: 0, total: 0 });
+    const q = orderQtyOf_(r);
+    p.count++; p.units += q;
+    if (OPEN_STATUSES.indexOf(st) !== -1) { p.open++; p.openUnits += q; }
+    else if (STATUS_GROUPS['בעבודה'].indexOf(st) !== -1) { p.work++; p.workUnits += q; }
+    else { p.delivered++; p.deliveredUnits += q; }
     p.total += orderTotal_(r);
   });
   return out;
 }
 
+/** כמות היחידות בשורת הזמנה (ריק / לא מספר = 1). */
+function orderQtyOf_(r) { const q = Math.floor(Number(String(r[COL['כמות'] - 1] === undefined || r[COL['כמות'] - 1] === null ? '' : r[COL['כמות'] - 1]).replace(/[^\d.]/g, ''))); return q >= 1 ? q : 1; }
 /** סה"כ של שורת הזמנה: העמודה "סה"כ לתשלום", ואם ריקה: מחיר + משלוח + הרכבה + גימור. */
 function orderTotal_(r) {
   const n = function (v) { const x = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
@@ -1196,19 +1211,22 @@ function showOrdersByProduct() {
   const byP = countOrdersByProduct(orders.getRange(2, 1, orders.getLastRow() - 1, ORDER_HEADERS.length).getValues());
   const keys = Object.keys(byP).sort(function (x, y) { return byP[y].count - byP[x].count || (x < y ? -1 : 1); });
   const money = function (x) { return '₪' + Math.round(x).toLocaleString('he-IL'); };
-  const rows = [['מוצר', 'הזמנות', 'פתוחות (עוד לא שולמו)', 'בעבודה (שולם, עוד לא נמסר)', 'נמסרו / נסגרו', 'סכום']]
-    .concat(keys.map(function (k) { const p = byP[k]; return [k, p.count, p.open, p.work, p.delivered, money(p.total)]; }));
-  rows.push(['', '', '', '', '', ''], ['עודכן ' + fmtDate_(new Date()) + '. הזמנות שבוטלו לא נספרות. לרענון: תפריט שורש ← כמה הזמנות לכל מוצר.', '', '', '', '', '']);
+  // "יחידות" = סכום הכמויות (הזמנה של 3 ספסלים = הזמנה אחת, 3 יחידות). בעמודות השלבים: הזמנות (יחידות).
+  const u = function (n, q) { return q !== n ? n + ' (' + q + ' יח׳)' : n; };
+  const rows = [['מוצר', 'הזמנות', 'יחידות', 'פתוחות (עוד לא שולמו)', 'בעבודה (שולם, עוד לא נמסר)', 'נמסרו / נסגרו', 'סכום']]
+    .concat(keys.map(function (k) { const p = byP[k]; return [k, p.count, p.units, u(p.open, p.openUnits), u(p.work, p.workUnits), u(p.delivered, p.deliveredUnits), money(p.total)]; }));
+  rows.push(['', '', '', '', '', '', ''], ['עודכן ' + fmtDate_(new Date()) + '. הזמנות שבוטלו לא נספרות. לרענון: תפריט שורש ← כמה הזמנות לכל מוצר.', '', '', '', '', '', '']);
   let sh = ss.getSheetByName(SHEETS.BY_PRODUCT);
   if (!sh) sh = ss.insertSheet(SHEETS.BY_PRODUCT);
   sh.clear(); sh.setRightToLeft(true);
-  sh.getRange(1, 1, rows.length, 6).setValues(rows);
-  sh.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#EEEEEE');
+  sh.getRange(1, 1, rows.length, 7).setValues(rows);
+  sh.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#EEEEEE');
   sh.setFrozenRows(1);
-  sh.setColumnWidth(1, 220); for (let c = 2; c <= 6; c++) sh.setColumnWidth(c, 150);
+  sh.setColumnWidth(1, 220); for (let c = 2; c <= 7; c++) sh.setColumnWidth(c, 150);
   ss.setActiveSheet(sh);
   const open = keys.reduce(function (t, k) { return t + byP[k].open; }, 0), work = keys.reduce(function (t, k) { return t + byP[k].work; }, 0);
-  safeAlert_(keys.length + ' מוצרים. ' + open + ' הזמנות פתוחות, ' + work + ' בעבודה.\nהפירוט בלשונית "' + SHEETS.BY_PRODUCT + '".');
+  const workUnits = keys.reduce(function (t, k) { return t + byP[k].workUnits; }, 0);
+  safeAlert_(keys.length + ' מוצרים. ' + open + ' הזמנות פתוחות, ' + work + ' בעבודה (' + workUnits + ' יחידות).\nהפירוט בלשונית "' + SHEETS.BY_PRODUCT + '".');
 }
 
 function readOrder_(row) {
@@ -2066,7 +2084,124 @@ function fillDueDate_(sh, row) {
 }
 function addInternalNote_(sh, row, text) {
   const c = sh.getRange(row, COL['הערות פנימיות']), v = String(c.getValue() || '').trim();
-  c.setValue((v ? v + '\n' : '') + fmtDate_(new Date()) + ': ' + text);
+  c.setValue(noteDay_(new Date()) + ': ' + text + (v ? '\n' + v : ''));
+}
+/* ======================= תאריך לפני כל הערה פנימית ======================= */
+// כותבים שורה חדשה בסוף "הערות פנימיות" → היא עוברת למעלה עם היום: "12/12: ביקש לדחות". תיקון של שורה קיימת = בלי שינוי.
+const NOTE_DATE_RE = /^\d{1,2}\/\d{1,2}(\/\d{2,4})?\s*:/;
+function noteDay_(d) { try { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'dd/MM'); } catch (e) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); } }
+/** הטקסט החדש של התא אחרי עריכה, או null = לא לגעת. נבדק בטסטים. */
+function datedNote(oldValue, value, now) {
+  const o = String(oldValue === undefined || oldValue === null ? '' : oldValue).trim(), v = String(value === undefined || value === null ? '' : value).trim();
+  if (!v || v === o) return null;
+  let added;
+  if (!o) added = v;
+  else if (v.indexOf(o) === 0) added = v.slice(o.length).trim();
+  else return null;                        // שינוי בתוך טקסט קיים (תיקון): לא נוגעים
+  if (!added) return null;
+  const lines = added.split(/\n+/).map(function (x) { return x.trim(); }).filter(String);
+  const entry = NOTE_DATE_RE.test(lines[0]) ? lines.join(' · ') : noteDay_(now) + ': ' + lines.join(' · ');
+  return entry + (o ? '\n' + o : '');
+}
+function dateNewNote_(range, oldValue, value) {
+  const out = datedNote(oldValue, value, new Date());
+  if (out !== null) range.setValue(out);
+  return out;
+}
+
+/* ======================= מייל ללקוח כשנקבע / משתנה תאריך אספקה ======================= */
+const DUE_EMAIL_STATUSES = ['שולם', 'בייצור', 'מוכן למשלוח'];
+const DUE_EMAIL_WAIT_MIN = 5;
+/** עריכה ידנית של "תאריך אספקה": נרשם, והמייל יוצא כעבור ~5 דקות מהשינוי האחרון (טעות שמתוקנת מהר לא נשלחת). */
+function queueDueEmail_(sh, row) {
+  const id = String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim();
+  if (!id) return false;
+  PropertiesService.getScriptProperties().setProperty('DUE_EDIT_' + id, String(Date.now()));
+  const waiting = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendDueDateEmails'; });
+  if (!waiting) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(DUE_EMAIL_WAIT_MIN * 60 * 1000 + 30 * 1000).create();
+  return true;
+}
+/** האם לשלוח עכשיו? null = לא, 'new' = תאריך ראשון, 'changed' = התאריך השתנה. נבדק בטסטים. */
+function dueEmailKind(r) {
+  if (DUE_EMAIL_STATUSES.indexOf(orderCell_(r, 'סטטוס')) === -1) return null;
+  if (!EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, ''))) return null;
+  const due = toDate_(r[COL['תאריך אספקה'] - 1]);
+  if (!due) return null;
+  const told = toDate_(r[COL['תאריך אספקה שנשלח ללקוח'] - 1]);
+  if (told && dayDiff_(told, due) === 0) return null;
+  return told ? 'changed' : 'new';
+}
+/** רץ מהטריגר: שולח לכל הזמנה שהתאריך שלה נערך לפני 5 דקות לפחות. עריכה טרייה יותר → טריגר נוסף. */
+function sendDueDateEmails() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendDueDateEmails') ScriptApp.deleteTrigger(t); });
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties(), now = Date.now();
+  const keys = Object.keys(all).filter(function (k) { return k.indexOf('DUE_EDIT_') === 0; });
+  if (!keys.length) return 0;
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const on = orderSettings_().dueEmail;
+  const ids = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (x) { return String(x[0]).trim(); }) : [];
+  let sent = 0, later = false;
+  keys.forEach(function (k) {
+    if (now - Number(all[k]) < DUE_EMAIL_WAIT_MIN * 60 * 1000) { later = true; return; }
+    props.deleteProperty(k);
+    const i = ids.indexOf(k.slice('DUE_EDIT_'.length));
+    if (!on || i === -1) return;
+    try { if (dueDateEmail_(i + 2, false)) sent++; } catch (e) { console.error(e); }
+  });
+  if (later) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(DUE_EMAIL_WAIT_MIN * 60 * 1000).create();
+  return sent;
+}
+function dueDateEmail_(row, manual) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const r = sh.getRange(row, 1, 1, ORDER_HEADERS.length).getValues()[0];
+  const kind = dueEmailKind(r);
+  if (!kind) return false;
+  const o = readOrder_(row), due = toDate_(r[COL['תאריך אספקה'] - 1]);
+  const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
+  const pickup = String(o.delivery || '') === 'איסוף עצמי';
+  let when;
+  try { when = he ? dayDate_(due) : Utilities.formatDate(due, Session.getScriptTimeZone(), 'EEEE dd/MM/yyyy'); } catch (e) { when = fmtDate_(due); }
+  const title = he ? (kind === 'changed' ? 'עדכון: ' : '') + (pr || 'ההזמנה') + ' ' + (pickup ? 'יהיה מוכן לאיסוף' : 'יהיה מוכן') + ' בסביבות ' + when
+    : (kind === 'changed' ? 'Update: ' : '') + 'your ' + (pr || 'order') + ' should be ready around ' + when;
+  const body = he ? 'שלום ' + o.name + ', ' + (kind === 'changed' ? 'התאריך עודכן: ' : '') + 'לפי התכנון ההזמנה ' + o.id + ' תהיה מוכנה' + (pickup ? ' לאיסוף מהסדנה' : '') + ' בסביבות ' + when + '.'
+    : 'Hi ' + o.name + ', ' + (kind === 'changed' ? 'the date has changed: ' : '') + 'order ' + o.id + ' is planned to be ready' + (pickup ? ' for pickup at the workshop' : '') + ' around ' + when + '.';
+  const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
+  const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
+    '<h2 style="margin:0 0 8px">' + esc_(title) + '</h2><p style="margin:0 0 12px">' + esc_(body) + '</p>' +
+    (statusLink ? '<p style="margin:0 0 12px"><a href="' + esc_(statusLink) + '">' + esc_(he ? 'מה מצב ההזמנה שלי?' : 'Check your order status') + '</a></p>' : '') +
+    '<p style="color:#555;font-size:13px">' + esc_(he ? 'אם התאריך לא מתאים, פשוט להשיב למייל הזה.' : 'If the date doesn’t suit you, just reply to this email.') + '</p></div>';
+  MailApp.sendEmail(o.email, title + ' — ' + CONFIG.BUSINESS_NAME, '', { htmlBody: html, name: CONFIG.BUSINESS_NAME, replyTo: owner_() });
+  sh.getRange(row, COL['תאריך אספקה שנשלח ללקוח']).setValue(due);
+  notify_('נשלח ללקוח מייל עם תאריך האספקה (' + o.id + ', ' + fmtDate_(due) + ').');
+  return true;
+}
+
+/* ======================= לשלב הבא (שורה מסומנת) ======================= */
+const NEXT_STEPS = ['חדש', 'בבירור', 'אושר', 'ממתין לתשלום', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר', 'נסגר'];
+function nextStatus(status) {
+  const i = NEXT_STEPS.indexOf(String(status || '').trim() || 'חדש');
+  return i === -1 || i === NEXT_STEPS.length - 1 ? null : NEXT_STEPS[i + 1];
+}
+/** תפריט שורש → "לשלב הבא": אותו דבר כמו לבחור את השלב הבא ברשימה (תאריך, צבע, מייל ללקוח), ואומר מה עשה. */
+function nextStepForSelectedRow() {
+  const sh = SpreadsheetApp.getActiveSheet(), row = sh.getActiveRange().getRow();
+  if (sh.getName() !== SHEETS.ORDERS || row < 2) return safeAlert_('בחרו שורה של הזמנה בגיליון "' + SHEETS.ORDERS + '".');
+  return nextStep_(sh, row);
+}
+function nextStep_(sh, row) {
+  const id = String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim();
+  if (!id) { safeAlert_('בשורה הזו אין מספר הזמנה.'); return null; }
+  const cell = sh.getRange(row, COL['סטטוס']), old = String(cell.getValue() || '').trim() || 'חדש', next = nextStatus(old);
+  if (!next) { safeAlert_(id + ': הסטטוס "' + old + '" הוא סוף הדרך. לביטול: לבחור "בוטל" ברשימה.'); return null; }
+  const mailCols = ['מייל אישור נשלח', 'מייל ייצור נשלח', 'מייל מוכן נשלח'];
+  const before = mailCols.map(function (h) { return String(sh.getRange(row, COL[h]).getValue() || ''); });
+  cell.setValue(next);
+  onStatusEdit({ range: cell, value: next, oldValue: old });
+  const mailed = mailCols.filter(function (h, i) { return String(sh.getRange(row, COL[h]).getValue() || '') !== before[i]; });
+  const what = { 'מייל אישור נשלח': 'נשלח ללקוח מייל אישור', 'מייל ייצור נשלח': 'נשלח מייל עם התמונות', 'מייל מוכן נשלח': 'נשלח מייל "מוכן"' };
+  const msg = id + ': ' + old + ' → ' + next + (mailed.length ? ', ' + mailed.map(function (h) { return what[h]; }).join(', ') : ', בלי מייל ללקוח');
+  safeAlert_(msg);
+  return msg;
 }
 /** הזמנה "מהמלאי" שאושרה / שולמה: הרהיט נמכר → "מוכן במלאי" של המוצר הופך ל"לא" (יורד מ"מוכן עכשיו" באתר). בוטלה? מסמנים "כן" שוב ידנית. */
 function releaseStockPiece_(row) {
@@ -2254,7 +2389,8 @@ function orderSettings_() {
   const dayNum = function (raw, def) { return raw === undefined || String(raw).trim() === '' ? def : Math.max(0, Math.floor(Number(String(raw).replace(/[^\d.]/g, '')) || 0)); };
   const stuckRaw = map['תקוע בשלב אחרי (ימים)'];
   return { reminderDays: dayNum(raw, 2), morning: String(map['מייל בוקר'] === undefined ? 'כן' : map['מייל בוקר']).trim() !== 'לא',
-    stuck: parseStuckLimits(stuckRaw === undefined ? STUCK_DEFAULT : stuckRaw), pickupDays: dayNum(map['תזכורת איסוף אחרי (ימים)'], 4) };
+    stuck: parseStuckLimits(stuckRaw === undefined ? STUCK_DEFAULT : stuckRaw), pickupDays: dayNum(map['תזכורת איסוף אחרי (ימים)'], 4),
+    dueEmail: String(map['מייל תאריך אספקה ללקוח'] === undefined ? 'כן' : map['מייל תאריך אספקה ללקוח']).trim() !== 'לא' };
 }
 
 /** הזמנות שממתינות לתשלום לפחות days ימים מהאישור, בלי תזכורת קודמת, עם מייל → [{ index, id, days }] */
@@ -2391,6 +2527,12 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
   if (!items.length && !refunds.length) return null;
   const link = function (it) { return sheetUrl ? '<a href="' + esc_(sheetUrl + '&range=A' + it.row) + '">' + esc_(orderCell_(it.r, 'מספר הזמנה')) + '</a>' : esc_(orderCell_(it.r, 'מספר הזמנה')); };
   const line = function (it, extra) { return link(it) + ' · ' + esc_(orderCell_(it.r, 'שם').replace(/^'/, '')) + ' · ' + esc_(withQty_(productShort_(orderCell_(it.r, 'מוצר')), orderCell_(it.r, 'כמות'))) + (extra ? ' · <b>' + esc_(extra) + '</b>' : ''); };
+  // 📞 + וואטסאפ בסוף שורה (באיחור, ממתינות לתשלום, ממתינות לאיסוף): פותח חייגן / צ'אט עם הודעה מוכנה. לא נשלח שום דבר לבד.
+  const contact = function (it) {
+    const phone = orderCell_(it.r, 'טלפון').replace(/^'/, ''), dial = phone.replace(/[^\d+]/g, '');
+    const wa = waUrl_(phone, orderCell_(it.r, 'שם'), orderCell_(it.r, 'מספר הזמנה'), orderCell_(it.r, 'מוצר'), orderCell_(it.r, 'שפה'));
+    return (dial.length >= 9 ? ' · <a href="tel:' + esc_(dial) + '">📞</a>' : '') + (wa ? ' · <a href="' + esc_(wa) + '">WhatsApp</a>' : '');
+  };
   const byDue = function (a, b) { return a.due - b.due; };
   const late = items.filter(function (it) { return it.due && dayDiff_(now, it.due) < 0 && !(it.status === CONFIG.READY_STATUS && orderCell_(it.r, 'אופן קבלה') === 'איסוף עצמי'); }).sort(byDue);
   const week = items.filter(function (it) { const d = it.due ? dayDiff_(now, it.due) : -1; return d >= 0 && d <= 7; }).sort(byDue);
@@ -2408,14 +2550,14 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
   const dueText = function (it) { const d = dayDiff_(now, it.due); return d < 0 ? 'באיחור ' + daysWord_(-d) : d === 0 ? 'היום' : d === 1 ? 'מחר' : dayDate_(it.due) + ' (בעוד ' + daysWord_(d) + ')'; };
   const sections = [
     ['💸 בוטלו אחרי תשלום: להחזיר כסף', refunds, function (it) { return line(it, 'להחזיר ' + money_(it.amount) + ' · למלא "הוחזר" כשהוחזר'); }],
-    ['🔴 באיחור', late, function (it) { return line(it, dueText(it) + ' · ' + it.status); }],
+    ['🔴 באיחור', late, function (it) { return line(it, dueText(it) + ' · ' + it.status) + contact(it); }],
     ['⚠️ דף עבודה לא נוצר', workplans, function (it) { return line(it, 'עדיין "בהכנה…" · תפריט שורש → יצירת דף עבודה לשורה המסומנת'); }],
     ['⏳ תקועות בשלב', stuck, function (it) { return line(it, daysWord_(it.stuck.days) + ' ב-' + it.stuck.status); }],
     ['📅 לצאת ב-7 הימים הקרובים', week, function (it) { return line(it, dueText(it) + ' · ' + it.status); }],
     ['🔵 חדשות, עוד לא טופלו', fresh, function (it) { return line(it, 'התקבלה ' + fmtDate_(it.r[COL['תאריך'] - 1])); }],
-    ['⏳ ממתינות לתשלום', pay, function (it) { return line(it, (it.wait === null ? it.status : it.wait > 0 ? daysWord_(it.wait) + ' מהאישור' : 'אושרה היום') + (days > 0 && it.wait >= days ? ' ⏰' : '') + (orderCell_(it.r, 'תזכורת תשלום נשלחה') || (reminded || []).indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? ' · תזכורת נשלחה' : '')); }],
+    ['⏳ ממתינות לתשלום', pay, function (it) { return line(it, (it.wait === null ? it.status : it.wait > 0 ? daysWord_(it.wait) + ' מהאישור' : 'אושרה היום') + (days > 0 && it.wait >= days ? ' ⏰' : '') + (orderCell_(it.r, 'תזכורת תשלום נשלחה') || (reminded || []).indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? ' · תזכורת נשלחה' : '')) + contact(it); }],
     ['⚪ מוכנות, ממתינות לאיסוף', pickups, function (it) { return line(it, (it.wait ? daysWord_(it.wait) + ' מוכן' : '') +
-      (orderCell_(it.r, 'תזכורת איסוף נשלחה') || pickupReminded.indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? (it.wait ? ' · ' : '') + 'תזכורת איסוף נשלחה' : '')); }],
+      (orderCell_(it.r, 'תזכורת איסוף נשלחה') || pickupReminded.indexOf(orderCell_(it.r, 'מספר הזמנה')) !== -1 ? (it.wait ? ' · ' : '') + 'תזכורת איסוף נשלחה' : '')) + contact(it); }],
     ['🔨 בעבודה (שולם / בייצור)', work, function (it) { return line(it, it.status + (it.due ? ' · ' + dueText(it) : '')); }]
   ].filter(function (s) { return s[1].length; });
   const parts = [refunds.length ? refunds.length + ' להחזר כסף' : '', late.length ? late.length + ' באיחור' : '', workplans.length ? workplans.length + (workplans.length === 1 ? ' דף עבודה חסר' : ' דפי עבודה חסרים') : '', stuck.length ? stuck.length + (stuck.length === 1 ? ' תקועה' : ' תקועות') : '', fresh.length ? fresh.length + (fresh.length === 1 ? ' חדשה' : ' חדשות') : '',
@@ -2844,7 +2986,7 @@ function colorStatuses_(sh) {
 const FROZEN_ORDER_COLS = 4;   // מספר הזמנה, תאריך, סטטוס, דחיפות
 const COMPACT_HIDE = ['מזהה מוצר', 'אורך (ס"מ)', 'עומק (ס"מ)', 'גובה (ס"מ)', 'דף עבודה', 'שפה', 'מייל אישור נשלח', 'קופון שוחרר',
   'מייל ייצור נשלח', 'תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר',
-  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח'];
+  'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'תאריך אספקה שנשלח ללקוח'];
 /** עמודות נדירות → רצפים [עמודה ראשונה, כמה עמודות] (מספור מ-1) */
 function compactRuns(headers) {
   const runs = [];

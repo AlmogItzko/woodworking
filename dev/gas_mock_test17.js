@@ -20,7 +20,7 @@ ctx.setup();
 assert.ok(dailyTriggers.includes('dailyOrders') && dailyTriggers.includes('hour 7'), 'daily trigger at 07:00: ' + dailyTriggers);
 const st = sheets['הגדרות'];
 assert.ok(st.rows.some(r => r[0] === 'תזכורת תשלום אחרי (ימים)' && r[1] === 2) && st.rows.some(r => r[0] === 'מייל בוקר' && r[1] === 'כן'), 'settings rows');
-assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.orderSettings_())), { reminderDays: 2, morning: true, stuck: { 'חדש': 1, 'בבירור': 3, 'שולם': 3, 'בייצור': 21 }, pickupDays: 4 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.orderSettings_())), { reminderDays: 2, morning: true, stuck: { 'חדש': 1, 'בבירור': 3, 'שולם': 3, 'בייצור': 21 }, pickupDays: 4, dueEmail: true });
 const setS = (name, v) => { st.rows.find(r => r[0] === name)[1] = v; };
 setS('תזכורת תשלום אחרי (ימים)', '3 ימים'); assert.strictEqual(ctx.orderSettings_().reminderDays, 3);
 setS('תזכורת תשלום אחרי (ימים)', 0); assert.strictEqual(ctx.orderSettings_().reminderDays, 0);

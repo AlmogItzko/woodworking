@@ -56,8 +56,8 @@ assert.strictEqual(F({ product: 'ספסל', status: 'בעבודה', from: '2026-
 assert.strictEqual(ids(ctx.filterOrdersByDate(all, '2026-11-01', '2026-11-30', false)), 'SH-1,SH-2');
 // counts per product
 const c = ctx.countOrdersByProduct(all);
-assert.deepStrictEqual(JSON.parse(JSON.stringify(c['ספסל'])), { count: 3, open: 0, work: 2, delivered: 1, total: 6150 });
-assert.deepStrictEqual(JSON.parse(JSON.stringify(c['מיטה'])), { count: 1, open: 1, work: 0, delivered: 0, total: 5000 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(c['ספסל'])), { count: 3, units: 3, open: 0, work: 2, delivered: 1, openUnits: 0, workUnits: 2, deliveredUnits: 1, total: 6150 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(c['מיטה'])), { count: 1, units: 1, open: 1, work: 0, delivered: 0, openUnits: 1, workUnits: 0, deliveredUnits: 0, total: 5000 });
 // filtered PDF: title line lists filters, per-product table, only matching orders
 const r = ctx.exportOrdersPdf({ product: 'ספסל', status: 'שולמו', from: '', to: '' });
 assert.strictEqual(r.count, 3);
@@ -93,8 +93,9 @@ assert.ok(/product:v\\("product"\\)/.test(dialogHtml));
 ctx.showOrdersByProduct();
 const T = sheets['הזמנות לפי מוצר'];
 assert.ok(T, 'tab created');
-assert.deepStrictEqual(T.rows[1].slice(0, 5), ['ספסל', 3, 0, 2, 1]);
-assert.deepStrictEqual(T.rows[2].slice(0, 5), ['מיטה', 1, 1, 0, 0]);
+assert.deepStrictEqual(T.rows[0].slice(0, 3), ['מוצר', 'הזמנות', 'יחידות']);
+assert.deepStrictEqual(T.rows[1].slice(0, 6), ['ספסל', 3, 3, 0, 2, 1]);
+assert.deepStrictEqual(T.rows[2].slice(0, 6), ['מיטה', 1, 1, 1, 0, 0]);
 assert.ok(log.some(l => /2 מוצרים\\. 1 הזמנות פתוחות, 2 בעבודה/.test(l)));
 console.log('ALL ORDERS MANAGEMENT TESTS PASSED');
 `);
