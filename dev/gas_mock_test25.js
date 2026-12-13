@@ -131,8 +131,9 @@ setS('הודעות וואטסאפ ללקוח', 'כן');
 
 // === 7. test menu item
 calls.length = 0; alerts.length = 0;
+promptAnswer = '050-7777777';
 const t = ctx.whatsappTestNow();
-assert.ok(t.ok && calls[0].p.to === '972545410844' && calls[0].p.template.name === 'shoresh_order_received', 'test message');
+assert.ok(t.ok && calls[0].p.to === '972507777777' && calls[0].p.template.name === 'shoresh_order_received', 'test message');
 assert.ok(/נשלח ✓/.test(alerts.join()), alerts.join());
 delete P.KAPSO_API_KEY; alerts.length = 0; ctx.whatsappTestNow(); assert.ok(/חסר המפתח של Kapso/.test(alerts.join()), 'missing key explained');
 // === 8. channel per stage (הגדרות → 'ערוץ: …')
@@ -219,5 +220,20 @@ assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, 'Only user
 reply = { code: 401, body: { error: 'Invalid API key' } };
 assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, '"Invalid API key"');
 reply = { code: 200, body: { messages: [{ id: 'wamid.1' }] } };
+// === 10. template language: 132001 → next language, remembered
+P.KAPSO_API_KEY = 'test-key'; delete P.WA_TEMPLATE_LANG;
+ctx.UrlFetchApp = { fetch: (url, o) => { const p = JSON.parse(o.payload); calls.push({ url, o, p }); const ok = p.template.language.code === 'en_US';
+  return { getResponseCode: () => ok ? 200 : 400, getContentText: () => JSON.stringify(ok ? { messages: [{ id: 'wamid.L' }] } : { error: { message: '(#132001) Template name does not exist in the translation', code: 132001 } }) }; } };
+calls.length = 0;
+let rl = ctx.waSendTemplate_('050-7777777', 'shoresh_order_received', ['a', 'b', 'c']);
+assert.ok(rl.ok, JSON.stringify(rl)); assert.strictEqual(calls.map(c => c.p.template.language.code).join(), 'he,iw,he_IL,en_US', 'tries in order');
+assert.strictEqual(P.WA_TEMPLATE_LANG, 'en_US', 'remembered');
+calls.length = 0; ctx.waSendTemplate_('050-7777777', 'shoresh_order_received', ['a', 'b', 'c']);
+assert.strictEqual(calls.length, 1); assert.strictEqual(calls[0].p.template.language.code, 'en_US', 'next time straight to en_US');
+ctx.UrlFetchApp = { fetch: (url, o) => { calls.push({ p: JSON.parse(o.payload) }); return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: '(#100) Invalid parameter', code: 100 } }) }; } };
+calls.length = 0; rl = ctx.waSendTemplate_('050-7777777', 'x', ['a']);
+assert.ok(!rl.ok && calls.length === 1, 'other errors: no language retries');
+calls.length = 0; rl = ctx.waSendTemplate_('054-5410844', 'x', ['a']);
+assert.ok(!rl.ok && calls.length === 0 && /מספר הוואטסאפ של העסק/.test(rl.error), 'business number refused before calling');
 console.log('gas_mock_test25: all OK');
 `);

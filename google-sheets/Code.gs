@@ -32,7 +32,8 @@ const CONFIG = {
   MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
   PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
-  KAPSO_PHONE_NUMBER_ID: '1507926579069632',   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
+  KAPSO_PHONE_NUMBER_ID: '1507926579069632',
+  KAPSO_BUSINESS_PHONE: '972545410844',          // מספר הוואטסאפ של העסק (Wood Nuts): אי אפשר לשלוח אליו הודעות   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
@@ -2255,9 +2256,17 @@ function waReady_(o, kind) { return (!kind || channel_(kind) !== 'מייל') && 
 function waRowReady_(r, kind) { return (!kind || channel_(kind) !== 'מייל') && waAllowed(orderSettings_().whatsapp, orderCell_(r, 'עדכונים בוואטסאפ') === 'כן', orderCell_(r, 'שפה'), orderCell_(r, 'טלפון'), !!kapsoKey_()); }
 /** פרמטר לתבנית: בלי שורות חדשות / טאבים / רווחים כפולים (חוקי Meta), לא ריק. */
 function waParam(v) { const t = String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim(); return (t || '-').slice(0, 900); }
-function waPayload(to, templateName, vars) {
+function waPayload(to, templateName, vars, lang) {
   return { messaging_product: 'whatsapp', recipient_type: 'individual', to: to, type: 'template',
-    template: { name: templateName, language: { code: 'he' }, components: [{ type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: waParam(v) }; }) }] } };
+    template: { name: templateName, language: { code: lang || 'he' }, components: [{ type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: waParam(v) }; }) }] } };
+}
+/** קוד השפה של התבניות ב-Kapso. נבדק לבד: "he" קודם; אם WhatsApp עונה שהתבנית לא קיימת בשפה הזו (132001),
+ *  מנסים את הבאות ברשימה, וזו שעבדה נשמרת (Script Properties → WA_TEMPLATE_LANG) לפעמים הבאות. */
+const WA_LANGS = ['he', 'iw', 'he_IL', 'en_US', 'en', 'en_GB'];
+function waLangOrder() {
+  let saved = '';
+  try { saved = String(PropertiesService.getScriptProperties().getProperty('WA_TEMPLATE_LANG') || '').trim(); } catch (e) { saved = ''; }
+  return saved ? [saved].concat(WA_LANGS.filter(function (l) { return l !== saved; })) : WA_LANGS.slice();
 }
 /** שליחת תבנית דרך Kapso → { ok, id, error } */
 function waSendTemplate_(phone, templateName, vars) {
@@ -2265,10 +2274,25 @@ function waSendTemplate_(phone, templateName, vars) {
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
   const to = waPhone_(phone);
   if (to.length < 11) return { ok: false, error: 'מספר טלפון לא תקין' };
+  if (CONFIG.KAPSO_BUSINESS_PHONE && to === CONFIG.KAPSO_BUSINESS_PHONE) return { ok: false, error: 'זה מספר הוואטסאפ של העסק עצמו; אי אפשר לשלוח אליו. לבדיקה: מספר אחר' };
+  const langs = waLangOrder();
+  let r = null;
+  for (let i = 0; i < langs.length; i++) {
+    r = waPost_(key, to, templateName, vars, langs[i]);
+    if (r.ok) {
+      if (i > 0) { try { PropertiesService.getScriptProperties().setProperty('WA_TEMPLATE_LANG', langs[i]); } catch (e) { console.error(e); } }
+      return r;
+    }
+    if (r.code !== 132001) return r;          // שגיאה אחרת: לא מנסים שפות נוספות
+  }
+  r.error += ' (נוסו השפות: ' + langs.join(', ') + ')';
+  return r;
+}
+function waPost_(key, to, templateName, vars, lang) {
   let res;
   try {
     res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/messages', { method: 'post', contentType: 'application/json',
-      headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars)), muteHttpExceptions: true });
+      headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars, lang)), muteHttpExceptions: true });
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   const code = res.getResponseCode();
   let j = {};
@@ -2279,7 +2303,7 @@ function waSendTemplate_(phone, templateName, vars) {
   const err = j.error ? [e.message || e.error_user_msg || '', e.message && e.error_user_msg && e.error_user_msg !== e.message ? e.error_user_msg : '',
     e.error_data && e.error_data.details ? e.error_data.details : '', e.code ? 'קוד ' + e.code + (e.error_subcode ? '/' + e.error_subcode : '') : '']
     .filter(String).join(' · ') || JSON.stringify(j.error) : 'HTTP ' + code + ' ' + String(res.getContentText() || '').slice(0, 150);
-  return { ok: false, error: String(err).slice(0, 400) };
+  return { ok: false, error: String(err).slice(0, 400), code: Number(e.code) || 0 };
 }
 /** רישום בעמודה "הודעות וואטסאפ": "12/12 10:30 אושרה ✓", החדש למעלה. כישלון גם בהערות הפנימיות. */
 function waLog_(o, kind, r, emailToo) {
@@ -2318,11 +2342,13 @@ function payText_(o) {
 function whatsappTestNow() {
   const ui = SpreadsheetApp.getUi();
   if (!kapsoKey_()) return safeAlert_('חסר המפתח של Kapso.\n\nב-Apps Script: ⚙️ Project Settings → Script Properties → Add script property\nשם: KAPSO_API_KEY, ערך: המפתח מ-Kapso → Save.');
-  const a = ui.prompt('בדיקת וואטסאפ', 'לאיזה מספר לשלוח הודעת ניסיון? (למשל 054-5410844)', ui.ButtonSet.OK_CANCEL);
+  const a = ui.prompt('בדיקת וואטסאפ', 'לאיזה מספר לשלוח הודעת ניסיון? (טלפון אחר עם וואטסאפ, לא המספר של העסק)', ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() !== ui.Button.OK) return;
   const phone = String(a.getResponseText() || '').trim();
   const r = waSendTemplate_(phone, WA_TEMPLATES.received.name, ['בדיקה', 'SH-TEST', 'ספסל לדוגמה']);
-  safeAlert_(r.ok ? 'נשלח ✓ (תבנית ' + WA_TEMPLATES.received.name + ' ל-' + waPhone_(phone) + '). בדקו בטלפון.'
+  let lang = 'he';
+  try { lang = PropertiesService.getScriptProperties().getProperty('WA_TEMPLATE_LANG') || 'he'; } catch (e) { lang = 'he'; }
+  safeAlert_(r.ok ? 'נשלח ✓ (תבנית ' + WA_TEMPLATES.received.name + ', שפה ' + lang + ', ל-' + waPhone_(phone) + '). בדקו בטלפון.'
     : 'לא נשלח ✗\n' + r.error + '\n\nבדקו: המפתח נכון, התבנית ' + WA_TEMPLATES.received.name + ' אושרה ב-Kapso, ומספר הטלפון תקין.');
   return r;
 }
