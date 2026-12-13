@@ -211,5 +211,13 @@ ctx.sendThanksDue(); assert.strictEqual(calls.length + customerMails().length, 0
 // לא = off
 setS('הודעת תודה אחרי (דקות)', 'לא');
 let t4 = order({}); editCell(t4, 'סטטוס', 'נמסר', 'מוכן למשלוח'); assert.ok(!P['THANKS_' + cell(t4, 'מספר הזמנה')], 'off → not queued');
+// error text: full details once each (message · user message · details · code), never the same text twice
+reply = { code: 400, body: { error: { message: '(#100) Invalid parameter', error_user_msg: 'Bad param', error_data: { details: 'Parameter name is missing' }, code: 100, error_subcode: 2494073 } } };
+assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, '(#100) Invalid parameter · Bad param · Parameter name is missing · קוד 100/2494073');
+reply = { code: 400, body: { error: { error_user_msg: 'Only user text' } } };
+assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, 'Only user text', 'user message not repeated');
+reply = { code: 401, body: { error: 'Invalid API key' } };
+assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, '"Invalid API key"');
+reply = { code: 200, body: { messages: [{ id: 'wamid.1' }] } };
 console.log('gas_mock_test25: all OK');
 `);
