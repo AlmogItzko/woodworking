@@ -2276,7 +2276,7 @@ function waSendTemplate_(phone, templateName, vars) {
   if (code >= 200 && code < 300 && j.messages && j.messages.length) return { ok: true, id: j.messages[0].id };
   // ההסבר המלא מ-WhatsApp: הודעה + פרטים (error_data.details) + קוד, למשל "(#100) Invalid parameter · Parameter name is missing… · קוד 100/2494073"
   const e = j.error || {};
-  const err = j.error ? [e.message || e.error_user_msg || '', e.error_user_msg && e.error_user_msg !== e.message ? e.error_user_msg : '',
+  const err = j.error ? [e.message || e.error_user_msg || '', e.message && e.error_user_msg && e.error_user_msg !== e.message ? e.error_user_msg : '',
     e.error_data && e.error_data.details ? e.error_data.details : '', e.code ? 'קוד ' + e.code + (e.error_subcode ? '/' + e.error_subcode : '') : '']
     .filter(String).join(' · ') || JSON.stringify(j.error) : 'HTTP ' + code + ' ' + String(res.getContentText() || '').slice(0, 150);
   return { ok: false, error: String(err).slice(0, 400) };
