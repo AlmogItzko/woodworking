@@ -32,8 +32,8 @@ const CONFIG = {
   MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
   PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
-  KAPSO_PHONE_NUMBER_ID: '1507926579069632',
-  KAPSO_BUSINESS_PHONE: '972545410844',          // מספר הוואטסאפ של העסק (Wood Nuts): אי אפשר לשלוח אליו הודעות   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
+  KAPSO_PHONE_NUMBER_ID: '1507926579069632',   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
+  KAPSO_BUSINESS_PHONE: '972545410844',          // מספר הוואטסאפ של העסק (Wood Nuts): אי אפשר לשלוח אליו הודעות
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
