@@ -170,5 +170,14 @@ ctx.setup();
 assert.strictEqual(SN().indexOf('הודעת תאריך אספקה אחרי (דקות)'), SN().indexOf('ערוץ: תאריך אספקה') + 1, 'setup moves it back');
 assert.strictEqual(S.rows.find(r => r[0] === 'הודעת תאריך אספקה אחרי (דקות)')[1], 7, 'value kept');
 assert.strictEqual(SN().filter(x => x === 'הודעת תאריך אספקה אחרי (דקות)').length, 1, 'once');
+// === diagnosis menu: dueDateCheck_ explains why nothing was sent
+{ const rc = order({}); editCell(rc, 'סטטוס', 'שולם', 'אושר');
+  set(rc, 'תאריך אספקה', ''); let L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.startsWith('✗ אין תאריך')), L.join('|'));
+  set(rc, 'תאריך אספקה', new Date(2027, 4, 5, 14, 0)); L = ctx.dueDateCheck_(rc);
+  assert.ok(!L.some(l => l.startsWith('✗')), L.join('|')); assert.ok(L.some(l => l.startsWith('⚠') && l.includes('יישלח מייל')), L.join('|'));
+  set(rc, 'אימייל', ''); L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.startsWith('✗ עמודה "עדכונים')), L.join('|')); set(rc, 'אימייל', 'dana@gmail.com');
+  set(rc, 'תאריך אספקה שנשלח ללקוח', new Date(2027, 4, 5, 14, 0)); L = ctx.dueDateCheck_(rc);
+  assert.ok(L.some(l => l.startsWith('✗ התאריך הזה כבר נשלח')), L.join('|'));
+  set(rc, 'סטטוס', 'נמסר'); L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.startsWith('✗ סטטוס')), L.join('|')); }
 console.log('gas_mock_test24: all OK');
 `);

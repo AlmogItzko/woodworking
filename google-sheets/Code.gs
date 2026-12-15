@@ -243,6 +243,7 @@ function onOpen() {
     .addItem('פתיחת תיקיות תמונות להזמנות פתוחות', 'photoFoldersNow')
     .addItem('תזכורת תשלום ללקוח (שורה מסומנת)', 'paymentReminderForSelectedRow')
     .addItem('תזכורת איסוף ללקוח (שורה מסומנת)', 'pickupReminderForSelectedRow')
+    .addItem('בדיקת הודעת תאריך אספקה (שורה מסומנת)', 'dueDateCheckForSelectedRow')
     .addItem('עדכון דחיפות עכשיו', 'refreshOrdersNow')
     .addItem('יצירת תצוגות סינון להזמנות', 'orderFilterViewsNow')
     .addItem('הזמנות: תצוגה מקוצרת (קיפול עמודות נדירות)', 'compactViewNow')
@@ -2178,9 +2179,56 @@ function queueDueEmail_(sh, row) {
   PropertiesService.getScriptProperties().setProperty('DUE_EDIT_' + id, String(Date.now()));
   const wait = dueWait_();
   if (wait === 0) { sendDueDateEmails(); return true; }
-  const waiting = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendDueDateEmails'; });
-  if (!waiting) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(wait * 60 * 1000 + 30 * 1000).create();
+  // טריגר ישן שכבר רץ (או נתקע) נשאר ברשימה ומונע טריגר חדש → מוחקים תמיד ויוצרים חדש
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendDueDateEmails') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(wait * 60 * 1000 + 30 * 1000).create();
   return true;
+}
+/** תפריט: למה הודעת תאריך האספקה לא נשלחה לשורה המסומנת, ואפשרות לשלוח עכשיו. */
+function dueDateCheckForSelectedRow() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SHEETS.ORDERS) return safeAlert_('יש לעמוד על שורה בלשונית "' + SHEETS.ORDERS + '".');
+  const row = sh.getActiveRange().getRow();
+  if (row < 2) return safeAlert_('יש לעמוד על שורה של הזמנה.');
+  const lines = dueDateCheck_(row);
+  const ui = SpreadsheetApp.getUi();
+  const ok = lines.every(function (l) { return l.indexOf('✗') !== 0; });
+  const txt = lines.join('\n') + (ok ? '\n\nהכול תקין. לשלוח ללקוח עכשיו?' : '\n\nתקנו את השורות עם ✗ ונסו שוב.');
+  if (!ok) return safeAlert_(txt);
+  if (ui.alert('בדיקת תאריך אספקה', txt, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const id = String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim();
+  try { PropertiesService.getScriptProperties().deleteProperty('DUE_EDIT_' + id); } catch (e) {}
+  const sent = dueDateEmail_(row, true);
+  const log = String(SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS).getRange(row, COL['הודעות וואטסאפ']).getValue() || '').split('\n')[0];
+  safeAlert_(sent ? 'נשלח ✓' + (log ? '\n' + log : '') : 'לא נשלח ✗' + (log ? '\n' + log : ''));
+}
+/** רשימת הבדיקות (כל שורה מתחילה ב-✓ או ✗). נבדק בטסטים. */
+function dueDateCheck_(row) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
+  const r = sh.getRange(row, 1, 1, ORDER_HEADERS.length).getValues()[0];
+  const out = [], v = function (good, okText, badText) { out.push(good ? '✓ ' + okText : '✗ ' + badText); };
+  const st = orderCell_(r, 'סטטוס'), due = toDate_(r[COL['תאריך אספקה'] - 1]);
+  const told = toDate_(r[COL['תאריך אספקה שנשלח ללקוח'] - 1]);
+  const ch = channel_('delivery_date'), set = orderSettings_();
+  v(set.dueEmail, 'הגדרות: "מייל תאריך אספקה ללקוח" = כן', 'הגדרות: "מייל תאריך אספקה ללקוח" = לא (זה מכבה גם את הוואטסאפ)');
+  v(!!due, 'יש תאריך אספקה: ' + (due ? fmtDate_(due) : ''), 'אין תאריך אספקה בשורה (או שהוא לא תאריך תקין)');
+  v(DUE_EMAIL_STATUSES.indexOf(st) !== -1, 'סטטוס: ' + st, 'סטטוס "' + st + '": נשלח רק בסטטוס ' + DUE_EMAIL_STATUSES.join(' / '));
+  v(!(told && due && dayDiff_(told, due) === 0 && dueHour_(told) === dueHour_(due)), told ? 'תאריך אחר כבר נשלח (' + fmtDate_(told) + '), יישלח עדכון' : 'עוד לא נשלח תאריך ללקוח',
+    'התאריך הזה כבר נשלח ללקוח (עמודה "תאריך אספקה שנשלח ללקוח"). שנו את התאריך או השעה, או מחקו את התא הזה');
+  const mailOk = EMAIL_RE.test(orderCell_(r, 'אימייל').replace(/^'/, ''));
+  if (ch !== 'מייל') {
+    // בלי וואטסאפ תקין נשלח מייל במקומו → ⚠ (לא חוסם) כשיש מייל
+    const n0 = out.length;
+    v(set.whatsapp, 'הגדרות: "הודעות וואטסאפ ללקוח" = כן', 'הגדרות: "הודעות וואטסאפ ללקוח" = לא');
+    v(orderCell_(r, 'עדכונים בוואטסאפ') === 'כן', 'הלקוח סימן עדכונים בוואטסאפ', 'עמודה "עדכונים בוואטסאפ" לא "כן"');
+    v(String(orderCell_(r, 'שפה') || 'he') !== 'en', 'שפה: עברית', 'שפה: אנגלית (וואטסאפ רק בעברית)');
+    v(waPhone_(orderCell_(r, 'טלפון')).length >= 11, 'טלפון תקין', 'טלפון חסר או לא תקין');
+    v(!!kapsoKey_(), 'יש מפתח Kapso', 'חסר KAPSO_API_KEY ב-Script Properties');
+    if (mailOk) for (let i = n0; i < out.length; i++) if (out[i].indexOf('✗') === 0) out[i] = '⚠' + out[i].slice(1) + ' → יישלח מייל במקום וואטסאפ';
+  }
+  if (ch !== 'וואטסאפ' || !waRowReady_(r, 'delivery_date')) v(mailOk, 'יש מייל תקין', 'אין מייל תקין ללקוח');
+  out.push('ערוץ: ' + ch);
+  return out;
 }
 /** האם לשלוח עכשיו? null = לא, 'new' = תאריך ראשון, 'changed' = התאריך השתנה. נבדק בטסטים. */
 function dueEmailKind(r) {
@@ -2935,6 +2983,7 @@ function sendMorningSummary_(reminded, pickupReminded) {
 function dailyOrders() {
   try { refreshOrders_(); } catch (e) { console.error(e); }
   try { sendThanksDue(); } catch (e) { console.error(e); }   // גיבוי, אם טריגר התודה לא רץ
+  try { sendDueDateEmails(); } catch (e) { console.error(e); }   // גיבוי, אם טריגר תאריך האספקה לא רץ
   const set = orderSettings_(), reminded = [], pickupReminded = [];
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
