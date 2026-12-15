@@ -178,6 +178,9 @@ assert.strictEqual(SN().filter(x => x === 'הודעת תאריך אספקה אח
   set(rc, 'אימייל', ''); L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.startsWith('✗ עמודה "עדכונים')), L.join('|')); set(rc, 'אימייל', 'dana@gmail.com');
   set(rc, 'תאריך אספקה שנשלח ללקוח', new Date(2027, 4, 5, 14, 0)); L = ctx.dueDateCheck_(rc);
   assert.ok(L.some(l => l.startsWith('✗ התאריך הזה כבר נשלח')), L.join('|'));
+  set(rc, 'תאריך אספקה שנשלח ללקוח', ''); set(rc, 'תאריך אספקה', 'יום רביעי\\n16/12/2026\\nבשעה 19'); L = ctx.dueDateCheck_(rc);
+  assert.ok(!L.some(l => l.startsWith('✗')), L.join('|')); assert.ok(cell(rc, 'תאריך אספקה') instanceof Date || String(cell(rc, 'תאריך אספקה')).includes('2026'), 'text date fixed');
+  set(rc, 'תאריך אספקה', 'מחר'); L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.includes('"מחר"')), L.join('|'));
   set(rc, 'סטטוס', 'נמסר'); L = ctx.dueDateCheck_(rc); assert.ok(L.some(l => l.startsWith('✗ סטטוס')), L.join('|')); }
 console.log('gas_mock_test24: all OK');
 `);

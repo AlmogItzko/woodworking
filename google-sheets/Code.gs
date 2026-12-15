@@ -706,7 +706,7 @@ function onStatusEdit(e) {
   if (multiRowEdit_(sh, e.range)) return;
   if (e.range.getRow() < 2) return;
   if (e.range.getColumn() === COL['הערות פנימיות']) { try { dateNewNote_(e.range, e.oldValue, e.value); } catch (err) { console.error(err); } return; }
-  if (e.range.getColumn() === COL['תאריך אספקה']) { try { queueDueEmail_(sh, e.range.getRow()); } catch (err) { console.error(err); } }
+  if (e.range.getColumn() === COL['תאריך אספקה']) { try { fixDueCell_(e.range); queueDueEmail_(sh, e.range.getRow()); } catch (err) { console.error(err); } }
   if (e.range.getColumn() === COL['תאריך אספקה'] || e.range.getColumn() === COL['אופן קבלה'] || e.range.getColumn() === COL['הוחזר']) { try { refreshOrderRow_(sh, e.range.getRow()); } catch (err) { console.error(err); } return; }
   if (e.range.getColumn() !== COL['סטטוס']) return;
   const row = e.range.getRow(), value = String(e.value || ''), old = e.oldValue === undefined || e.oldValue === null ? '' : String(e.oldValue);
@@ -2020,9 +2020,21 @@ function money_(x) { return '₪' + Math.round(Number(x) || 0).toLocaleString('e
 function toDate_(v) {
   if (v instanceof Date) return isNaN(v) ? null : v;
   const s = String(v === null || v === undefined ? '' : v).trim();
-  let m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/); if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+  // גם עם שם יום לפני ("יום ג׳ 22/12/2026 14:00"), שנה בשתי ספרות, "בשעה", ושעה בלי דקות ("14")
+  let m = s.match(/(?:^|[^\d])(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?![\d])(?:[^\d]{1,8}?(\d{1,2})(?::(\d{2}))?(?![\d\/.]))?/);
+  if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], h = m[4] === undefined ? 0 : +m[4], mi = +(m[5] || 0);
+    if (+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31 && h < 24 && mi < 60) return new Date(y, +m[2] - 1, +m[1], h, mi); }
   m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
   return null;
+}
+/** תאריך אספקה שהוקלד כטקסט (למשל "ג׳ 22/12/2026 14:00") → תאריך אמיתי בתא. */
+function fixDueCell_(range) {
+  const v = range.getValue();
+  if (v instanceof Date || String(v || '').trim() === '') return false;
+  const d = toDate_(v);
+  if (!d) return false;
+  range.setValue(d).setNumberFormat(DUE_FORMAT);
+  return true;
 }
 /** כמה ימים (לפי לוח השנה) מ-a עד b. b מחר = 1, b אתמול = -1. */
 function dayDiff_(a, b) { return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); }
@@ -2211,7 +2223,9 @@ function dueDateCheck_(row) {
   const told = toDate_(r[COL['תאריך אספקה שנשלח ללקוח'] - 1]);
   const ch = channel_('delivery_date'), set = orderSettings_();
   v(set.dueEmail, 'הגדרות: "מייל תאריך אספקה ללקוח" = כן', 'הגדרות: "מייל תאריך אספקה ללקוח" = לא (זה מכבה גם את הוואטסאפ)');
-  v(!!due, 'יש תאריך אספקה: ' + (due ? fmtDate_(due) : ''), 'אין תאריך אספקה בשורה (או שהוא לא תאריך תקין)');
+  const rawDue = String(r[COL['תאריך אספקה'] - 1] === null || r[COL['תאריך אספקה'] - 1] === undefined ? '' : r[COL['תאריך אספקה'] - 1]).trim();
+  if (due && !(r[COL['תאריך אספקה'] - 1] instanceof Date)) { try { fixDueCell_(sh.getRange(row, COL['תאריך אספקה'])); } catch (e) {} }
+  v(!!due, 'יש תאריך אספקה: ' + (due ? dueText_(due) : ''), rawDue ? 'בתא "תאריך אספקה" כתוב "' + rawDue + '", וזה לא מזוהה כתאריך. כתבו למשל 22/12/2026 14:00' : 'אין תאריך אספקה בשורה');
   v(DUE_EMAIL_STATUSES.indexOf(st) !== -1, 'סטטוס: ' + st, 'סטטוס "' + st + '": נשלח רק בסטטוס ' + DUE_EMAIL_STATUSES.join(' / '));
   v(!(told && due && dayDiff_(told, due) === 0 && dueHour_(told) === dueHour_(due)), told ? 'תאריך אחר כבר נשלח (' + fmtDate_(told) + '), יישלח עדכון' : 'עוד לא נשלח תאריך ללקוח',
     'התאריך הזה כבר נשלח ללקוח (עמודה "תאריך אספקה שנשלח ללקוח"). שנו את התאריך או השעה, או מחקו את התא הזה');
