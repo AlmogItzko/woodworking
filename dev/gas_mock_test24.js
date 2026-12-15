@@ -162,5 +162,13 @@ editCell(r8, 'תאריך אספקה', new Date(2027, 2, 4), '');
 const tg = triggers.find(t => t.getHandlerFunction() === 'sendDueDateEmails');
 assert.ok(tg && tg.ms >= 2 * 60000 && tg.ms < 3 * 60000, '2 minutes → trigger ~2.5 min: ' + (tg && tg.ms));
 assert.strictEqual(sent.length, 0, 'not yet');
+// === 8. 'הודעת תאריך אספקה אחרי (דקות)' sits right under 'ערוץ: תאריך אספקה' (also when an older sheet had it at the end)
+const SN = () => S.rows.map(r => r[0]);
+assert.strictEqual(SN().indexOf('הודעת תאריך אספקה אחרי (דקות)'), SN().indexOf('ערוץ: תאריך אספקה') + 1, 'placed under the channel row');
+const moved = S.rows.splice(SN().indexOf('הודעת תאריך אספקה אחרי (דקות)'), 1)[0]; moved[1] = 7; S.rows.push(moved);
+ctx.setup();
+assert.strictEqual(SN().indexOf('הודעת תאריך אספקה אחרי (דקות)'), SN().indexOf('ערוץ: תאריך אספקה') + 1, 'setup moves it back');
+assert.strictEqual(S.rows.find(r => r[0] === 'הודעת תאריך אספקה אחרי (דקות)')[1], 7, 'value kept');
+assert.strictEqual(SN().filter(x => x === 'הודעת תאריך אספקה אחרי (דקות)').length, 1, 'once');
 console.log('gas_mock_test24: all OK');
 `);

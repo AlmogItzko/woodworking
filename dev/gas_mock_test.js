@@ -10,6 +10,7 @@ Sheet.prototype = {
   getLastRow() { return this.rows.length; }, getLastColumn() { return Math.max(0, ...this.rows.map(r => r.length)); },
   appendRow(r) { this.rows.push(r.slice()); return this; }, deleteColumn(c) { this.rows.forEach(r => r.splice(c - 1, 1)); return this; },
   // Apps Script semantics: destination = insert-before position, counted before the move
+  moveRows(range, dest) { const r0 = range.getRow(), n = range.getNumRows(); const cut = this.rows.splice(r0 - 1, n); this.rows.splice(dest > r0 ? dest - 1 - n : dest - 1, 0, ...cut); return this; },
   moveColumns(range, dest) { const c = range.getColumn(), n = range.getNumColumns(), w = this.getLastColumn(); this.rows.forEach(r => { while (r.length < w) r.push(''); const cut = r.splice(c - 1, n); r.splice(dest > c ? dest - 1 - n : dest - 1, 0, ...cut); }); return this; },
   // column groups (compact view): depth per column, collapsed flag
   setFrozenColumns(n) { this.frozenCols = n; return this; },
