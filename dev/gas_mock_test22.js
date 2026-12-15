@@ -60,7 +60,7 @@ assert.ok(rules[0].calls.some(c => c[0] === 'setRanges' && c[1][0].getColumn() =
 assert.ok(rules.some(r => r.calls.some(c => c[1] && String(c[1]).includes('📅'))) && rules.some(r => r.calls.some(c => c[1] && String(c[1]).includes('💸'))), 'urgency colours for 📅 and 💸');
 
 // === 4. weekday on the delivery date
-assert.strictEqual(formats[C('תאריך אספקה')], 'ddd dd/MM/yyyy', 'delivery date cell shows the weekday');
+assert.strictEqual(formats[C('תאריך אספקה')], 'ddd dd/MM/yyyy HH:mm', 'delivery date cell shows the weekday');
 assert.strictEqual(ctx.dayDate_(new Date(2026, 11, 20)), 'יום א׳ 2026-12-20'.replace('2026-12-20', ctx.fmtDate_(new Date(2026, 11, 20))), 'Sunday');
 assert.ok(ctx.dayDate_(new Date(2026, 11, 26)).startsWith('שבת'), 'Saturday');
 

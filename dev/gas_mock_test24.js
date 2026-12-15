@@ -133,5 +133,20 @@ assert.ok(/href="tel:0501234567">📞<\\/a>/.test(li('SH-L')) && /wa\\.me\\/9725
 assert.ok(/tel:0527654321/.test(li('SH-P')) && /WhatsApp<\\/a>/.test(li('SH-P')), 'payment line');
 assert.ok(/tel:0541111111/.test(li('SH-K')) && /about%20order%20SH-K/.test(li('SH-K')), 'pickup line, English message');
 assert.ok(!/tel:053/.test(ms.html), 'in-work line: no links');
+// === 6. estimated hour on the delivery date
+const d14 = new Date(2027, 0, 10, 14, 0), d0 = new Date(2027, 0, 10);
+assert.strictEqual(ctx.dueHour_(d14), '14:00'); assert.strictEqual(ctx.dueHour_(d0), '', 'midnight = no hour');
+assert.ok(ctx.dueText_(d14).endsWith('10/01/2027 בשעה 14:00'), ctx.dueText_(d14)); assert.ok(!/בשעה/.test(ctx.dueText_(d0)));
+assert.ok(/ at 14:00$/.test(ctx.dueText_(d14, true)));
+const td = ctx.toDate_('20/12/2026 09:30'); assert.ok(td && td.getHours() === 9 && td.getMinutes() === 30 && td.getDate() === 20, 'text with hour');
+assert.strictEqual(ctx.toDate_('20/12/2026').getHours(), 0);
+assert.strictEqual(vm.runInContext('DUE_FORMAT', ctx), 'ddd dd/MM/yyyy HH:mm');
+const r6 = order({}); set(r6, 'סטטוס', 'בייצור'); set(r6, 'תאריך אספקה', d0); set(r6, 'תאריך אספקה שנשלח ללקוח', d0);
+assert.strictEqual(ctx.dueEmailKind(RW(r6)), null, 'same day, no hour → nothing new');
+set(r6, 'תאריך אספקה', d14); assert.strictEqual(ctx.dueEmailKind(RW(r6)), 'changed', 'hour added → update');
+sent.length = 0; assert.ok(ctx.dueDateEmail_(r6, false)); assert.ok(/בשעה 14:00/.test(sent[0].subj + sent[0].html), 'email shows the hour');
+assert.strictEqual(ctx.dueEmailKind(RW(r6)), null, 'told with hour → nothing new');
+const ms6 = ctx.morningSummary([row({ 'מספר הזמנה': 'SH-H', 'שם': 'נוי', 'מוצר': 'מיטה', 'סטטוס': 'בייצור', 'תאריך אספקה': new Date(2026, 11, 13, 11, 30) })], new Date(2026, 11, 12, 7), 2, '', [], {});
+assert.ok(/מחר 11:30/.test(ms6.html), 'morning email: מחר 11:30');
 console.log('gas_mock_test24: all OK');
 `);

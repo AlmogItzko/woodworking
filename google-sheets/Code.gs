@@ -198,7 +198,7 @@ function setup() {
   } catch (e) { console.error(e); }
   ['תאריך אושר', 'תאריך שולם', 'תאריך בייצור', 'תאריך מוכן למשלוח', 'תאריך נמסר', 'תזכורת תשלום נשלחה', 'מייל מוכן נשלח', 'תזכורת איסוף נשלחה', 'מייל ביטול נשלח', 'הודעת תודה נשלחה']
     .forEach(function (h) { orders.getRange(2, COL[h], 999, 1).setNumberFormat('dd/MM/yyyy HH:mm'); });
-  orders.getRange(2, COL['תאריך אספקה שנשלח ללקוח'], 999, 1).setNumberFormat('dd/MM/yyyy');
+  orders.getRange(2, COL['תאריך אספקה שנשלח ללקוח'], 999, 1).setNumberFormat('dd/MM/yyyy HH:mm');
 
   const st = getOrCreate_(ss, SHEETS.SETTINGS, ['הגדרה', 'ערך', 'הסבר']);
   st.setFrozenRows(1); st.setColumnWidth(1, 190); st.setColumnWidth(2, 420); st.setColumnWidth(3, 520);
@@ -1332,7 +1332,7 @@ function createWorkOrder_(row) {
     o.qty > 1 ? ['כמות', o.qty + ' יחידות (הכמויות למטה כבר לכל היחידות)'] : null,
     ['לקוח', o.name + ' · ' + o.phone + (o.city ? ' · ' + o.city : '')],
     ['תאריך הזמנה', fmtDate_(o.date)],
-    ['תאריך אספקה', o.due ? fmtDate_(o.due) : 'לקבוע'],
+    ['תאריך אספקה', toDate_(o.due) ? dueText_(toDate_(o.due)) : (o.due ? fmtDate_(o.due) : 'לקבוע')],
     ['מידות סופיות', o.L + ' × ' + o.W + ' × ' + o.H + ' ס"מ (אורך × עומק × גובה)'],
     ['אופן קבלה', o.delivery === 'איסוף עצמי' ? 'איסוף עצמי מהסדנה' : 'משלוח · ' + (o.zone || 'לתאם')],
     ['הרכבה', o.assembly ? 'כן, להרכיב אצל הלקוח' : 'לא · לשלוח כקיט עם הוראות הרכבה'],
@@ -1866,7 +1866,7 @@ function orderStatus(id, phone) {
     // תאריך שהוקלד כטקסט (20/12/2026) נקרא גם הוא, כמו בעמודת הדחיפות
     const iso = function (v) { const d = toDate_(v); return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : ''; };
     return { ok: true, id: id, status: step, steps: PUBLIC_STEPS, product: withQty_(String(r[COL['מוצר'] - 1] || '').replace(/^'/, ''), r[COL['כמות'] - 1]), date: iso(r[COL['תאריך'] - 1]),
-      due: iso(r[COL['תאריך אספקה'] - 1]), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
+      due: iso(r[COL['תאריך אספקה'] - 1]), dueHour: dueHour_(toDate_(r[COL['תאריך אספקה'] - 1])), pickup: String(r[COL['אופן קבלה'] - 1]) === 'איסוף עצמי' };
   }
   return { ok: false, reason: 'notfound' };
 }
@@ -1990,7 +1990,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // הזמנה ששולמה / בייצור בלי "תאריך אספקה": התא אדום ו"דחיפות" = "📅 לקבוע תאריך אספקה"
 const NEEDS_DUE_STATUSES = ['שולם', 'בייצור'];
 // "תאריך אספקה" עם היום בשבוע (בגיליון בעברית: "יום א׳ 20/12/2026")
-const DUE_FORMAT = 'ddd dd/MM/yyyy';
+// תאריך אספקה עם יום ושעה משוערת: "יום א׳ 20/12/2026 14:00". 00:00 = בלי שעה (לא נאמר ללקוח).
+const DUE_FORMAT = 'ddd dd/MM/yyyy HH:mm';
 const HE_DAYS = ['יום א׳', 'יום ב׳', 'יום ג׳', 'יום ד׳', 'יום ה׳', 'יום ו׳', 'שבת'];
 /** 20/12/2026 → "יום א׳ 20/12/2026" (לפי אזור הזמן של הסקריפט) */
 function dayDate_(d) {
@@ -1999,13 +2000,24 @@ function dayDate_(d) {
   try { const u = Number(Utilities.formatDate(d, Session.getScriptTimeZone(), 'u')); if (u >= 1 && u <= 7) wd = u % 7; } catch (e) { /* no time zone */ }
   return HE_DAYS[wd] + ' ' + fmtDate_(d);
 }
+/** שעה משוערת "14:00" אם יש בתאריך שעה (לא 00:00), אחרת ''. */
+function dueHour_(d) {
+  if (!(d instanceof Date) || (d.getHours() === 0 && d.getMinutes() === 0)) return '';
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+/** "יום א׳ 20/12/2026 בשעה 14:00" (או בלי השעה). */
+function dueText_(d, en) {
+  const h = dueHour_(d);
+  if (en) { let t; try { t = Utilities.formatDate(d, Session.getScriptTimeZone(), 'EEEE dd/MM/yyyy'); } catch (e) { t = fmtDate_(d); } return t + (h ? ' at ' + h : ''); }
+  return dayDate_(d) + (h ? ' בשעה ' + h : '');
+}
 function money_(x) { return '₪' + Math.round(Number(x) || 0).toLocaleString('en-US'); }
 
 /** תאריך מתא (Date או טקסט dd/MM/yyyy או yyyy-MM-dd) → Date, או null */
 function toDate_(v) {
   if (v instanceof Date) return isNaN(v) ? null : v;
   const s = String(v === null || v === undefined ? '' : v).trim();
-  let m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  let m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/); if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
   m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
   return null;
 }
@@ -2167,7 +2179,7 @@ function dueEmailKind(r) {
   const due = toDate_(r[COL['תאריך אספקה'] - 1]);
   if (!due) return null;
   const told = toDate_(r[COL['תאריך אספקה שנשלח ללקוח'] - 1]);
-  if (told && dayDiff_(told, due) === 0) return null;
+  if (told && dayDiff_(told, due) === 0 && dueHour_(told) === dueHour_(due)) return null;   // אותו יום ואותה שעה = כבר נאמר
   return told ? 'changed' : 'new';
 }
 /** רץ מהטריגר: שולח לכל הזמנה שהתאריך שלה נערך לפני 5 דקות לפחות. עריכה טרייה יותר → טריגר נוסף. */
@@ -2199,14 +2211,14 @@ function dueDateEmail_(row, manual) {
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
   const pickup = String(o.delivery || '') === 'איסוף עצמי';
   let when;
-  try { when = he ? dayDate_(due) : Utilities.formatDate(due, Session.getScriptTimeZone(), 'EEEE dd/MM/yyyy'); } catch (e) { when = fmtDate_(due); }
+  try { when = dueText_(due, !he); } catch (e) { when = fmtDate_(due); }
   const title = he ? (kind === 'changed' ? 'עדכון: ' : '') + (pr || 'ההזמנה') + ' ' + (pickup ? 'יהיה מוכן לאיסוף' : 'יהיה מוכן') + ' בסביבות ' + when
     : (kind === 'changed' ? 'Update: ' : '') + 'your ' + (pr || 'order') + ' should be ready around ' + when;
   const body = he ? 'שלום ' + o.name + ', ' + (kind === 'changed' ? 'התאריך עודכן: ' : '') + 'לפי התכנון ההזמנה ' + o.id + ' תהיה מוכנה' + (pickup ? ' לאיסוף מהסדנה' : '') + ' בסביבות ' + when + '.'
     : 'Hi ' + o.name + ', ' + (kind === 'changed' ? 'the date has changed: ' : '') + 'order ' + o.id + ' is planned to be ready' + (pickup ? ' for pickup at the workshop' : '') + ' around ' + when + '.';
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   let viaWa = false;
-  try { viaWa = waSendFor_(o, 'delivery_date', [o.name, o.id, dayDate_(due)]); } catch (e) { console.error(e); }
+  try { viaWa = waSendFor_(o, 'delivery_date', [o.name, o.id, dueText_(due)]); } catch (e) { console.error(e); }
   if (viaWa) { sh.getRange(row, COL['תאריך אספקה שנשלח ללקוח']).setValue(due); return true; }
   if (!EMAIL_RE.test(String(o.email || ''))) return false;
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
@@ -2814,7 +2826,7 @@ function morningSummary(rows, now, days, sheetUrl, reminded, opts) {
   pickups.forEach(function (it) { const since = toDate_(it.r[COL['תאריך מוכן למשלוח'] - 1]) || toDate_(it.r[COL['מייל מוכן נשלח'] - 1]); it.wait = since ? dayDiff_(since, now) : null; });
   const workplans = items.filter(function (it) { return workplanMissing(it.r, now); });
   const archiveCount = archiveReminderCount(rows, now);
-  const dueText = function (it) { const d = dayDiff_(now, it.due); return d < 0 ? 'באיחור ' + daysWord_(-d) : d === 0 ? 'היום' : d === 1 ? 'מחר' : dayDate_(it.due) + ' (בעוד ' + daysWord_(d) + ')'; };
+  const dueText = function (it) { const d = dayDiff_(now, it.due), h = dueHour_(it.due) ? ' ' + dueHour_(it.due) : ''; return d < 0 ? 'באיחור ' + daysWord_(-d) : d === 0 ? 'היום' + h : d === 1 ? 'מחר' + h : dayDate_(it.due) + h + ' (בעוד ' + daysWord_(d) + ')'; };
   const sections = [
     ['💸 בוטלו אחרי תשלום: להחזיר כסף', refunds, function (it) { return line(it, 'להחזיר ' + money_(it.amount) + ' · למלא "הוחזר" כשהוחזר'); }],
     ['🔴 באיחור', late, function (it) { return line(it, dueText(it) + ' · ' + it.status) + contact(it); }],
@@ -3244,7 +3256,7 @@ function colorStatuses_(sh) {
     sh.getRange(1, COL['סטטוס']).setNote('צבע השורה לפי הסטטוס:\n' + STATUS_COLORS.map(function (s) { return s[0] + ': ' + STATUS_COLOR_NAMES[s[0]]; }).join('\n'));
     sh.getRange(1, COL['דחיפות']).setNote('מתעדכן לבד (בכל שינוי סטטוס / תאריך אספקה, וכל בוקר). הצבע מופיע גם על מספר ההזמנה.\n' +
       '🔴 באיחור, או תאריך האספקה בעוד 3 ימים או פחות\n💸 שולם ובוטל: להחזיר את הכסף (עד שממלאים "הוחזר")\n📅 שולם / בייצור בלי תאריך אספקה\n⏳ תקוע בשלב יותר מהמותר (לשונית הגדרות, "תקוע בשלב אחרי")\n⚠️ דף העבודה לא נוצר (עדיין "בהכנה…" אחרי 30 דקות): תפריט שורש → יצירת דף עבודה לשורה המסומנת\n🟠 תאריך האספקה השבוע (עד 7 ימים)\n🔵 הזמנה חדשה שעוד לא טופלה\n🚚 מוכן, משלוח: לתאם מועד\n⚪ ממתין ללקוח (תשלום / איסוף), עם מספר הימים ואם נשלחה תזכורת\nריק = בעבודה בלי לחץ זמן, או הסתיים');
-    sh.getRange(1, COL['תאריך אספקה']).setNote('מוצג עם היום בשבוע. תא אדום = ההזמנה שולמה / בייצור ועוד אין תאריך אספקה: לקבוע.');
+    sh.getRange(1, COL['תאריך אספקה']).setNote('יום, תאריך ושעה משוערת. להקליד למשל 20/12/2026 14:00 (בלי שעה = 00:00, ואז הלקוח מקבל רק את היום). תא אדום = ההזמנה שולמה / בייצור ועוד אין תאריך אספקה: לקבוע.');
     sh.getRange(1, COL['הוחזר']).setNote('להזמנה ששולמה ובוטלה: כותבים כאן את התאריך שבו הכסף הוחזר. עד אז "דחיפות" מראה "💸 להחזיר".');
   } catch (e) { /* notes are optional */ }
 }

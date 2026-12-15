@@ -14,7 +14,7 @@ async def main():
             u = route.request.url; asked.append(u)
             await asyncio.sleep(0.6)
             if 'action=status' in u and 'phone=054' in u and 'id=SH-2026-0007&' in u:
-                body = {'ok': True, 'id': 'SH-2026-0007', 'status': 'בייצור', 'steps': ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'], 'product': 'ספסל מרפסת', 'date': '2026-11-03', 'due': '2026-12-20', 'pickup': False}
+                body = {'ok': True, 'id': 'SH-2026-0007', 'status': 'בייצור', 'steps': ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'], 'product': 'ספסל מרפסת', 'date': '2026-11-03', 'due': '2026-12-20', 'dueHour': '14:00', 'pickup': False}
             elif 'action=status' in u: body = {'ok': False, 'reason': 'notfound'}
             else: body = {'ok': True}
             await route.fulfill(status=200, body=json.dumps(body), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
@@ -37,6 +37,7 @@ async def main():
                 check(('בייצור' in cur) if lang == 'he' else ('In the workshop' in cur), f'{lang} {vw}: current step = {cur.splitlines()[0]}')
                 check(await pg.evaluate("document.querySelectorAll('.status-steps .is-done').length") == 3, f'{lang} {vw}: 3 steps done')
                 check(('20 בדצמבר 2026' in res) if lang == 'he' else ('20 December 2026' in res), f'{lang} {vw}: due date shown')
+                check(('בשעה 14:00' in res) if lang == 'he' else ('at 14:00' in res), f'{lang} {vw}: estimated hour shown')
                 check(await pg.evaluate("document.activeElement.matches('[data-status-result]')"), f'{lang} {vw}: focus moves to the result')
                 check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), f'{lang} {vw}: no horizontal scroll')
                 await pg.evaluate("document.documentElement.style.scrollBehavior='auto'; scrollTo(0, 0)")
