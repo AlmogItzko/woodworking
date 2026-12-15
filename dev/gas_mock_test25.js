@@ -31,7 +31,7 @@ assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות ו�
 assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
 assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
 assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
-assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 10);
+assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 11);
 
 // === 2. consent saved
 let r1 = order({}); assert.strictEqual(cell(r1, 'עדכונים בוואטסאפ'), 'כן');
@@ -235,5 +235,47 @@ calls.length = 0; rl = ctx.waSendTemplate_('050-7777777', 'x', ['a']);
 assert.ok(!rl.ok && calls.length === 1, 'other errors: no language retries');
 calls.length = 0; rl = ctx.waSendTemplate_('054-5410844', 'x', ['a']);
 assert.ok(!rl.ok && calls.length === 0 && /מספר הוואטסאפ של העסק/.test(rl.error), 'business number refused before calling');
+// === 11. 'בייצור' with a workshop photo (template with an image header) + 'more photos in your email'
+P.KAPSO_API_KEY = 'test-key'; P.WA_TEMPLATE_LANG = 'he';
+const up = [], msgs = []; let uploadOk = true;
+ctx.UrlFetchApp = { fetch: (url, o) => {
+  if (url.endsWith('/media')) { up.push({ url, o }); return { getResponseCode: () => uploadOk ? 200 : 400, getContentText: () => JSON.stringify(uploadOk ? { id: 'MEDIA1' } : { error: { message: 'bad file' } }) }; }
+  const p = JSON.parse(o.payload); msgs.push(p); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ messages: [{ id: 'wamid.P' }] }) }; } };
+const img = (name, type, mb) => ({ name, blob: { getContentType: () => type, getBytes: () => ({ length: Math.round(mb * 1048576) }), getName: () => name } });
+let photos = [];
+ctx.folderPhotos_ = () => photos;
+const prodRun = (setup) => { const r = order({}); setup && setup(r); up.length = 0; msgs.length = 0; sent.length = 0; editCell(r, 'סטטוס', 'בייצור', 'שולם'); return r; };
+const photoMails = () => customerMails().filter(x => /בעבודה|התחלנו לבנות/.test(x.subj));
+// default channel שניהם, 3 photos: WhatsApp with photo 1 + 'more in email', and the photo email
+photos = [img('1.jpg', 'image/jpeg', 1), img('2.jpg', 'image/jpeg', 1), img('3.jpg', 'image/jpeg', 1)];
+let p1 = prodRun();
+assert.strictEqual(up.length, 1); assert.ok(up[0].url.endsWith('/1507926579069632/media') && up[0].o.headers['X-API-Key'] === 'test-key' && up[0].o.payload.messaging_product === 'whatsapp' && up[0].o.payload.file, 'upload');
+let pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo'); assert.ok(pm, 'photo template');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(pm.template.components[0])), { type: 'header', parameters: [{ type: 'image', image: { id: 'MEDIA1' } }] });
+assert.strictEqual(pm.template.components[1].parameters[3].text, 'עוד תמונות מחכות לך במייל.');
+assert.ok(!msgs.some(m => m.template.name === 'shoresh_in_production'), 'not also the text one');
+assert.strictEqual(photoMails().length, 1, 'photo email sent too'); assert.ok(cell(p1, 'הודעות וואטסאפ').includes('בייצור + תמונה ✓'));
+// once only
+msgs.length = 0; editCell(p1, 'סטטוס', 'בייצור', 'בייצור'); assert.strictEqual(msgs.length, 0, 'only once');
+// channel וואטסאפ, 1 photo: no email needed
+setS('ערוץ: בייצור', 'וואטסאפ'); photos = [img('1.jpg', 'image/jpeg', 1)];
+prodRun();
+pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo');
+assert.strictEqual(pm.template.components[1].parameters[3].text, 'נשלח עוד עדכונים בהמשך.'); assert.strictEqual(photoMails().length, 0, 'one photo, WhatsApp only → no email');
+// channel וואטסאפ, 3 photos: email still sent (it was promised)
+photos = [img('1.jpg', 'image/jpeg', 1), img('2.jpg', 'image/jpeg', 1), img('3.jpg', 'image/jpeg', 1)];
+prodRun(); assert.strictEqual(photoMails().length, 1, 'more photos → email');
+// no photos → plain text template
+photos = []; prodRun();
+assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production') && up.length === 0, 'no photo → text template');
+// too big / wrong type skipped; upload failure → text template
+photos = [img('big.jpg', 'image/jpeg', 6), img('x.heic', 'image/heic', 1)]; prodRun();
+assert.strictEqual(up.length, 0, 'nothing suitable to upload'); assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production'));
+photos = [img('1.jpg', 'image/jpeg', 1)]; uploadOk = false; let p6 = prodRun();
+assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production') && !msgs.some(m => m.template.name === 'shoresh_in_production_photo'), 'upload failed → text template');
+assert.ok(cell(p6, 'הודעות וואטסאפ').includes('בייצור + תמונה ✗ העלאת התמונה'), cell(p6, 'הודעות וואטסאפ'));
+uploadOk = true; setS('ערוץ: בייצור', 'שניהם');
+// channel מייל: nothing on WhatsApp
+setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg', 1)]; prodRun(); assert.strictEqual(msgs.length + up.length, 0); setS('ערוץ: בייצור', 'שניהם');
 console.log('gas_mock_test25: all OK');
 `);

@@ -728,7 +728,7 @@ function onStatusEdit(e) {
   if (value === 'נמסר') { try { queueThanks_(sh, row); } catch (err) { console.error(err); } }
   if (String(e.value) === CONFIG.PRODUCTION_STATUS) {
     let byWa = false;
-    try { const o = readOrder_(row); byWa = waOnce_(o, 'production', [o.name, productShort_(o.product), o.id]); } catch (err) { console.error(err); }
+    try { byWa = waProduction_(readOrder_(row)); } catch (err) { console.error(err); }
     if (!byWa) productionUpdate_(row, false);   // ערוץ "וואטסאפ" שנשלח = בלי מייל התמונות
     return;
   }
@@ -2253,6 +2253,7 @@ const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי
   approved:         { name: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
   payment_reminder: { name: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
   production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מוצר', 'מספר הזמנה'] },
+  production_photo: { name: 'shoresh_in_production_photo', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
   delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
   ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
   ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר'] },
@@ -2266,7 +2267,7 @@ const WA_CHANNEL_ROWS = { received: 'ערוץ: התקבלה', approved: 'ערו�
   delivery_date: 'ערוץ: תאריך אספקה', ready: 'ערוץ: מוכן', pickup_reminder: 'ערוץ: תזכורת איסוף', cancelled: 'ערוץ: ביטול', thanks: 'ערוץ: תודה' };
 const WA_CHANNEL_DEFAULT = { received: 'שניהם', production: 'שניהם' };
 function channelOf(kind, map) {
-  const k = kind === 'ready_pickup' || kind === 'ready_delivery' ? 'ready' : kind;
+  const k = kind === 'ready_pickup' || kind === 'ready_delivery' ? 'ready' : kind === 'production_photo' ? 'production' : kind;
   const v = String((map || {})[WA_CHANNEL_ROWS[k]] === undefined ? '' : map[WA_CHANNEL_ROWS[k]]).trim();
   return WA_CHANNELS.indexOf(v) !== -1 ? v : (WA_CHANNEL_DEFAULT[k] || 'וואטסאפ');
 }
@@ -2280,9 +2281,11 @@ function waReady_(o, kind) { return (!kind || channel_(kind) !== 'מייל') && 
 function waRowReady_(r, kind) { return (!kind || channel_(kind) !== 'מייל') && waAllowed(orderSettings_().whatsapp, orderCell_(r, 'עדכונים בוואטסאפ') === 'כן', orderCell_(r, 'שפה'), orderCell_(r, 'טלפון'), !!kapsoKey_()); }
 /** פרמטר לתבנית: בלי שורות חדשות / טאבים / רווחים כפולים (חוקי Meta), לא ריק. */
 function waParam(v) { const t = String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim(); return (t || '-').slice(0, 900); }
-function waPayload(to, templateName, vars, lang) {
+function waPayload(to, templateName, vars, lang, imageId) {
+  const body = { type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: waParam(v) }; }) };
+  const components = imageId ? [{ type: 'header', parameters: [{ type: 'image', image: { id: imageId } }] }, body] : [body];
   return { messaging_product: 'whatsapp', recipient_type: 'individual', to: to, type: 'template',
-    template: { name: templateName, language: { code: lang || 'he' }, components: [{ type: 'body', parameters: vars.map(function (v) { return { type: 'text', text: waParam(v) }; }) }] } };
+    template: { name: templateName, language: { code: lang || 'he' }, components: components } };
 }
 /** קוד השפה של התבניות ב-Kapso. נבדק לבד: "he" קודם; אם WhatsApp עונה שהתבנית לא קיימת בשפה הזו (132001),
  *  מנסים את הבאות ברשימה, וזו שעבדה נשמרת (Script Properties → WA_TEMPLATE_LANG) לפעמים הבאות. */
@@ -2293,7 +2296,7 @@ function waLangOrder() {
   return saved ? [saved].concat(WA_LANGS.filter(function (l) { return l !== saved; })) : WA_LANGS.slice();
 }
 /** שליחת תבנית דרך Kapso → { ok, id, error } */
-function waSendTemplate_(phone, templateName, vars) {
+function waSendTemplate_(phone, templateName, vars, imageId) {
   const key = kapsoKey_();
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
   const to = waPhone_(phone);
@@ -2302,7 +2305,7 @@ function waSendTemplate_(phone, templateName, vars) {
   const langs = waLangOrder();
   let r = null;
   for (let i = 0; i < langs.length; i++) {
-    r = waPost_(key, to, templateName, vars, langs[i]);
+    r = waPost_(key, to, templateName, vars, langs[i], imageId);
     if (r.ok) {
       if (i > 0) { try { PropertiesService.getScriptProperties().setProperty('WA_TEMPLATE_LANG', langs[i]); } catch (e) { console.error(e); } }
       return r;
@@ -2312,11 +2315,11 @@ function waSendTemplate_(phone, templateName, vars) {
   r.error += ' (נוסו השפות: ' + langs.join(', ') + ')';
   return r;
 }
-function waPost_(key, to, templateName, vars, lang) {
+function waPost_(key, to, templateName, vars, lang, imageId) {
   let res;
   try {
     res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/messages', { method: 'post', contentType: 'application/json',
-      headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars, lang)), muteHttpExceptions: true });
+      headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars, lang, imageId)), muteHttpExceptions: true });
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   const code = res.getResponseCode();
   let j = {};
@@ -2355,6 +2358,44 @@ function waOnce_(o, kind, vars) {
   const label = WA_TEMPLATES[kind].label;
   if (String(o.waLog || '').split('\n').some(function (l) { return l.indexOf(' ' + label + ' ✓') !== -1; })) return false;
   return waSendFor_(o, kind, vars);
+}
+/** "בייצור" בוואטסאפ: עם תמונה אחת מתיקיית ההזמנה (תבנית עם תמונה) + "עוד תמונות מחכות לך במייל" כשיש עוד;
+ *  בלי תמונה מתאימה (או אם השליחה עם התמונה נכשלה) → התבנית הרגילה בלי תמונה. פעם אחת להזמנה.
+ *  true = לא צריך את מייל התמונות (ערוץ "וואטסאפ", נשלח, ואין עוד תמונות שהובטחו במייל). */
+const WA_IMAGE_MAX_MB = 5;
+function waProduction_(o) {
+  const log = String(o.waLog || '');
+  if (/ בייצור( \+ תמונה)? ✓/.test(log)) return false;
+  const ch = channel_('production');
+  if (ch === 'מייל' || !waReady_(o)) return false;
+  let files = [];
+  try { files = folderPhotos_(o); } catch (e) { console.error(e); }
+  const pick = files.filter(function (f) { const t = String(f.blob.getContentType()); return /^image\/(jpe?g|png)$/.test(t) && f.blob.getBytes().length <= WA_IMAGE_MAX_MB * 1048576; })[0];
+  const pr = productShort_(o.product);
+  if (pick) {
+    const more = files.length + photoUrls_(o.photos).length > 1 && EMAIL_RE.test(String(o.email || ''));
+    const up = waUploadImage_(pick.blob);
+    if (up.ok) {
+      const r = waSendTemplate_(o.phone, WA_TEMPLATES.production_photo.name, [o.name, pr, o.id, more ? 'עוד תמונות מחכות לך במייל.' : 'נשלח עוד עדכונים בהמשך.'], up.id);
+      try { waLog_(o, 'production_photo', r, true); } catch (e) { console.error(e); }
+      if (r.ok) { notify_('נשלחה הודעת וואטסאפ "בייצור" עם תמונה ל' + o.name + ' (' + o.id + ').'); return ch === 'וואטסאפ' && !more; }
+    } else { try { waLog_(o, 'production_photo', up, true); } catch (e) { console.error(e); } }
+  }
+  return waSendFor_(o, 'production', [o.name, pr, o.id]);
+}
+/** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
+function waUploadImage_(blob) {
+  const key = kapsoKey_();
+  if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
+  let res;
+  try {
+    res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/media', { method: 'post', headers: { 'X-API-Key': key },
+      payload: { messaging_product: 'whatsapp', type: String(blob.getContentType()), file: blob }, muteHttpExceptions: true });
+  } catch (e) { return { ok: false, error: 'העלאת התמונה: ' + String(e && e.message || e) }; }
+  let j = {};
+  try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) { j = {}; }
+  if (res.getResponseCode() < 300 && j.id) return { ok: true, id: String(j.id) };
+  return { ok: false, error: 'העלאת התמונה: ' + (j.error ? (j.error.message || JSON.stringify(j.error)) : 'HTTP ' + res.getResponseCode()) };
 }
 /** אופן התשלום כטקסט לתבנית: הקישור / הטקסט מהעמודה, או מההגדרות, או הודעה כללית. */
 function payText_(o) {
