@@ -148,5 +148,19 @@ sent.length = 0; assert.ok(ctx.dueDateEmail_(r6, false)); assert.ok(/בשעה 14
 assert.strictEqual(ctx.dueEmailKind(RW(r6)), null, 'told with hour → nothing new');
 const ms6 = ctx.morningSummary([row({ 'מספר הזמנה': 'SH-H', 'שם': 'נוי', 'מוצר': 'מיטה', 'סטטוס': 'בייצור', 'תאריך אספקה': new Date(2026, 11, 13, 11, 30) })], new Date(2026, 11, 12, 7), 2, '', [], {});
 assert.ok(/מחר 11:30/.test(ms6.html), 'morning email: מחר 11:30');
+// === 7. wait before the delivery-date message is a setting
+assert.ok(S.rows.some(r => r[0] === 'הודעת תאריך אספקה אחרי (דקות)' && Number(r[1]) === 5), 'setting row, default 5');
+assert.strictEqual(ctx.dueWaitMin(''), 5); assert.strictEqual(ctx.dueWaitMin('0'), 0); assert.strictEqual(ctx.dueWaitMin(12), 12); assert.strictEqual(ctx.dueWaitMin('abc'), 5); assert.strictEqual(ctx.dueWaitMin(-3), 5);
+S.rows.forEach(r => { if (r[0] === 'הודעת תאריך אספקה אחרי (דקות)') r[1] = 0; });
+const r7 = order({}); set(r7, 'סטטוס', 'בייצור'); sent.length = 0;
+editCell(r7, 'תאריך אספקה', new Date(2027, 2, 3, 10, 0), '');
+assert.strictEqual(sent.filter(x => x.to === 'dana@gmail.com').length, 1, '0 minutes → sent at once');
+S.rows.forEach(r => { if (r[0] === 'הודעת תאריך אספקה אחרי (דקות)') r[1] = 2; });
+triggers = triggers.filter(t => t.getHandlerFunction() !== 'sendDueDateEmails');
+const r8 = order({}); set(r8, 'סטטוס', 'בייצור'); sent.length = 0;
+editCell(r8, 'תאריך אספקה', new Date(2027, 2, 4), '');
+const tg = triggers.find(t => t.getHandlerFunction() === 'sendDueDateEmails');
+assert.ok(tg && tg.ms >= 2 * 60000 && tg.ms < 3 * 60000, '2 minutes → trigger ~2.5 min: ' + (tg && tg.ms));
+assert.strictEqual(sent.length, 0, 'not yet');
 console.log('gas_mock_test24: all OK');
 `);

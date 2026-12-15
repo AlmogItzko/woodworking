@@ -49,6 +49,7 @@ const SETTINGS_ROWS = [
   ['תקוע בשלב אחרי (ימים)', 'חדש 1, בבירור 3, שולם 3, בייצור 21', 'הזמנה שנשארת בשלב יותר ימים מהמספר: בעמודה "דחיפות" מופיע "⏳ תקוע 4 ימים ב-בבירור" (כתום), והיא מופיעה במייל הבוקר. כותבים: שלב ומספר, מופרדים בפסיקים. שלב שלא כתוב = בלי מגבלה. "חדש" ו"בבירור" נספרים מתאריך ההזמנה. ריק = לא לבדוק.'],
   ['אמצעי תשלום ברירת מחדל', '', 'מה שמופיע במייל "ההזמנה אושרה" ובתזכורת כשהעמודה "קישור לתשלום" ריקה. קישור (https://…) = כפתור "לתשלום מאובטח". טקסט, למשל "בביט למספר 054-5410844" = שורה "לתשלום: …" עם הסכום. ריק = ההודעה הרגילה (נשלח קישור לתשלום).'],
   ['תזכורת איסוף אחרי (ימים)', 4, 'הזמנה עם איסוף עצמי שהיא "מוכן למשלוח" כמה ימים ועוד לא נאספה: הלקוח מקבל מייל תזכורת אחד ("מחכה לך בסדנה"). נבדק כל בוקר. 0 = לא לשלוח.'],
+  ['הודעת תאריך אספקה אחרי (דקות)', 5, 'כמה דקות אחרי השינוי האחרון ב"תאריך אספקה" נשלחת ללקוח ההודעה עם התאריך. ההמתנה מאפשרת לתקן טעות בלי שהלקוח יקבל שתי הודעות. 0 = מיד (כל תיקון = הודעה נוספת).'],
   ['מייל תאריך אספקה ללקוח', 'כן', 'כן = כשממלאים או משנים "תאריך אספקה" בהזמנה ששולמה (שולם / בייצור / מוכן למשלוח), הלקוח מקבל מייל קצר עם התאריך, כ-5 דקות אחרי השינוי האחרון. התאריך המשוער שנכתב לבד ב"שולם" לא נשלח. לא = לא לשלוח.'],
   ['הודעות וואטסאפ ללקוח', 'לא', 'כן = עדכוני ההזמנה נשלחים ללקוח בוואטסאפ (דרך Kapso) במקום במייל, ללקוחות שסימנו "עדכונים בוואטסאפ" בטופס ושהזמינו בעברית. אם הוואטסאפ נכשל, נשלח מייל כרגיל. מייל "קיבלנו את ההזמנה" ותמונות מהסדנה ממשיכים להישלח גם במייל. להפעיל רק אחרי שכל התבניות אושרו ב-Kapso. לא = רק מייל.'],
   // ערוץ לכל שלב: וואטסאפ / מייל / שניהם (פועל רק כש"הודעות וואטסאפ ללקוח" = כן; אחרת הכול במייל)
@@ -2162,14 +2163,22 @@ function dateNewNote_(range, oldValue, value) {
 
 /* ======================= מייל ללקוח כשנקבע / משתנה תאריך אספקה ======================= */
 const DUE_EMAIL_STATUSES = ['שולם', 'בייצור', 'מוכן למשלוח'];
-const DUE_EMAIL_WAIT_MIN = 5;
-/** עריכה ידנית של "תאריך אספקה": נרשם, והמייל יוצא כעבור ~5 דקות מהשינוי האחרון (טעות שמתוקנת מהר לא נשלחת). */
+const DUE_EMAIL_WAIT_MIN = 5;   // ברירת מחדל; בהגדרות: "הודעת תאריך אספקה אחרי (דקות)"
+/** כמה דקות לחכות אחרי השינוי האחרון בתאריך (0 = מיד). ריק / לא מספר = 5. */
+function dueWaitMin(v) {
+  const t = String(v === undefined || v === null ? '' : v).trim(), n = Number(t);
+  return t !== '' && isFinite(n) && n >= 0 ? Math.min(Math.round(n), 1440) : DUE_EMAIL_WAIT_MIN;
+}
+function dueWait_() { try { return dueWaitMin(settingsMap_()['הודעת תאריך אספקה אחרי (דקות)']); } catch (e) { return DUE_EMAIL_WAIT_MIN; } }
+/** עריכה ידנית של "תאריך אספקה": נרשם, וההודעה יוצאת כעבור X דקות מהשינוי האחרון (טעות שמתוקנת מהר לא נשלחת). 0 = מיד. */
 function queueDueEmail_(sh, row) {
   const id = String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim();
   if (!id) return false;
   PropertiesService.getScriptProperties().setProperty('DUE_EDIT_' + id, String(Date.now()));
+  const wait = dueWait_();
+  if (wait === 0) { sendDueDateEmails(); return true; }
   const waiting = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendDueDateEmails'; });
-  if (!waiting) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(DUE_EMAIL_WAIT_MIN * 60 * 1000 + 30 * 1000).create();
+  if (!waiting) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(wait * 60 * 1000 + 30 * 1000).create();
   return true;
 }
 /** האם לשלוח עכשיו? null = לא, 'new' = תאריך ראשון, 'changed' = התאריך השתנה. נבדק בטסטים. */
@@ -2191,15 +2200,17 @@ function sendDueDateEmails() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   const on = orderSettings_().dueEmail;
   const ids = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (x) { return String(x[0]).trim(); }) : [];
-  let sent = 0, later = false;
+  let sent = 0, later = null;
+  const waitMs = dueWait_() * 60 * 1000;
   keys.forEach(function (k) {
-    if (now - Number(all[k]) < DUE_EMAIL_WAIT_MIN * 60 * 1000) { later = true; return; }
+    const left = Number(all[k]) + waitMs - now;
+    if (left > 0) { later = later === null ? left : Math.min(later, left); return; }
     props.deleteProperty(k);
     const i = ids.indexOf(k.slice('DUE_EDIT_'.length));
     if (!on || i === -1) return;
     try { if (dueDateEmail_(i + 2, false)) sent++; } catch (e) { console.error(e); }
   });
-  if (later) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(DUE_EMAIL_WAIT_MIN * 60 * 1000).create();
+  if (later !== null) ScriptApp.newTrigger('sendDueDateEmails').timeBased().after(Math.max(60000, later + 30000)).create();
   return sent;
 }
 function dueDateEmail_(row, manual) {
