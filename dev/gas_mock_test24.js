@@ -79,7 +79,7 @@ assert.strictEqual(triggers.filter(t => t.getHandlerFunction() === 'sendDueDateE
 P['DUE_EDIT_' + id3] = String(Date.now() - 6 * 60000);
 assert.strictEqual(ctx.sendDueDateEmails(), 1);
 assert.strictEqual(sent.length, 1); assert.strictEqual(sent[0].to, 'dana@gmail.com');
-assert.ok(/בסביבות/.test(sent[0].subj) && !/עדכון/.test(sent[0].subj) && /12\\/01\\/2027/.test(sent[0].html), 'first email, final date only: ' + sent[0].subj);
+assert.ok(sent[0].subj.includes('תימסר') && sent[0].html.includes('השליח צפוי למסור') && !/עדכון/.test(sent[0].subj) && /12\\/01\\/2027/.test(sent[0].html), 'first email, final date only: ' + sent[0].subj);
 assert.ok(/status\\.html#/.test(sent[0].html), 'status link');
 assert.strictEqual(+cell(r3, 'תאריך אספקה שנשלח ללקוח'), +new Date(2027, 0, 12), 'told date saved'); assert.ok(!P['DUE_EDIT_' + id3], 'cleared');
 assert.strictEqual(ctx.dueEmailKind(RW(r3)), null, 'same date → nothing');
@@ -96,7 +96,7 @@ editCell(r4, 'סטטוס', 'שולם', 'אושר');
 assert.strictEqual(+cell(r4, 'תאריך אספקה'), +new Date(2027, 1, 1), 'own date kept at שולם');
 assert.ok(P['DUE_EDIT_' + cell(r4, 'מספר הזמנה')], 'date typed before payment → queued at שולם');
 P['DUE_EDIT_' + cell(r4, 'מספר הזמנה')] = String(Date.now() - 6 * 60000);
-sent.length = 0; ctx.sendDueDateEmails(); assert.strictEqual(sent.length, 1); assert.ok(/should be ready around/.test(sent[0].subj), 'English: ' + sent[0].subj);
+sent.length = 0; ctx.sendDueDateEmails(); assert.strictEqual(sent.length, 1); assert.ok(/will be delivered on/.test(sent[0].subj), 'English: ' + sent[0].subj);
 // setting off
 S.rows.forEach(r => { if (r[0] === 'מייל תאריך אספקה ללקוח') r[1] = 'לא'; });
 editCell(r4, 'תאריך אספקה', new Date(2027, 1, 8), '');

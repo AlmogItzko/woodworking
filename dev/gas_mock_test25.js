@@ -31,7 +31,7 @@ assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות ו�
 assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
 assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
 assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
-assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 11);
+assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 13);
 
 // === 2. consent saved
 let r1 = order({}); assert.strictEqual(cell(r1, 'עדכונים בוואטסאפ'), 'כן');
@@ -102,8 +102,19 @@ calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); assert.ok(calls.some
 // delivery date
 let r5 = order({}); set(r5, 'סטטוס', 'בייצור'); set(r5, 'תאריך אספקה', new Date(2027, 0, 10)); calls.length = 0; sent.length = 0;
 assert.ok(ctx.dueDateEmail_(r5, false));
-c = calls.find(x => x.p.template.name === 'shoresh_delivery_date'); assert.ok(c && /10\\/01\\/2027/.test(c.p.template.components[0].parameters[2].text), 'date param');
+c = calls.find(x => x.p.template.name === 'shoresh_due_delivery'); assert.ok(c && /10\\/01\\/2027/.test(c.p.template.components[0].parameters[2].text), 'date param');
 assert.strictEqual(customerMails().length, 0); assert.strictEqual(+cell(r5, 'תאריך אספקה שנשלח ללקוח'), +new Date(2027, 0, 10));
+// delivery date: pickup → shoresh_due_pickup; new template missing (132001) → old shoresh_delivery_date
+{ const keep = ctx.UrlFetchApp; let missing = false; const cl = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { const p = JSON.parse(o.payload); cl.push(p); const bad = missing && p.template.name.startsWith('shoresh_due_');
+    return { getResponseCode: () => bad ? 400 : 200, getContentText: () => JSON.stringify(bad ? { error: { message: '(#132001) Template name does not exist', code: 132001 } } : { messages: [{ id: 'wamid.D' }] }) }; } };
+  let rp = order({}); set(rp, 'אופן קבלה', 'איסוף עצמי'); set(rp, 'סטטוס', 'בייצור'); set(rp, 'תאריך אספקה', new Date(2027, 0, 11, 17, 0));
+  assert.ok(ctx.dueDateEmail_(rp, false)); assert.strictEqual(cl[cl.length - 1].template.name, 'shoresh_due_pickup');
+  assert.ok(cl[cl.length - 1].template.components[0].parameters[2].text.includes('בשעה 17:00'));
+  missing = true; cl.length = 0; let rq = order({}); set(rq, 'סטטוס', 'בייצור'); set(rq, 'תאריך אספקה', new Date(2027, 0, 12));
+  assert.ok(ctx.dueDateEmail_(rq, false)); assert.strictEqual(cl[cl.length - 1].template.name, 'shoresh_delivery_date', 'fallback to old template');
+  assert.ok(cell(rq, 'הודעות וואטסאפ').includes('תאריך אספקה ✓'));
+  ctx.UrlFetchApp = keep; }
 // cancelled (paid → refund sentence)
 let r6 = order({}); set(r6, 'תאריך שולם', new Date()); calls.length = 0; sent.length = 0;
 editCell(r6, 'סטטוס', 'בוטל', 'שולם');

@@ -2286,13 +2286,17 @@ function dueDateEmail_(row, manual) {
   const pickup = String(o.delivery || '') === 'איסוף עצמי';
   let when;
   try { when = dueText_(due, !he); } catch (e) { when = fmtDate_(due); }
-  const title = he ? (kind === 'changed' ? 'עדכון: ' : '') + (pr || 'ההזמנה') + ' ' + (pickup ? 'יהיה מוכן לאיסוף' : 'יהיה מוכן') + ' בסביבות ' + when
-    : (kind === 'changed' ? 'Update: ' : '') + 'your ' + (pr || 'order') + ' should be ready around ' + when;
-  const body = he ? 'שלום ' + o.name + ', ' + (kind === 'changed' ? 'התאריך עודכן: ' : '') + 'לפי התכנון ההזמנה ' + o.id + ' תהיה מוכנה' + (pickup ? ' לאיסוף מהסדנה' : '') + ' בסביבות ' + when + '.'
-    : 'Hi ' + o.name + ', ' + (kind === 'changed' ? 'the date has changed: ' : '') + 'order ' + o.id + ' is planned to be ready' + (pickup ? ' for pickup at the workshop' : '') + ' around ' + when + '.';
+  const title = he ? (kind === 'changed' ? 'עדכון: ' : '') + (pickup ? 'ההזמנה תהיה מוכנה לאיסוף ב' : 'ההזמנה תימסר ב') + when
+    : (kind === 'changed' ? 'Update: ' : '') + (pickup ? 'your order will be ready for pickup on ' : 'your order will be delivered on ') + when;
+  const body = he ? 'שלום ' + o.name + ', ' + (kind === 'changed' ? 'התאריך עודכן: ' : '') + (pickup
+      ? 'הזמנה ' + o.id + ' תהיה מוכנה לאיסוף בתאריך ' + when + '.'
+      : 'הזמנה ' + o.id + ' מוכנה. השליח צפוי למסור אותה בתאריך ' + when + '.')
+    : 'Hi ' + o.name + ', ' + (kind === 'changed' ? 'the date has changed: ' : '') + (pickup
+      ? 'order ' + o.id + ' will be ready for pickup on ' + when + '.'
+      : 'order ' + o.id + ' is ready. The courier expects to deliver it on ' + when + '.');
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   let viaWa = false;
-  try { viaWa = waSendFor_(o, 'delivery_date', [o.name, o.id, dueText_(due)]); } catch (e) { console.error(e); }
+  try { viaWa = waDue_(o, pickup, [o.name, o.id, dueText_(due)]); } catch (e) { console.error(e); }
   if (viaWa) { sh.getRange(row, COL['תאריך אספקה שנשלח ללקוח']).setValue(due); return true; }
   if (!EMAIL_RE.test(String(o.email || ''))) return false;
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
@@ -2317,6 +2321,8 @@ const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי
   production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מוצר', 'מספר הזמנה'] },
   production_photo: { name: 'shoresh_in_production_photo', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
   delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
+  due_pickup:       { name: 'shoresh_due_pickup',        label: 'תאריך איסוף',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
+  due_delivery:     { name: 'shoresh_due_delivery',      label: 'תאריך משלוח',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
   ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
   ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר'] },
   pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר'] },
@@ -2329,7 +2335,7 @@ const WA_CHANNEL_ROWS = { received: 'ערוץ: התקבלה', approved: 'ערו�
   delivery_date: 'ערוץ: תאריך אספקה', ready: 'ערוץ: מוכן', pickup_reminder: 'ערוץ: תזכורת איסוף', cancelled: 'ערוץ: ביטול', thanks: 'ערוץ: תודה' };
 const WA_CHANNEL_DEFAULT = { received: 'שניהם', production: 'שניהם' };
 function channelOf(kind, map) {
-  const k = kind === 'ready_pickup' || kind === 'ready_delivery' ? 'ready' : kind === 'production_photo' ? 'production' : kind;
+  const k = kind === 'ready_pickup' || kind === 'ready_delivery' ? 'ready' : kind === 'production_photo' ? 'production' : kind === 'due_pickup' || kind === 'due_delivery' ? 'delivery_date' : kind;
   const v = String((map || {})[WA_CHANNEL_ROWS[k]] === undefined ? '' : map[WA_CHANNEL_ROWS[k]]).trim();
   return WA_CHANNELS.indexOf(v) !== -1 ? v : (WA_CHANNEL_DEFAULT[k] || 'וואטסאפ');
 }
@@ -2411,6 +2417,18 @@ function waSendFor_(o, kind, vars) {
   const ch = channel_(kind);
   if (ch === 'מייל' || !waReady_(o)) return false;
   const r = waSendTemplate_(o.phone, WA_TEMPLATES[kind].name, vars);
+  try { waLog_(o, kind, r, ch === 'שניהם'); } catch (e) { console.error(e); }
+  if (r.ok) notify_('נשלחה הודעת וואטסאפ "' + WA_TEMPLATES[kind].label + '" ל' + o.name + ' (' + o.id + ').');
+  return r.ok && ch === 'וואטסאפ';
+}
+/** תאריך אספקה בוואטסאפ: תבנית לאיסוף / למשלוח. אם התבנית החדשה עוד לא קיימת (132001) → התבנית הישנה shoresh_delivery_date.
+ *  true = לא צריך מייל (ערוץ "וואטסאפ" ונשלח). */
+function waDue_(o, pickup, vars) {
+  const ch = channel_('delivery_date');
+  if (ch === 'מייל' || !waReady_(o)) return false;
+  let kind = pickup ? 'due_pickup' : 'due_delivery';
+  let r = waSendTemplate_(o.phone, WA_TEMPLATES[kind].name, vars);
+  if (!r.ok && r.code === 132001) { kind = 'delivery_date'; r = waSendTemplate_(o.phone, WA_TEMPLATES[kind].name, vars); }
   try { waLog_(o, kind, r, ch === 'שניהם'); } catch (e) { console.error(e); }
   if (r.ok) notify_('נשלחה הודעת וואטסאפ "' + WA_TEMPLATES[kind].label + '" ל' + o.name + ' (' + o.id + ').');
   return r.ok && ch === 'וואטסאפ';
