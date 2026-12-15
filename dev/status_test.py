@@ -10,11 +10,12 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         asked = []
+        PICK = [False]
         async def gas(route):
             u = route.request.url; asked.append(u)
             await asyncio.sleep(0.6)
             if 'action=status' in u and 'phone=054' in u and 'id=SH-2026-0007&' in u:
-                body = {'ok': True, 'id': 'SH-2026-0007', 'status': 'בייצור', 'steps': ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'], 'product': 'ספסל מרפסת', 'date': '2026-11-03', 'due': '2026-12-20', 'dueHour': '14:00', 'pickup': False}
+                body = {'ok': True, 'id': 'SH-2026-0007', 'status': 'בייצור', 'steps': ['חדש', 'אושר', 'שולם', 'בייצור', 'מוכן למשלוח', 'נמסר'], 'product': 'ספסל מרפסת', 'date': '2026-11-03', 'due': '2026-12-20', 'dueHour': '14:00', 'pickup': PICK[0]}
             elif 'action=status' in u: body = {'ok': False, 'reason': 'notfound'}
             else: body = {'ok': True}
             await route.fulfill(status=200, body=json.dumps(body), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
@@ -38,6 +39,7 @@ async def main():
                 check(await pg.evaluate("document.querySelectorAll('.status-steps .is-done').length") == 3, f'{lang} {vw}: 3 steps done')
                 check(('20 בדצמבר 2026' in res) if lang == 'he' else ('20 December 2026' in res), f'{lang} {vw}: due date shown')
                 check(('בשעה 14:00' in res) if lang == 'he' else ('at 14:00' in res), f'{lang} {vw}: estimated hour shown')
+                check(('מועד אספקה משוער' in res) if lang == 'he' else ('Estimated delivery' in res), f'{lang} {vw}: delivery wording')
                 check(await pg.evaluate("document.activeElement.matches('[data-status-result]')"), f'{lang} {vw}: focus moves to the result')
                 check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), f'{lang} {vw}: no horizontal scroll')
                 await pg.evaluate("document.documentElement.style.scrollBehavior='auto'; scrollTo(0, 0)")
@@ -54,6 +56,18 @@ async def main():
                 check(any('id=ABC&' in a for a in asked), f'{lang} {vw}: other text sent as typed')
                 await pg.close()
         check(any('action=status&id=SH-2026-0007&phone=054-1234567' in a for a in asked), 'asks the Sheet with id + phone')
+        # pickup order: 'ready for pickup around' instead of 'estimated delivery'
+        PICK[0] = True
+        for lang, u in [('he', 'status.html#SH-2026-0007'), ('en', 'en/status.html#SH-2026-0007')]:
+            pg = await b.new_page(viewport={'width': 390, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
+            await pg.route('https://script.google.com/**', gas)
+            await pg.goto('file:///home/claude/site/' + u); await pg.wait_for_timeout(500)
+            await pg.fill('#st-phone', '054-1234567'); await pg.click('[data-status-form] button[type=submit]'); await pg.wait_for_timeout(1000)
+            res = await pg.inner_text('[data-status-result]')
+            check(('מוכן לאיסוף בערך ב: ' in res and 'בשעה 14:00' in res and 'מועד אספקה' not in res) if lang == 'he' else ('Ready for pickup around' in res and 'at 14:00' in res), f'{lang}: pickup wording → {res.splitlines()[-1][:60]}')
+            await pg.close()
+        PICK[0] = False
         pg = await b.new_page(); await pg.route('**/assets/site-data.js', lambda r: r.fulfill(body=SD, content_type='application/javascript'))
         await pg.goto('file:///home/claude/site/index.html'); await pg.wait_for_timeout(300)
         check(await pg.locator('footer a[href="status.html"]').count() == 1, 'footer link to the status page')
