@@ -30,7 +30,7 @@ const CONFIG = {
   SEND_CANCEL_EMAIL: true,              // מייל ללקוח כשההזמנה עוברת ל"בוטל" (עם שורת החזר כסף אם שולם). false = לא לשלוח
   ORDER_PHOTOS_FOLDER_ID: '1Be64fVZ6gpJxpwxcryqWVsyI60v-IsxS',   // תיקיית "תמונות מהסדנה" בדרייב: לכל הזמנה נפתחת בה תיקייה משלה. ריק = לא לפתוח תיקיות
   MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
-  PICKUP_ADDRESS: '',                   // כתובת הסדנה לאיסוף עצמי (מופיעה במייל "מוכן לאיסוף"). ריק = "נתאם איתך את האיסוף"
+  PICKUP_ADDRESS: '',                   // ישן: הכתובת נקבעת עכשיו בהגדרות → "כתובת הסדנה" (ברירת מחדל: קיבוץ מעוז חיים)
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
   KAPSO_PHONE_NUMBER_ID: '1507926579069632',   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
   KAPSO_BUSINESS_PHONE: '972545410844',          // מספר הוואטסאפ של העסק (Wood Nuts): אי אפשר לשלוח אליו הודעות
@@ -60,6 +60,8 @@ const SETTINGS_ROWS = [
   ['הודעת תאריך אספקה אחרי (דקות)', 5, 'כמה דקות אחרי השינוי האחרון ב"תאריך אספקה" נשלחת ללקוח ההודעה עם התאריך. ההמתנה מאפשרת לתקן טעות בלי שהלקוח יקבל שתי הודעות. 0 = מיד (כל תיקון = הודעה נוספת).'],
   ['ערוץ: מוכן', 'וואטסאפ', 'מוכן לאיסוף / מוכן למשלוח. וואטסאפ / מייל / שניהם.'],
   ['ערוץ: תזכורת איסוף', 'וואטסאפ', 'תזכורת איסוף מהסדנה. וואטסאפ / מייל / שניהם.'],
+  ['כתובת הסדנה', 'קיבוץ מעוז חיים', 'הכתובת לאיסוף עצמי. מופיעה בהודעת "מוכן לאיסוף" ובתזכורת האיסוף (וואטסאפ ומייל).'],
+  ['ימים ושעות איסוף', '', 'מתי אפשר לבוא לאסוף, בטקסט חופשי. למשל: א׳–ה׳ 16:00–19:00, ו׳ 9:00–12:00. מופיע בהודעת "מוכן לאיסוף". ריק = "נתאם איתך בהודעה".'],
   ['ערוץ: ביטול', 'וואטסאפ', 'ההזמנה בוטלה (+ החזר אם שולם). וואטסאפ / מייל / שניהם.'],
   ['ערוץ: תודה', 'וואטסאפ', '"תודה שקנית אצלנו" אחרי "נמסר" (+ ביקורת בגוגל ורשתות). וואטסאפ / מייל / שניהם.'],
   // הודעת תודה אחרי מסירה + קישורים שמופיעים בה
@@ -512,7 +514,7 @@ function saveOrder_(p) {
   const newRow = sh.getLastRow();
   try { notifyNewOrder_(id, p, newRow, warnings, info); } catch (e) { console.error(e); }
   let receiptByWa = false;
-  try { const o = readOrder_(newRow); receiptByWa = waOnce_(o, 'received', [o.name, o.id, productShort_(o.product)]); } catch (e) { console.error(e); }
+  try { const o = readOrder_(newRow); receiptByWa = waOnce_(o, 'received', [o.name, o.id]); } catch (e) { console.error(e); }
   if (!receiptByWa) { try { sendReceipt_(newRow); } catch (e) { console.error(e); } }
   try { scheduleWorkplans_(); } catch (e) { console.error(e); }
   return { ok: true, id: id };
@@ -2315,19 +2317,19 @@ function dueDateEmail_(row, manual) {
 // המפתח של Kapso נשמר רק ב-Apps Script: ⚙️ Project Settings → Script Properties → KAPSO_API_KEY.
 const KAPSO_API = 'https://api.kapso.ai/meta/whatsapp/v24.0/';
 const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי הסדר)
-  received:         { name: 'shoresh_order_received',    label: 'התקבלה',       vars: ['שם', 'מספר הזמנה', 'מוצר'] },
+  received:         { name: 'shoresh_order_received',    label: 'התקבלה',       vars: ['שם', 'מספר הזמנה'] },
   approved:         { name: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
   payment_reminder: { name: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
-  production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מוצר', 'מספר הזמנה'] },
+  production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מספר הזמנה'] },
   production_photo: { name: 'shoresh_in_production_photo', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
   delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
   due_pickup:       { name: 'shoresh_due_pickup',        label: 'תאריך איסוף',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
   due_delivery:     { name: 'shoresh_due_delivery',      label: 'תאריך משלוח',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
-  ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
-  ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר'] },
-  pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר'] },
+  ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת', 'ימים ושעות איסוף'] },
+  ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'מועד המשלוח'] },
+  pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
   cancelled:        { name: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] },
-  thanks:           { name: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'מוצר', 'משפט ביקורת', 'רשתות'] }
+  thanks:           { name: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'רשתות', 'משפט ביקורת'] }
 };
 /** ערוץ לכל שלב (הגדרות → "ערוץ: …"). ready_pickup / ready_delivery = "מוכן". */
 const WA_CHANNELS = ['וואטסאפ', 'מייל', 'שניהם'];
@@ -2443,6 +2445,14 @@ function waOnce_(o, kind, vars) {
  *  בלי תמונה מתאימה (או אם השליחה עם התמונה נכשלה) → התבנית הרגילה בלי תמונה. פעם אחת להזמנה.
  *  true = לא צריך את מייל התמונות (ערוץ "וואטסאפ", נשלח, ואין עוד תמונות שהובטחו במייל). */
 const WA_IMAGE_MAX_MB = 5;
+/** כתובת הסדנה וימי + שעות האיסוף: מהגדרות ("כתובת הסדנה", "ימים ושעות איסוף"). */
+const PICKUP_ADDRESS_DEFAULT = 'קיבוץ מעוז חיים';
+function pickupAddress_() {
+  let v = '';
+  try { v = String(settingsMap_()['כתובת הסדנה'] || '').trim(); } catch (e) {}
+  return v || String(CONFIG.PICKUP_ADDRESS || '').trim() || PICKUP_ADDRESS_DEFAULT;
+}
+function pickupHours_() { try { return String(settingsMap_()['ימים ושעות איסוף'] || '').trim(); } catch (e) { return ''; } }
 function waProduction_(o) {
   const log = String(o.waLog || '');
   if (/ בייצור( \+ תמונה)? ✓/.test(log)) return false;
@@ -2461,7 +2471,7 @@ function waProduction_(o) {
       if (r.ok) { notify_('נשלחה הודעת וואטסאפ "בייצור" עם תמונה ל' + o.name + ' (' + o.id + ').'); return ch === 'וואטסאפ' && !more; }
     } else { try { waLog_(o, 'production_photo', up, true); } catch (e) { console.error(e); } }
   }
-  return waSendFor_(o, 'production', [o.name, pr, o.id]);
+  return waSendFor_(o, 'production', [o.name, o.id]);
 }
 /** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 function waUploadImage_(blob) {
@@ -2552,8 +2562,11 @@ function thanksMessage_(row) {
   if (String(sh.getRange(row, COL['הודעת תודה נשלחה']).getValue() || '').trim()) return false;
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product), L = thanksLinks(settingsMap_());
   const reviewHe = L.review ? 'נשמח מאוד אם תכתבו לנו ביקורת קצרה בגוגל: ' + L.review : 'נשמח לשמוע מה דעתך.';
+  // וואטסאפ: "...או לתייג אותנו {{2}}. {{3}} נשמח מאוד לראות אותך שוב!"
+  const socialWa = L.social.length ? L.social.map(function (x) { return 'ב' + x.he + ': ' + x.url; }).join(' או ') : 'ברשתות החברתיות';
+  const reviewWa = L.review ? 'תוכלו גם להשאיר לנו ביקורת קצרה בגוגל: ' + L.review : 'נשמח לשמוע מה דעתכם.';
   const socialHe = L.social.length ? L.social.map(function (x) { return x.he + ': ' + x.url; }).join(' · ') : 'מחכים לתמונה שלכם!';
-  let done = waSendFor_(o, 'thanks', [o.name, pr, reviewHe, socialHe]);
+  let done = waSendFor_(o, 'thanks', [o.name, socialWa, reviewWa]);
   if (!done && EMAIL_RE.test(String(o.email || ''))) {
     const a = function (url, text) { return '<a href="' + esc_(url) + '" style="color:#7A4A1E">' + esc_(text) + '</a>'; };
     const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D;line-height:1.6">' +
@@ -2866,13 +2879,13 @@ function pickupReminder_(row, manual) {
   if (o.delivery !== 'איסוף עצמי') return fail('הזמנה ' + o.id + ' היא משלוח, לא איסוף עצמי.');
   if (!manual && o.pickupReminderSent) return false;
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
-  const viaWa = waSendFor_(o, 'pickup_reminder', [o.name, o.id, pr]);
+  const viaWa = waSendFor_(o, 'pickup_reminder', [o.name, o.id, pr, pickupAddress_()]);
   if (!viaWa && !EMAIL_RE.test(String(o.email || ''))) return fail('וואטסאפ לא נשלח ואין מייל תקין בהזמנה ' + o.id + '.');
   if (!viaWa) {
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   const head = he ? 'ה' + pr + ' שלך מחכה לך בסדנה' : 'Your ' + pr + ' is waiting for you at the workshop';
-  const body = he ? (CONFIG.PICKUP_ADDRESS ? 'כתובת הסדנה: ' + CONFIG.PICKUP_ADDRESS + '. ' : '') + 'השיבו למייל הזה או שלחו לנו וואטסאפ, ונתאם יום ושעה לאיסוף.'
-    : (CONFIG.PICKUP_ADDRESS ? 'Workshop address: ' + CONFIG.PICKUP_ADDRESS + '. ' : '') + 'Reply to this email or message us on WhatsApp and we’ll set a day and time for pickup.';
+  const body = he ? 'כתובת הסדנה: ' + pickupAddress_() + '. ' + (pickupHours_() ? 'ימים ושעות לאיסוף: ' + pickupHours_() + '. אם צריך מועד אחר, השיבו למייל הזה.' : 'השיבו למייל הזה או שלחו לנו וואטסאפ, ונתאם יום ושעה לאיסוף.')
+    : 'Workshop address: ' + pickupAddress_() + '. ' + (pickupHours_() ? 'Pickup days and hours: ' + pickupHours_() + '. Need another time? Just reply to this email.' : 'Reply to this email or message us on WhatsApp and we’ll set a day and time for pickup.');
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(head) + '</h2><p style="margin:0 0 14px">' + esc_(body) + '</p>' +
     '<p style="color:#555;font-size:13px">' + esc_((he ? 'מספר הזמנה ' : 'Order ') + o.id) +
@@ -2898,8 +2911,11 @@ function readyEmail_(row, manual) {
   const o = readOrder_(row);
   if (!manual && o.readySent) return false;
   const he = String(o.language || 'he') !== 'en', pickup = o.delivery === 'איסוף עצמי', pr = productShort_(o.product);
-  if (pickup ? waSendFor_(o, 'ready_pickup', [o.name, o.id, pr, CONFIG.PICKUP_ADDRESS ? 'כתובת הסדנה: ' + CONFIG.PICKUP_ADDRESS + '.' : 'נשלח לך את הכתובת.'])
-    : waSendFor_(o, 'ready_delivery', [o.name, o.id, pr])) {
+  const dueD = toDate_(o.due);
+  let dueWa = 'מועד שנתאם איתך בקרוב';   // "המשלוח צפוי להגיע אליך ב{{4}}"
+  if (dueD) { try { dueWa = dueText_(dueD); } catch (e) { dueWa = fmtDate_(dueD); } }
+  if (pickup ? waSendFor_(o, 'ready_pickup', [o.name, o.id, pr, pickupAddress_(), pickupHours_() || 'נתאם איתך בהודעה'])
+    : waSendFor_(o, 'ready_delivery', [o.name, o.id, pr, dueWa])) {
     sh.getRange(row, COL['מייל מוכן נשלח']).setValue(new Date());
     return true;
   }
@@ -2908,10 +2924,10 @@ function readyEmail_(row, manual) {
   const head = pickup ? (he ? 'ה' + pr + ' שלך מוכן לאיסוף מהסדנה' : 'Your ' + pr + ' is ready for pickup')
     : (he ? 'ה' + pr + ' שלך מוכן' : 'Your ' + pr + ' is ready');
   const body = pickup
-    ? (he ? (CONFIG.PICKUP_ADDRESS ? 'כתובת הסדנה: ' + CONFIG.PICKUP_ADDRESS + '. ' : '') + 'השיבו למייל הזה או שלחו לנו וואטסאפ, ונתאם יום ושעה לאיסוף.'
-          : (CONFIG.PICKUP_ADDRESS ? 'Workshop address: ' + CONFIG.PICKUP_ADDRESS + '. ' : '') + 'Reply to this email or message us on WhatsApp and we’ll set a day and time for pickup.')
-    : (he ? 'ניצור איתך קשר בקרוב לתיאום מועד המשלוח.' + (due ? ' מועד אספקה משוער: ' + fmtDate_(due) + '.' : '')
-          : 'We’ll be in touch soon to arrange the delivery.' + (due ? ' Estimated delivery: ' + fmtDate_(due) + '.' : ''));
+    ? (he ? 'כתובת הסדנה: ' + pickupAddress_() + '. ' + (pickupHours_() ? 'ימים ושעות לאיסוף: ' + pickupHours_() + '. אם צריך מועד אחר, השיבו למייל הזה.' : 'השיבו למייל הזה או שלחו לנו וואטסאפ, ונתאם יום ושעה לאיסוף.')
+          : 'Workshop address: ' + pickupAddress_() + '. ' + (pickupHours_() ? 'Pickup days and hours: ' + pickupHours_() + '. Need another time? Just reply to this email.' : 'Reply to this email or message us on WhatsApp and we’ll set a day and time for pickup.'))
+    : (he ? (due ? 'המשלוח צפוי להגיע אליך ב' + dueText_(due) + '. לשינוי המועד, השיבו למייל הזה.' : 'ניצור איתך קשר בקרוב לתיאום מועד המשלוח.')
+          : (due ? 'Delivery is expected on ' + dueText_(due, true) + '. To change it, just reply to this email.' : 'We’ll be in touch soon to arrange the delivery.'));
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
   const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D">' +
     '<h2 style="margin:0 0 8px">' + esc_(head) + '</h2><p style="margin:0 0 14px">' + esc_(body) + '</p>' +
@@ -3176,7 +3192,7 @@ function loadTemplate_(productId) {
 }
 /* ======================= הגדרות ======================= */
 /** שורות הגדרות שצריכות לשבת מתחת לשורה אחרת (setup מזיז אותן, עם הערך שלהן). */
-const SETTINGS_AFTER = [['הודעת תאריך אספקה אחרי (דקות)', 'ערוץ: תאריך אספקה']];
+const SETTINGS_AFTER = [['הודעת תאריך אספקה אחרי (דקות)', 'ערוץ: תאריך אספקה'], ['כתובת הסדנה', 'ערוץ: תזכורת איסוף'], ['ימים ושעות איסוף', 'כתובת הסדנה']];
 function placeSettingsRows_(st) {
   SETTINGS_AFTER.forEach(function (x) {
     const r = settingRow_(st, x[0]), a = settingRow_(st, x[1]);

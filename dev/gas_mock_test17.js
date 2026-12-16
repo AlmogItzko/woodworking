@@ -126,15 +126,15 @@ sent.length = 0;
 edit(rowA, 'מוכן למשלוח');
 assert.ok(O.rows[rowA - 1][col('תאריך מוכן למשלוח')] instanceof Date);
 let m = sent.filter(x => x.to === 'dana@gmail.com');
-assert.strictEqual(m.length, 1, 'one ready email'); assert.ok(/^מוכן: ספסל/.test(m[0].subj) && /ניצור איתך קשר/.test(m[0].html) && /מועד אספקה משוער/.test(m[0].html), 'delivery text + date');
+assert.strictEqual(m.length, 1, 'one ready email'); assert.ok(/^מוכן: ספסל/.test(m[0].subj) && /המשלוח צפוי להגיע אליך ב/.test(m[0].html), 'delivery text + date');
 assert.ok(O.rows[rowA - 1][col('מייל מוכן נשלח')] instanceof Date, 'ready email date saved');
 edit(rowA, 'בייצור'); edit(rowA, 'מוכן למשלוח'); assert.strictEqual(sent.filter(x => x.to === 'dana@gmail.com').length, 1, 'not sent twice');
 // pickup, English, with address
 O.rows[rowA - 1][col('אופן קבלה')] = 'איסוף עצמי'; O.rows[rowA - 1][col('שפה')] = 'en'; O.rows[rowA - 1][col('מוצר')] = 'Balcony bench (balcony-bench)';
-vm.runInContext("CONFIG.PICKUP_ADDRESS = 'Hamelacha 5, Haifa'", ctx);
+
 ctx.onStatusEdit({ range: { getSheet: () => O, getColumn: () => C('אופן קבלה'), getRow: () => rowA }, value: 'איסוף עצמי' });
 ctx.readyEmail_(rowA, true);
-m = sent[sent.length - 1]; assert.ok(/^Ready: Balcony bench/.test(m.subj) && /ready for pickup/.test(m.html) && /Hamelacha 5/.test(m.html) && /en\\/status.html/.test(m.html), 'pickup email in English');
+m = sent[sent.length - 1]; assert.ok(/^Ready: Balcony bench/.test(m.subj) && /ready for pickup/.test(m.html) && /קיבוץ מעוז חיים/.test(m.html) && /en\\/status.html/.test(m.html), 'pickup email in English');
 assert.strictEqual(O.rows[rowA - 1][col('דחיפות')], '⚪ ממתין לאיסוף');
 // no email address → nothing sent, no error
 const n0 = sent.length; O.rows[rowA - 1][col('אימייל')] = ''; edit(rowA, 'בייצור'); O.rows[rowA - 1][col('מייל מוכן נשלח')] = ''; edit(rowA, 'מוכן למשלוח'); assert.strictEqual(sent.length, n0);

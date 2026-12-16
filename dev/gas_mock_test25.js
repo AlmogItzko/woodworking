@@ -66,7 +66,7 @@ assert.strictEqual(rec.length, 1, 'order received by WhatsApp');
 assert.strictEqual(rec[0].url, 'https://api.kapso.ai/meta/whatsapp/v24.0/1507926579069632/messages');
 assert.strictEqual(rec[0].o.headers['X-API-Key'], 'test-key'); assert.strictEqual(rec[0].o.method, 'post');
 assert.ok(/^9725\\d{8}$/.test(rec[0].p.to), 'international number: ' + rec[0].p.to);
-assert.deepStrictEqual(rec[0].p.template.components[0].parameters.map(x => x.text), ['דנה', cell(r2, 'מספר הזמנה'), 'ספסל']);
+assert.deepStrictEqual(rec[0].p.template.components[0].parameters.map(x => x.text), ['דנה', cell(r2, 'מספר הזמנה')]);
 assert.ok(customerMails().some(x => /קיבלנו את ההזמנה/.test(x.subj)), 'receipt email still sent (record)');
 assert.ok(/^\\d{2}\\/\\d{2} \\d{2}:\\d{2} התקבלה ✓$|התקבלה ✓/.test(cell(r2, 'הודעות וואטסאפ')), 'log: ' + cell(r2, 'הודעות וואטסאפ'));
 // approved
@@ -87,18 +87,29 @@ assert.ok(cell(r3, 'תזכורת תשלום נשלחה') instanceof Date);
 // production: WhatsApp once, photo email logic unchanged
 calls.length = 0; editCell(r2, 'סטטוס', 'שולם', 'אושר'); editCell(r2, 'סטטוס', 'בייצור', 'שולם');
 assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1);
+assert.deepStrictEqual(calls.find(x => x.p.template.name === 'shoresh_in_production').p.template.components[0].parameters.map(x => x.text).join('|'), 'דנה|' + cell(r2, 'מספר הזמנה'), 'production: name + order no.');
 editCell(r2, 'סטטוס', 'בייצור', 'בייצור');
 assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1, 'only once');
 // ready: pickup / delivery
 set(r2, 'אופן קבלה', 'איסוף עצמי'); calls.length = 0; sent.length = 0;
 editCell(r2, 'סטטוס', 'מוכן למשלוח', 'בייצור');
 c = calls.find(x => x.p.template.name === 'shoresh_ready_pickup'); assert.ok(c, 'ready for pickup');
-assert.strictEqual(c.p.template.components[0].parameters[3].text, 'נשלח לך את הכתובת.', 'no address configured → sentence');
+assert.strictEqual(c.p.template.components[0].parameters[3].text, 'קיבוץ מעוז חיים', 'default address, bare');
+assert.strictEqual(c.p.template.components[0].parameters[4].text, 'נתאם איתך בהודעה', 'no hours → fallback');
+setS('ימים ושעות איסוף', 'א׳–ה׳ 16:00–19:00'); setS('כתובת הסדנה', 'האלון 5, חיפה');
+assert.strictEqual(ctx.pickupAddress_(), 'האלון 5, חיפה'); assert.strictEqual(ctx.pickupHours_(), 'א׳–ה׳ 16:00–19:00');
 assert.strictEqual(customerMails().length, 0); assert.ok(cell(r2, 'מייל מוכן נשלח') instanceof Date);
 let r4 = order({}); set(r4, 'אופן קבלה', 'משלוח'); calls.length = 0; editCell(r4, 'סטטוס', 'מוכן למשלוח', 'בייצור');
-assert.ok(calls.some(x => x.p.template.name === 'shoresh_ready_delivery'));
+c = calls.find(x => x.p.template.name === 'shoresh_ready_delivery'); assert.ok(c);
+assert.strictEqual(c.p.template.components[0].parameters.length, 4); const dv = c.p.template.components[0].parameters[3].text;
+assert.ok(dv.startsWith('יום ') || dv === 'מועד שנתאם איתך בקרוב', dv);
+let r4b = order({}); set(r4b, 'אופן קבלה', 'משלוח'); set(r4b, 'תאריך אספקה', ''); calls.length = 0; ctx.readyEmail_(r4b, true);
+assert.strictEqual(calls.find(x => x.p.template.name === 'shoresh_ready_delivery').p.template.components[0].parameters[3].text, 'מועד שנתאם איתך בקרוב');
+set(r4b, 'תאריך אספקה', new Date(2027, 0, 5, 10, 0)); set(r4b, 'מייל מוכן נשלח', ''); calls.length = 0; ctx.readyEmail_(r4b, true);
+assert.ok(calls.find(x => x.p.template.name === 'shoresh_ready_delivery').p.template.components[0].parameters[3].text.includes('05/01/2027 בשעה 10:00'));
 // pickup reminder
-calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); assert.ok(calls.some(x => x.p.template.name === 'shoresh_pickup_reminder'));
+calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); c = calls.find(x => x.p.template.name === 'shoresh_pickup_reminder'); assert.ok(c);
+assert.strictEqual(c.p.template.components[0].parameters[3].text, 'האלון 5, חיפה', 'reminder address');
 // delivery date
 let r5 = order({}); set(r5, 'סטטוס', 'בייצור'); set(r5, 'תאריך אספקה', new Date(2027, 0, 10)); calls.length = 0; sent.length = 0;
 assert.ok(ctx.dueDateEmail_(r5, false));
@@ -205,7 +216,7 @@ P['THANKS_' + id1] = String(Date.now() - 1000);
 assert.strictEqual(ctx.sendThanksDue(), 1);
 let c9 = calls.find(x => x.p.template.name === 'shoresh_thank_you'); assert.ok(c9, 'thank-you template');
 const tv = c9.p.template.components[0].parameters.map(x => x.text);
-assert.strictEqual(tv[2], 'נשמח לשמוע מה דעתך.', 'no review link yet → placeholder sentence'); assert.ok(tv[3].includes('אינסטגרם: https://www.instagram.com'), tv[3]);
+assert.strictEqual(tv.length, 3); assert.strictEqual(tv[2], 'נשמח לשמוע מה דעתכם.', 'no review link yet → placeholder sentence'); assert.ok(tv[1].startsWith('באינסטגרם: https://www.instagram.com'), tv[1]);
 assert.ok(cell(t1, 'הודעת תודה נשלחה') instanceof Date); assert.strictEqual(customerMails().length, 0, 'WhatsApp channel → no email');
 P['THANKS_' + id1] = String(Date.now() - 1000); calls.length = 0; ctx.sendThanksDue();
 assert.strictEqual(calls.length, 0, 'only once');
