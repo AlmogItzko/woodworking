@@ -514,7 +514,7 @@ function saveOrder_(p) {
   const newRow = sh.getLastRow();
   try { notifyNewOrder_(id, p, newRow, warnings, info); } catch (e) { console.error(e); }
   let receiptByWa = false;
-  try { const o = readOrder_(newRow); receiptByWa = waOnce_(o, 'received', [o.name, o.id]); } catch (e) { console.error(e); }
+  try { const o = readOrder_(newRow); receiptByWa = waOnce_(o, 'received', [o.name, o.id], [o.name, o.id, productShort_(o.product)]); } catch (e) { console.error(e); }
   if (!receiptByWa) { try { sendReceipt_(newRow); } catch (e) { console.error(e); } }
   try { scheduleWorkplans_(); } catch (e) { console.error(e); }
   return { ok: true, id: id };
@@ -2316,20 +2316,21 @@ function dueDateEmail_(row, manual) {
 // כל הודעה היא תבנית שאושרה ב-Meta (נוצרת ב-Kapso: WhatsApp → Templates). נכשל → מייל כרגיל + שורה ✗ ב"הודעות וואטסאפ".
 // המפתח של Kapso נשמר רק ב-Apps Script: ⚙️ Project Settings → Script Properties → KAPSO_API_KEY.
 const KAPSO_API = 'https://api.kapso.ai/meta/whatsapp/v24.0/';
+// old = שם התבנית הקודמת (לפני הנוסח של 16/12). עד שתבנית _v2 מאושרת נשלחת הישנה, עם הערכים הישנים (oldVars).
 const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי הסדר)
-  received:         { name: 'shoresh_order_received',    label: 'התקבלה',       vars: ['שם', 'מספר הזמנה'] },
-  approved:         { name: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
-  payment_reminder: { name: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
-  production:       { name: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מספר הזמנה'] },
+  received:         { name: 'shoresh_order_received_v2', old: 'shoresh_order_received',    label: 'התקבלה',       vars: ['שם', 'מספר הזמנה'] },
+  approved:         { name: 'shoresh_order_approved_v2', old: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
+  payment_reminder: { name: 'shoresh_payment_reminder_v2', old: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
+  production:       { name: 'shoresh_in_production_v2', old: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מספר הזמנה'] },
   production_photo: { name: 'shoresh_in_production_photo', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
   delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
   due_pickup:       { name: 'shoresh_due_pickup',        label: 'תאריך איסוף',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
   due_delivery:     { name: 'shoresh_due_delivery',      label: 'תאריך משלוח',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
-  ready_pickup:     { name: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת', 'ימים ושעות איסוף'] },
-  ready_delivery:   { name: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'מועד המשלוח'] },
-  pickup_reminder:  { name: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
-  cancelled:        { name: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] },
-  thanks:           { name: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'רשתות', 'משפט ביקורת'] }
+  ready_pickup:     { name: 'shoresh_ready_pickup_v2', old: 'shoresh_ready_pickup',      label: 'מוכן לאיסוף',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת', 'ימים ושעות איסוף'] },
+  ready_delivery:   { name: 'shoresh_ready_delivery_v2', old: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'מועד המשלוח'] },
+  pickup_reminder:  { name: 'shoresh_pickup_reminder_v2', old: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
+  cancelled:        { name: 'shoresh_order_cancelled_v2', old: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] },
+  thanks:           { name: 'shoresh_thank_you_v2', old: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'רשתות', 'משפט ביקורת'] }
 };
 /** ערוץ לכל שלב (הגדרות → "ערוץ: …"). ready_pickup / ready_delivery = "מוכן". */
 const WA_CHANNELS = ['וואטסאפ', 'מייל', 'שניהם'];
@@ -2407,7 +2408,7 @@ function waLog_(o, kind, r, emailToo) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS), c = sh.getRange(o.row, COL['הודעות וואטסאפ']);
   let when;
   try { when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM HH:mm'); } catch (e) { when = noteDay_(new Date()); }
-  const line = when + ' ' + WA_TEMPLATES[kind].label + (r.ok ? ' ✓' : ' ✗ ' + r.error);
+  const line = when + ' ' + WA_TEMPLATES[kind].label + (r.ok ? ' ✓' + (r.oldTemplate ? ' (נוסח ישן)' : '') : ' ✗ ' + r.error);
   const v = String(c.getValue() || '').trim();
   c.setValue(line + (v ? '\n' + v : ''));
   o.waLog = c.getValue();
@@ -2415,10 +2416,10 @@ function waLog_(o, kind, r, emailToo) {
 }
 /** שולח את התבנית לפי הערוץ של השלב. מחזיר true רק כשלא צריך מייל: ערוץ "וואטסאפ" והוואטסאפ נשלח.
  *  "מייל" = לא שולח וואטסאפ. "שניהם" = שולח וואטסאפ (אם אפשר) ומחזיר false, כדי שגם המייל יישלח. */
-function waSendFor_(o, kind, vars) {
+function waSendFor_(o, kind, vars, oldVars) {
   const ch = channel_(kind);
   if (ch === 'מייל' || !waReady_(o)) return false;
-  const r = waSendTemplate_(o.phone, WA_TEMPLATES[kind].name, vars);
+  const r = waSendKind_(o.phone, kind, vars, oldVars);
   try { waLog_(o, kind, r, ch === 'שניהם'); } catch (e) { console.error(e); }
   if (r.ok) notify_('נשלחה הודעת וואטסאפ "' + WA_TEMPLATES[kind].label + '" ל' + o.name + ' (' + o.id + ').');
   return r.ok && ch === 'וואטסאפ';
@@ -2436,10 +2437,19 @@ function waDue_(o, pickup, vars) {
   return r.ok && ch === 'וואטסאפ';
 }
 /** כמו waSendFor_, אבל רק פעם אחת לכל סוג הודעה (לפי "הודעות וואטסאפ"). */
-function waOnce_(o, kind, vars) {
+function waOnce_(o, kind, vars, oldVars) {
   const label = WA_TEMPLATES[kind].label;
   if (String(o.waLog || '').split('\n').some(function (l) { return l.indexOf(' ' + label + ' ✓') !== -1; })) return false;
-  return waSendFor_(o, kind, vars);
+  return waSendFor_(o, kind, vars, oldVars);
+}
+/** שולח את התבנית החדשה (_v2); אם היא עוד לא מאושרת / לא קיימת (שגיאת תבנית 132xxx) → התבנית הישנה עם הערכים הישנים. */
+function waSendKind_(phone, kind, vars, oldVars) {
+  const t = WA_TEMPLATES[kind];
+  const r = waSendTemplate_(phone, t.name, vars);
+  if (r.ok || !t.old || !(r.code >= 132000 && r.code < 133000)) return r;
+  const r2 = waSendTemplate_(phone, t.old, oldVars || vars);
+  if (r2.ok) r2.oldTemplate = true; else r2.error = t.name + ': ' + r.error + ' | ' + t.old + ': ' + r2.error;
+  return r2;
 }
 /** "בייצור" בוואטסאפ: עם תמונה אחת מתיקיית ההזמנה (תבנית עם תמונה) + "עוד תמונות מחכות לך במייל" כשיש עוד;
  *  בלי תמונה מתאימה (או אם השליחה עם התמונה נכשלה) → התבנית הרגילה בלי תמונה. פעם אחת להזמנה.
@@ -2471,7 +2481,7 @@ function waProduction_(o) {
       if (r.ok) { notify_('נשלחה הודעת וואטסאפ "בייצור" עם תמונה ל' + o.name + ' (' + o.id + ').'); return ch === 'וואטסאפ' && !more; }
     } else { try { waLog_(o, 'production_photo', up, true); } catch (e) { console.error(e); } }
   }
-  return waSendFor_(o, 'production', [o.name, o.id]);
+  return waSendFor_(o, 'production', [o.name, o.id], [o.name, pr, o.id]);
 }
 /** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 function waUploadImage_(blob) {
@@ -2566,7 +2576,7 @@ function thanksMessage_(row) {
   const socialWa = L.social.length ? L.social.map(function (x) { return 'ב' + x.he + ': ' + x.url; }).join(' או ') : 'ברשתות החברתיות';
   const reviewWa = L.review ? 'תוכלו גם להשאיר לנו ביקורת קצרה בגוגל: ' + L.review : 'נשמח לשמוע מה דעתכם.';
   const socialHe = L.social.length ? L.social.map(function (x) { return x.he + ': ' + x.url; }).join(' · ') : 'מחכים לתמונה שלכם!';
-  let done = waSendFor_(o, 'thanks', [o.name, socialWa, reviewWa]);
+  let done = waSendFor_(o, 'thanks', [o.name, socialWa, reviewWa], [o.name, pr, reviewHe, socialHe]);
   if (!done && EMAIL_RE.test(String(o.email || ''))) {
     const a = function (url, text) { return '<a href="' + esc_(url) + '" style="color:#7A4A1E">' + esc_(text) + '</a>'; };
     const html = '<div dir="' + (he ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;font-size:15px;color:#14181D;line-height:1.6">' +
@@ -2879,7 +2889,7 @@ function pickupReminder_(row, manual) {
   if (o.delivery !== 'איסוף עצמי') return fail('הזמנה ' + o.id + ' היא משלוח, לא איסוף עצמי.');
   if (!manual && o.pickupReminderSent) return false;
   const he = String(o.language || 'he') !== 'en', pr = productShort_(o.product);
-  const viaWa = waSendFor_(o, 'pickup_reminder', [o.name, o.id, pr, pickupAddress_()]);
+  const viaWa = waSendFor_(o, 'pickup_reminder', [o.name, o.id, pr, pickupAddress_()], [o.name, o.id, pr]);
   if (!viaWa && !EMAIL_RE.test(String(o.email || ''))) return fail('וואטסאפ לא נשלח ואין מייל תקין בהזמנה ' + o.id + '.');
   if (!viaWa) {
   const statusLink = CONFIG.SITE_URL ? CONFIG.SITE_URL + (he ? '' : 'en/') + 'status.html#' + encodeURIComponent(o.id) : '';
@@ -2914,8 +2924,8 @@ function readyEmail_(row, manual) {
   const dueD = toDate_(o.due);
   let dueWa = 'מועד שנתאם איתך בקרוב';   // "המשלוח צפוי להגיע אליך ב{{4}}"
   if (dueD) { try { dueWa = dueText_(dueD); } catch (e) { dueWa = fmtDate_(dueD); } }
-  if (pickup ? waSendFor_(o, 'ready_pickup', [o.name, o.id, pr, pickupAddress_(), pickupHours_() || 'נתאם איתך בהודעה'])
-    : waSendFor_(o, 'ready_delivery', [o.name, o.id, pr, dueWa])) {
+  if (pickup ? waSendFor_(o, 'ready_pickup', [o.name, o.id, pr, pickupAddress_(), pickupHours_() || 'נתאם איתך בהודעה'], [o.name, o.id, pr, 'כתובת הסדנה: ' + pickupAddress_() + '.'])
+    : waSendFor_(o, 'ready_delivery', [o.name, o.id, pr, dueWa], [o.name, o.id, pr])) {
     sh.getRange(row, COL['מייל מוכן נשלח']).setValue(new Date());
     return true;
   }

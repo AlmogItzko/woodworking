@@ -61,7 +61,7 @@ assert.strictEqual(ctx.waSendTemplate_('050-1234567', 'x', []).error, 'חסר KA
 P.KAPSO_API_KEY = 'test-key';
 sent.length = 0;
 let r2 = order({});
-const rec = calls.filter(c => c.p.template.name === 'shoresh_order_received');
+const rec = calls.filter(c => c.p.template.name === 'shoresh_order_received_v2');
 assert.strictEqual(rec.length, 1, 'order received by WhatsApp');
 assert.strictEqual(rec[0].url, 'https://api.kapso.ai/meta/whatsapp/v24.0/1507926579069632/messages');
 assert.strictEqual(rec[0].o.headers['X-API-Key'], 'test-key'); assert.strictEqual(rec[0].o.method, 'post');
@@ -72,7 +72,7 @@ assert.ok(/^\\d{2}\\/\\d{2} \\d{2}:\\d{2} התקבלה ✓$|התקבלה ✓/.te
 // approved
 set(r2, 'מחיר (₪)', 1000); set(r2, 'קישור לתשלום', 'בביט למספר 054-5410844'); sent.length = 0; calls.length = 0;
 editCell(r2, 'סטטוס', 'אושר', 'חדש');
-let c = calls.find(x => x.p.template.name === 'shoresh_order_approved');
+let c = calls.find(x => x.p.template.name === 'shoresh_order_approved_v2');
 assert.ok(c, 'approved template'); const v = c.p.template.components[0].parameters.map(x => x.text);
 assert.strictEqual(v.length, 5); assert.ok(/^₪/.test(v[3]) && v[4] === 'בביט למספר 054-5410844', JSON.stringify(v));
 assert.strictEqual(customerMails().length, 0, 'no approval email'); assert.ok(cell(r2, 'מייל אישור נשלח') instanceof Date, 'marked as sent');
@@ -82,33 +82,33 @@ let r3 = order({ email: '' }); set(r3, 'מחיר (₪)', 900); editCell(r3, 'ס�
 set(r3, 'תאריך אושר', new Date(Date.now() - 5 * 864e5)); calls.length = 0;
 const due = ctx.paymentRemindersDue(O.rows.slice(1), new Date(), 2).map(x => x.id);
 assert.ok(due.includes(cell(r3, 'מספר הזמנה')), 'WhatsApp-only order is due for a reminder');
-assert.ok(ctx.paymentReminder_(r3, false)); assert.ok(calls.some(x => x.p.template.name === 'shoresh_payment_reminder'));
+assert.ok(ctx.paymentReminder_(r3, false)); assert.ok(calls.some(x => x.p.template.name === 'shoresh_payment_reminder_v2'));
 assert.ok(cell(r3, 'תזכורת תשלום נשלחה') instanceof Date);
 // production: WhatsApp once, photo email logic unchanged
 calls.length = 0; editCell(r2, 'סטטוס', 'שולם', 'אושר'); editCell(r2, 'סטטוס', 'בייצור', 'שולם');
-assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1);
-assert.deepStrictEqual(calls.find(x => x.p.template.name === 'shoresh_in_production').p.template.components[0].parameters.map(x => x.text).join('|'), 'דנה|' + cell(r2, 'מספר הזמנה'), 'production: name + order no.');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production_v2').length, 1);
+assert.deepStrictEqual(calls.find(x => x.p.template.name === 'shoresh_in_production_v2').p.template.components[0].parameters.map(x => x.text).join('|'), 'דנה|' + cell(r2, 'מספר הזמנה'), 'production: name + order no.');
 editCell(r2, 'סטטוס', 'בייצור', 'בייצור');
-assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production').length, 1, 'only once');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_in_production_v2').length, 1, 'only once');
 // ready: pickup / delivery
 set(r2, 'אופן קבלה', 'איסוף עצמי'); calls.length = 0; sent.length = 0;
 editCell(r2, 'סטטוס', 'מוכן למשלוח', 'בייצור');
-c = calls.find(x => x.p.template.name === 'shoresh_ready_pickup'); assert.ok(c, 'ready for pickup');
+c = calls.find(x => x.p.template.name === 'shoresh_ready_pickup_v2'); assert.ok(c, 'ready for pickup');
 assert.strictEqual(c.p.template.components[0].parameters[3].text, 'קיבוץ מעוז חיים', 'default address, bare');
 assert.strictEqual(c.p.template.components[0].parameters[4].text, 'נתאם איתך בהודעה', 'no hours → fallback');
 setS('ימים ושעות איסוף', 'א׳–ה׳ 16:00–19:00'); setS('כתובת הסדנה', 'האלון 5, חיפה');
 assert.strictEqual(ctx.pickupAddress_(), 'האלון 5, חיפה'); assert.strictEqual(ctx.pickupHours_(), 'א׳–ה׳ 16:00–19:00');
 assert.strictEqual(customerMails().length, 0); assert.ok(cell(r2, 'מייל מוכן נשלח') instanceof Date);
 let r4 = order({}); set(r4, 'אופן קבלה', 'משלוח'); calls.length = 0; editCell(r4, 'סטטוס', 'מוכן למשלוח', 'בייצור');
-c = calls.find(x => x.p.template.name === 'shoresh_ready_delivery'); assert.ok(c);
+c = calls.find(x => x.p.template.name === 'shoresh_ready_delivery_v2'); assert.ok(c);
 assert.strictEqual(c.p.template.components[0].parameters.length, 4); const dv = c.p.template.components[0].parameters[3].text;
 assert.ok(dv.startsWith('יום ') || dv === 'מועד שנתאם איתך בקרוב', dv);
 let r4b = order({}); set(r4b, 'אופן קבלה', 'משלוח'); set(r4b, 'תאריך אספקה', ''); calls.length = 0; ctx.readyEmail_(r4b, true);
-assert.strictEqual(calls.find(x => x.p.template.name === 'shoresh_ready_delivery').p.template.components[0].parameters[3].text, 'מועד שנתאם איתך בקרוב');
+assert.strictEqual(calls.find(x => x.p.template.name === 'shoresh_ready_delivery_v2').p.template.components[0].parameters[3].text, 'מועד שנתאם איתך בקרוב');
 set(r4b, 'תאריך אספקה', new Date(2027, 0, 5, 10, 0)); set(r4b, 'מייל מוכן נשלח', ''); calls.length = 0; ctx.readyEmail_(r4b, true);
-assert.ok(calls.find(x => x.p.template.name === 'shoresh_ready_delivery').p.template.components[0].parameters[3].text.includes('05/01/2027 בשעה 10:00'));
+assert.ok(calls.find(x => x.p.template.name === 'shoresh_ready_delivery_v2').p.template.components[0].parameters[3].text.includes('05/01/2027 בשעה 10:00'));
 // pickup reminder
-calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); c = calls.find(x => x.p.template.name === 'shoresh_pickup_reminder'); assert.ok(c);
+calls.length = 0; assert.ok(ctx.pickupReminder_(r2, true)); c = calls.find(x => x.p.template.name === 'shoresh_pickup_reminder_v2'); assert.ok(c);
 assert.strictEqual(c.p.template.components[0].parameters[3].text, 'האלון 5, חיפה', 'reminder address');
 // delivery date
 let r5 = order({}); set(r5, 'סטטוס', 'בייצור'); set(r5, 'תאריך אספקה', new Date(2027, 0, 10)); calls.length = 0; sent.length = 0;
@@ -129,7 +129,7 @@ assert.strictEqual(customerMails().length, 0); assert.strictEqual(+cell(r5, 'ת�
 // cancelled (paid → refund sentence)
 let r6 = order({}); set(r6, 'תאריך שולם', new Date()); calls.length = 0; sent.length = 0;
 editCell(r6, 'סטטוס', 'בוטל', 'שולם');
-c = calls.find(x => x.p.template.name === 'shoresh_order_cancelled'); assert.ok(c);
+c = calls.find(x => x.p.template.name === 'shoresh_order_cancelled_v2'); assert.ok(c);
 assert.strictEqual(c.p.template.components[0].parameters[2].text, 'ההחזר על התשלום יועבר אליך בימים הקרובים.');
 assert.strictEqual(customerMails().length, 0); assert.ok(cell(r6, 'מייל ביטול נשלח') instanceof Date);
 
@@ -155,7 +155,7 @@ setS('הודעות וואטסאפ ללקוח', 'כן');
 calls.length = 0; alerts.length = 0;
 promptAnswer = '050-7777777';
 const t = ctx.whatsappTestNow();
-assert.ok(t.ok && calls[0].p.to === '972507777777' && calls[0].p.template.name === 'shoresh_order_received', 'test message');
+assert.ok(t.ok && calls[0].p.to === '972507777777' && calls[0].p.template.name === 'shoresh_order_received_v2', 'test message');
 assert.ok(/נשלח ✓/.test(alerts.join()), alerts.join());
 delete P.KAPSO_API_KEY; alerts.length = 0; ctx.whatsappTestNow(); assert.ok(/חסר המפתח של Kapso/.test(alerts.join()), 'missing key explained');
 // === 8. channel per stage (הגדרות → 'ערוץ: …')
@@ -172,19 +172,19 @@ assert.strictEqual(ctx.channelOf('received', {}), 'שניהם');
 setS('ערוץ: אושרה', 'מייל');
 let a1 = order({}); set(a1, 'מחיר (₪)', 800); calls.length = 0; sent.length = 0;
 editCell(a1, 'סטטוס', 'אושר', 'חדש');
-assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved').length, 0, 'מייל → no WhatsApp');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved_v2').length, 0, 'מייל → no WhatsApp');
 assert.ok(customerMails().some(x => /אישור הזמנה/.test(x.subj)), 'מייל → email');
 // שניהם: both
 setS('ערוץ: אושרה', 'שניהם');
 let a2 = order({}); set(a2, 'מחיר (₪)', 800); calls.length = 0; sent.length = 0;
 editCell(a2, 'סטטוס', 'אושר', 'חדש');
-assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved').length, 1, 'שניהם → WhatsApp');
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_approved_v2').length, 1, 'שניהם → WhatsApp');
 assert.ok(customerMails().some(x => /אישור הזמנה/.test(x.subj)), 'שניהם → email too');
 setS('ערוץ: אושרה', 'וואטסאפ');
 // received: וואטסאפ → no receipt email when WhatsApp went out
 setS('ערוץ: התקבלה', 'וואטסאפ'); sent.length = 0; calls.length = 0;
 let a3 = order({});
-assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_received').length, 1);
+assert.strictEqual(calls.filter(x => x.p.template.name === 'shoresh_order_received_v2').length, 1);
 assert.ok(!customerMails().some(x => /קיבלנו את ההזמנה/.test(x.subj)), 'received by WhatsApp only');
 setS('ערוץ: התקבלה', 'מייל'); sent.length = 0; calls.length = 0;
 let a4 = order({});
@@ -214,7 +214,7 @@ assert.ok(trig.some(t => t.getHandlerFunction() === 'sendThanksDue' && t.ms >= 3
 assert.strictEqual(ctx.sendThanksDue(), 0, 'not yet'); assert.ok(trig.some(t => t.getHandlerFunction() === 'sendThanksDue'), 'rescheduled');
 P['THANKS_' + id1] = String(Date.now() - 1000);
 assert.strictEqual(ctx.sendThanksDue(), 1);
-let c9 = calls.find(x => x.p.template.name === 'shoresh_thank_you'); assert.ok(c9, 'thank-you template');
+let c9 = calls.find(x => x.p.template.name === 'shoresh_thank_you_v2'); assert.ok(c9, 'thank-you template');
 const tv = c9.p.template.components[0].parameters.map(x => x.text);
 assert.strictEqual(tv.length, 3); assert.strictEqual(tv[2], 'נשמח לשמוע מה דעתכם.', 'no review link yet → placeholder sentence'); assert.ok(tv[1].startsWith('באינסטגרם: https://www.instagram.com'), tv[1]);
 assert.ok(cell(t1, 'הודעת תודה נשלחה') instanceof Date); assert.strictEqual(customerMails().length, 0, 'WhatsApp channel → no email');
@@ -275,7 +275,7 @@ assert.strictEqual(up.length, 1); assert.ok(up[0].url.endsWith('/150792657906963
 let pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo'); assert.ok(pm, 'photo template');
 assert.deepStrictEqual(JSON.parse(JSON.stringify(pm.template.components[0])), { type: 'header', parameters: [{ type: 'image', image: { id: 'MEDIA1' } }] });
 assert.strictEqual(pm.template.components[1].parameters[3].text, 'עוד תמונות מחכות לך במייל.');
-assert.ok(!msgs.some(m => m.template.name === 'shoresh_in_production'), 'not also the text one');
+assert.ok(!msgs.some(m => m.template.name === 'shoresh_in_production_v2'), 'not also the text one');
 assert.strictEqual(photoMails().length, 1, 'photo email sent too'); assert.ok(cell(p1, 'הודעות וואטסאפ').includes('בייצור + תמונה ✓'));
 // once only
 msgs.length = 0; editCell(p1, 'סטטוס', 'בייצור', 'בייצור'); assert.strictEqual(msgs.length, 0, 'only once');
@@ -289,15 +289,28 @@ photos = [img('1.jpg', 'image/jpeg', 1), img('2.jpg', 'image/jpeg', 1), img('3.j
 prodRun(); assert.strictEqual(photoMails().length, 1, 'more photos → email');
 // no photos → plain text template
 photos = []; prodRun();
-assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production') && up.length === 0, 'no photo → text template');
+assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production_v2') && up.length === 0, 'no photo → text template');
 // too big / wrong type skipped; upload failure → text template
 photos = [img('big.jpg', 'image/jpeg', 6), img('x.heic', 'image/heic', 1)]; prodRun();
-assert.strictEqual(up.length, 0, 'nothing suitable to upload'); assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production'));
+assert.strictEqual(up.length, 0, 'nothing suitable to upload'); assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production_v2'));
 photos = [img('1.jpg', 'image/jpeg', 1)]; uploadOk = false; let p6 = prodRun();
-assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production') && !msgs.some(m => m.template.name === 'shoresh_in_production_photo'), 'upload failed → text template');
+assert.ok(msgs.some(m => m.template.name === 'shoresh_in_production_v2') && !msgs.some(m => m.template.name === 'shoresh_in_production_photo'), 'upload failed → text template');
 assert.ok(cell(p6, 'הודעות וואטסאפ').includes('בייצור + תמונה ✗ העלאת התמונה'), cell(p6, 'הודעות וואטסאפ'));
 uploadOk = true; setS('ערוץ: בייצור', 'שניהם');
 // channel מייל: nothing on WhatsApp
 setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg', 1)]; prodRun(); assert.strictEqual(msgs.length + up.length, 0); setS('ערוץ: בייצור', 'שניהם');
+// === 12. _v2 templates: not approved yet (132001) → old template with the old values
+{ const keep = ctx.UrlFetchApp, cl = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { const p = JSON.parse(o.payload); cl.push(p); const bad = p.template.name.endsWith('_v2');
+    return { getResponseCode: () => bad ? 400 : 200, getContentText: () => JSON.stringify(bad ? { error: { message: '(#132001) Template name does not exist in the translation', code: 132001 } } : { messages: [{ id: 'wamid.V' }] }) }; } };
+  let rv = order({}); set(rv, 'אופן קבלה', 'איסוף עצמי'); set(rv, 'מייל מוכן נשלח', ''); cl.length = 0;
+  ctx.readyEmail_(rv, true);
+  const last = cl[cl.length - 1]; assert.strictEqual(last.template.name, 'shoresh_ready_pickup', 'fallback to old name');
+  assert.strictEqual(last.template.components[0].parameters.map(x => x.text).join('|'), 'דנה|' + cell(rv, 'מספר הזמנה') + '|ספסל|כתובת הסדנה: ' + ctx.pickupAddress_() + '.', 'old values');
+  assert.ok(cell(rv, 'הודעות וואטסאפ').includes('מוכן לאיסוף ✓ (נוסח ישן)'), cell(rv, 'הודעות וואטסאפ'));
+  // other errors (e.g. bad phone number) → no fallback
+  cl.length = 0; const r = ctx.waSendKind_('050-1234567', 'received', ['a', 'b'], ['a', 'b', 'c']); assert.ok(r.ok && r.oldTemplate);
+  assert.ok(cl.some(p => p.template.name === 'shoresh_order_received_v2') && cl[cl.length - 1].template.components[0].parameters.length === 3);
+  ctx.UrlFetchApp = keep; }
 console.log('gas_mock_test25: all OK');
 `);
