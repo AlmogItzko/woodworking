@@ -2322,7 +2322,7 @@ const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי
   approved:         { name: 'shoresh_order_approved_v2', old: 'shoresh_order_approved',    label: 'אושרה',        vars: ['שם', 'מספר הזמנה', 'מוצר', 'סה"כ', 'אופן התשלום'] },
   payment_reminder: { name: 'shoresh_payment_reminder_v2', old: 'shoresh_payment_reminder',  label: 'תזכורת תשלום', vars: ['שם', 'מספר הזמנה', 'סה"כ', 'אופן התשלום'] },
   production:       { name: 'shoresh_in_production_v2', old: 'shoresh_in_production',     label: 'בייצור',       vars: ['שם', 'מספר הזמנה'] },
-  production_photo: { name: 'shoresh_in_production_photo', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
+  production_photo: { name: 'shoresh_in_production_photo_v2', label: 'בייצור + תמונה', vars: ['שם', 'מוצר', 'מספר הזמנה', 'משפט תמונות'], header: 'image' },
   delivery_date:    { name: 'shoresh_delivery_date',     label: 'תאריך אספקה',  vars: ['שם', 'מספר הזמנה', 'תאריך'] },
   due_pickup:       { name: 'shoresh_due_pickup',        label: 'תאריך איסוף',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
   due_delivery:     { name: 'shoresh_due_delivery',      label: 'תאריך משלוח',  vars: ['שם', 'מספר הזמנה', 'תאריך ושעה'] },
