@@ -3446,16 +3446,16 @@ function nextOrderId_(sh, justSave) {
   if (props) props.setProperty(key, String(n));
   return prefix + ('000' + n).slice(-4);
 }
-/** פסקה / פריט ברשימה בעברית: מימין לשמאל ומיושר לימין (ב-PDF). */
 /** טקסט עם אותיות לטיניות ובלי עבריות (למשל "Base frame", "5x7 (50x70 mm)"). */
 function isLatinOnly(t) { t = String(t || ''); return /[A-Za-z]/.test(t) && !/[\u0590-\u05FF]/.test(t); }
+/** פסקה / פריט ברשימה בעברית: מימין לשמאל ומיושר לימין (ב-PDF). */
 function rtl_(el) {
   if (el && el.setLeftToRight) el.setLeftToRight(false);
   if (el && el.setAlignment) el.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
   return el;
 }
-/** טבלה בעברית: Google Docs בונה טבלאות משמאל לימין, ולכן סדר העמודות הפוך — העמודה הראשונה מופיעה מימין. */
-/** ltr = טבלה משמאל לימין (העמודה הראשונה משמאל, כל התאים משמאל לימין). בלי ltr: מימין לשמאל. */
+/** טבלה בעברית: Google Docs בונה טבלאות משמאל לימין, ולכן סדר העמודות הפוך — העמודה הראשונה מופיעה מימין.
+ *  ltr = טבלה משמאל לימין (העמודה הראשונה משמאל, כל התאים משמאל לימין). */
 function table_(body, rows, header, ltr) {
   rows = rows.filter(Boolean);
   const width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
@@ -3470,7 +3470,7 @@ function table_(body, rows, header, ltr) {
     // תא באנגלית בלבד (בלי אותיות עבריות): משמאל לימין, כדי שסוגריים ומספרים לא יתהפכו
     for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) { const pg = ch.asParagraph(); if (ltr || (pg.getText && isLatinOnly(pg.getText()))) { pg.setLeftToRight(true); pg.setAlignment(DocumentApp.HorizontalAlignment.LEFT); } else rtl_(pg); } }
     if (header && r === 0) cell.setBackgroundColor('#EEEEEE').editAsText().setBold(true);
-    if (!header && c === (ltr ? 0 : width - 1)) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין)
+    if (!header && c === (ltr ? 0 : width - 1)) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין; ב-ltr משמאל)
   }
   return t;
 }

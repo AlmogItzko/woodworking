@@ -122,6 +122,7 @@ node dev/gas_mock_test23.js             # דחיפות in column D, ⚪ days, �
 python3 dev/insta_test.py               # home page: latest Instagram video from the Sheet setting (shown / hidden, links, no overflow)
 python3 dev/color_test.py               # order form: colour box + colour chart link for solid / semi-transparent finishes
 node dev/gas_mock_test19.js             # new-order email 'לבדוק:' box, returning customer, archive moves work plans + photo folders, 'stuck' urgency, pickup reminder, filter views (Apps Script)
+node dev/gas_mock_test26.js             # work plan from the product's planning sheet tab (Cut List, Buy List, Boards, 1D cutting plan; Hebrew headers, qty) (Apps Script)
 ```
 - Known audit false positives: white text over the hero photo, and text links inside cards (WCAG inline exemption).
 - Pages that load products from the Sheet need the network; in tests, route `assets/site-data.js` with `products: { source: 'file' }` to use the example products.
@@ -268,3 +269,4 @@ Ask first (as a to-do item marked "needs owner"): new sections, visual redesign,
 - 2026-12-18 (owner): work plan looked backwards (English plan tables in RTL). Fix: Hebrew column headers and section titles for the plan tables (planHeaderHe), 'Total' → 'סה״כ', table_ writes Latin-only cells left-to-right (isLatinOnly).
 - 2026-12-18 (owner): work plan also shows the planning tab's '1D Cutting Optimization Work Plan' (planBlocks kind 'opt', Hebrew headers); empty columns dropped in all plan tables. New-order work plan trigger after 5 s instead of 60 s.
 - 2026-12-18 (owner): planning-sheet tables in the work plan now left-to-right (table_ ltr flag: no column reversal, all cells LTR). The other work-plan tables stay right-to-left.
+- 2026-12-18 18:08 (scheduled run, branch auto/2026-12-18-1808-site-review): no BACKLOG tasks; site pages unchanged since the 2026-12-17 run (only the owner's Code.gs changes today: photo folder at order time, QR, WhatsApp to owner, planning-sheet tables in the work plan, reviewed: no bugs; planning-sheet link not sent to the site). Comment-only tidy in Code.gs (doc comments of isLatinOnly / rtl_ / table_ back in place, no paste needed); gas_mock_test26 added to the section 7 list. Full test suite passed (26 Apps Script mock tests + 31 browser tests + audit); external links not checked (no network). No suggestions added (owner's rule).
