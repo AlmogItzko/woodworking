@@ -1463,7 +1463,7 @@ function renderPlanSheet_(body, para, product, o) {
   [['רשימת חיתוכים', blocks.cut], ['קורות לקנייה', blocks.buy], ['לוחות לקנייה', blocks.boards], ['תוכנית חיתוך לקורות', blocks.opt]].forEach(function (b) {
     if (!b[1] || !b[1].rows.length) return;
     para(b[0], DocumentApp.ParagraphHeading.HEADING2);
-    table_(body, [b[1].header.map(planHeaderHe)].concat(b[1].rows.map(function (r) { return r.map(function (v, i) { return i === 0 && /^total$/i.test(v) ? 'סה״כ' : v; }); })), true);
+    table_(body, [b[1].header.map(planHeaderHe)].concat(b[1].rows.map(function (r) { return r.map(function (v, i) { return i === 0 && /^total$/i.test(v) ? 'סה״כ' : v; }); })), true, true);   // משמאל לימין, כמו בגיליון התכנון
     if (b[1].note) para(b[1].note);
   });
   return true;
@@ -3455,21 +3455,22 @@ function rtl_(el) {
   return el;
 }
 /** טבלה בעברית: Google Docs בונה טבלאות משמאל לימין, ולכן סדר העמודות הפוך — העמודה הראשונה מופיעה מימין. */
-function table_(body, rows, header) {
+/** ltr = טבלה משמאל לימין (העמודה הראשונה משמאל, כל התאים משמאל לימין). בלי ltr: מימין לשמאל. */
+function table_(body, rows, header, ltr) {
   rows = rows.filter(Boolean);
   const width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
   const t = body.appendTable(rows.map(function (r) {
     const cells = r.map(function (c) { return String(c === undefined || c === null ? '' : c); });
     while (cells.length < width) cells.push('');
-    return cells.reverse();
+    return ltr ? cells : cells.reverse();
   }));
   t.setBorderWidth(0.5);
   for (let r = 0; r < t.getNumRows(); r++) for (let c = 0; c < t.getRow(r).getNumCells(); c++) {
     const cell = t.getCell(r, c);
     // תא באנגלית בלבד (בלי אותיות עבריות): משמאל לימין, כדי שסוגריים ומספרים לא יתהפכו
-    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) { const pg = ch.asParagraph(); if (pg.getText && isLatinOnly(pg.getText())) { pg.setLeftToRight(true); pg.setAlignment(DocumentApp.HorizontalAlignment.LEFT); } else rtl_(pg); } }
+    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) { const pg = ch.asParagraph(); if (ltr || (pg.getText && isLatinOnly(pg.getText()))) { pg.setLeftToRight(true); pg.setAlignment(DocumentApp.HorizontalAlignment.LEFT); } else rtl_(pg); } }
     if (header && r === 0) cell.setBackgroundColor('#EEEEEE').editAsText().setBold(true);
-    if (!header && c === width - 1) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין)
+    if (!header && c === (ltr ? 0 : width - 1)) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין)
   }
   return t;
 }
