@@ -125,7 +125,9 @@ const PRODUCT_HEADERS = ['מזהה מוצר', 'שם', 'אורך (ס"מ)', 'עו�
   'גימורים', 'גימורים באנגלית', 'מחיר לשכבה (₪)',
   // מבצע: "מחיר לפני הנחה" גבוה מ"מחיר (₪)" = המוצר במבצע. האתר מציג את המחיר הישן מחוק ומופיע בעמוד "מבצעים". ריק = לא במבצע.
   // ההזמנה תמיד לפי "מחיר (₪)".
-  'מחיר לפני הנחה (₪)', 'הערת מבצע', 'הערת מבצע באנגלית'];
+  'מחיר לפני הנחה (₪)', 'הערת מבצע', 'הערת מבצע באנגלית',
+  // קישור ללשונית של המוצר בגיליון התכנון שלך ("מידות ועלויות"). כשמלא: דף העבודה לוקח משם את Cut List ו-Buy List.
+  'גיליון תכנון (קישור)'];
 const PCOL = {}; PRODUCT_HEADERS.forEach(function (h, i) { PCOL[h] = i; });
 const ROOMS = { 'חדר שינה': 'bedroom', 'מרפסת וגינה': 'outdoor', 'מטבח': 'kitchen', 'סלון': 'living', 'פינת אוכל ושבת': 'dining', 'מתנות': 'gifts' };
 const CARE_TYPES = { 'פנים': 'indoor', 'חוץ': 'outdoor', 'קרש': 'board' };
@@ -1339,7 +1341,7 @@ function createWorkOrder_(row) {
   para(CONFIG.BUSINESS_NAME + ' — דף עבודה', DocumentApp.ParagraphHeading.TITLE);
   para('הזמנה ' + o.id + ' · ' + withQty_(o.product, o.qty), DocumentApp.ParagraphHeading.HEADING2);
   table_(body, [
-    o.qty > 1 ? ['כמות', o.qty + ' יחידות (הכמויות למטה כבר לכל היחידות)'] : null,
+    ['כמות', o.qty > 1 ? o.qty + ' יחידות' : 'יחידה אחת'],
     ['לקוח', o.name + ' · ' + o.phone + (o.city ? ' · ' + o.city : '')],
     ['תאריך הזמנה', fmtDate_(o.date)],
     ['תאריך אספקה', toDate_(o.due) ? dueText_(toDate_(o.due)) : (o.due ? fmtDate_(o.due) : 'לקבוע')],
@@ -1360,6 +1362,10 @@ function createWorkOrder_(row) {
     }
   } catch (e) { console.error(e); }
 
+  // גיליון התכנון של המוצר (עמודה "גיליון תכנון (קישור)" בלשונית מוצרים): Cut List + Buy List משם, במקום החישוב מהתבנית
+  let planDone = false;
+  if (product.planSheet) { try { planDone = renderPlanSheet_(body, para, product, o); } catch (e) { console.error(e); para('⚠ לא הצלחתי לקרוא את גיליון התכנון (' + (e && e.message || e) + '). למטה: החישוב מהתבנית.'); } }
+  if (!planDone) {
   para('רשימת חיתוכים', DocumentApp.ParagraphHeading.HEADING2);
   if (cuts.parts.length) {
     table_(body, [['✓', 'חלק', 'כמות', 'אורך (מ"מ)', 'רוחב (מ"מ)', 'עובי (מ"מ)', 'הערה']].concat(
@@ -1408,6 +1414,7 @@ function createWorkOrder_(row) {
     ], false);
     para('הערכה בלבד: לבדוק את הכיסוי ואת זמן הייבוש בין שכבות על הפחית.');
   }
+  }   // !planDone
 
   if (o.notes || product.notes || o.internal) {
     para('הערות', DocumentApp.ParagraphHeading.HEADING2);
@@ -1434,6 +1441,75 @@ function createWorkOrder_(row) {
   MailApp.sendEmail(owner_(), 'דף עבודה ' + o.id + ' — ' + withQty_(o.product, o.qty), 'דף העבודה מצורף (PDF). לשינוי: לתקן את שורת ההזמנה ואז שורש → יצירת דף עבודה לשורה המסומנת.',
     { attachments: [pdf.getBlob()], name: CONFIG.BUSINESS_NAME });
   return pdf.getUrl();
+}
+
+/* ======================= גיליון התכנון של המוצר → דף העבודה ======================= */
+/** פותח את הלשונית מהקישור (לפי gid; בלי gid: לשונית בשם המוצר) ומוסיף לדף העבודה את Cut List, Buy List ו-Boards Buy List. */
+function renderPlanSheet_(body, para, product, o) {
+  const url = product.planSheet;
+  const ss = SpreadsheetApp.openByUrl(url);
+  const gm = url.match(/[#&?]gid=(\d+)/);
+  let tab = null;
+  if (gm) tab = ss.getSheets().filter(function (t) { return String(t.getSheetId()) === gm[1]; })[0] || null;
+  if (!tab) tab = ss.getSheetByName(String(product.name || '').trim()) || ss.getSheetByName(productShort_(o.product));
+  if (!tab) throw new Error('לא נמצאה לשונית למוצר. הקישור צריך להיות ללשונית עצמה (עם #gid=)');
+  const values = tab.getDataRange().getDisplayValues();
+  const blocks = planBlocks(values, o.qty);
+  if (!blocks.cut && !blocks.buy) throw new Error('לא נמצאו "Cut List" או "Buy List" בלשונית "' + tab.getName() + '"');
+  const qtyNote = o.qty > 1 ? ' · ' + o.qty + ' יחידות' : '';
+  para('מתוך גיליון התכנון: "' + tab.getName() + '"' + qtyNote);
+  const diff = ['L', 'W', 'H'].some(function (k) { return Number(product[k]) && Number(o[k]) && Number(product[k]) !== Number(o[k]); });
+  if (diff) para('⚠ המידות בהזמנה (' + o.L + ' × ' + o.W + ' × ' + o.H + ') שונות מהמידות של המוצר (' + product.L + ' × ' + product.W + ' × ' + product.H + '). הרשימות למטה לפי גיליון התכנון: לבדוק לפני חיתוך.');
+  [['רשימת חיתוכים (Cut List)', blocks.cut], ['רשימת קנייה (Buy List)', blocks.buy], ['לוחות לקנייה (Boards Buy List)', blocks.boards]].forEach(function (b) {
+    if (!b[1] || !b[1].rows.length) return;
+    para(b[0], DocumentApp.ParagraphHeading.HEADING2);
+    table_(body, [b[1].header].concat(b[1].rows), true);
+    if (b[1].note) para(b[1].note);
+  });
+  return true;
+}
+/** (לוגיקה טהורה, נבדקת) מוצא בטבלת הערכים את הבלוקים "Cut List", "Buy List", "Boards Buy List":
+ *  שורת הכותרות מתחת לשם, עמודות עד העמודה הריקה הראשונה, שורות עד שורה ריקה. שורות ריקות / "0 · N/A" / כמות 0 לא נכנסות.
+ *  qty > 1: עמודה נוספת עם הכמות לכל היחידות. */
+function planBlocks(values, qty) {
+  qty = Number(qty) || 1;
+  const cellAt = function (r, c) { return String(values[r] && values[r][c] !== undefined && values[r][c] !== null ? values[r][c] : '').replace(/\s*\n\s*/g, ' ').trim(); };
+  const find = function (title) {
+    for (let r = 0; r < values.length; r++) for (let c = 0; c < (values[r] || []).length; c++) if (cellAt(r, c).toLowerCase() === title.toLowerCase()) return { r: r, c: c };
+    return null;
+  };
+  const num = function (v) { const n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; };
+  const block = function (title, kind) {
+    const at = find(title); if (!at) return null;
+    const hr = at.r + 1, cols = [];
+    for (let c = at.c; c < (values[hr] || []).length && cellAt(hr, c) !== ''; c++) cols.push(c);
+    if (!cols.length) return null;
+    let header = cols.map(function (c) { return cellAt(hr, c); });
+    const keep = header.map(function (h) { return !/^area factor/i.test(h); });
+    const amountIdx = header.findIndex(function (h) { return kind === 'cut' ? /^amount$/i.test(h) : /to buy/i.test(h); });
+    const rows = [];
+    for (let r = hr + 1; r < values.length; r++) {
+      const row = cols.map(function (c) { return cellAt(r, c); });
+      if (row.every(function (x) { return x === ''; })) break;
+      const rest = row.slice(1).filter(function (x) { return x !== '' && x !== 'N/A'; });
+      if (!rest.length) continue;                                               // "0 · N/A" placeholder
+      const isTotal = /^total$/i.test(row[0]);
+      if (amountIdx > -1 && !num(row[amountIdx])) continue;                     // nothing to cut / buy
+      if (kind === 'cut' && !num(row[1])) continue;
+      if (qty > 1 && amountIdx > -1) row.push(String(num(row[amountIdx]) * qty));
+      else if (qty > 1) row.push('');
+      rows.push(row.filter(function (x, i) { return i >= keep.length || keep[i]; }));
+      if (isTotal) break;
+    }
+    header = header.filter(function (x, i) { return keep[i]; });
+    let note = '';
+    if (qty > 1) {
+      header.push(kind === 'cut' ? 'סה״כ ל-' + qty + ' יחידות' : 'ל-' + qty + ' יחידות (לכל היותר)');
+      note = kind === 'cut' ? '' : 'הכמות ל-' + qty + ' יחידות היא לכל היותר: מהשאריות של יחידה אחת אפשר לפעמים לחתוך גם לבאה.';
+    }
+    return { header: header, rows: rows, note: note };
+  };
+  return { cut: block('Cut List', 'cut'), buy: block('Buy List', 'buy'), boards: block('Boards Buy List', 'buy') };
 }
 
 /* ======================= חישוב החיתוכים (לוגיקה טהורה, נבדקת) ======================= */
@@ -3326,7 +3402,7 @@ function getProduct_(id) {
   const c = function (h) { return r[PCOL[h]]; };
   return r ? { id: c('מזהה מוצר'), name: c('שם'), L: c('אורך (ס"מ)'), W: c('עומק (ס"מ)'), H: c('גובה (ס"מ)'), wood: c('עץ'), finish: '', notes: c('הערות לייצור'), price: num_(c('מחיר (₪)')),
     assemblyPrice: (function (v) { return v === '' || v === null || v === undefined ? null : (Number(v) || 0); })(r[PRODUCT_HEADERS.indexOf('מחיר הרכבה (₪)')]),
-    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן', plan: String(r[PCOL['תוכנית בנייה']] || '').trim(),
+    finishes: finishesOf_(r), ready: String(r[PCOL['מוכן במלאי']]).trim() === 'כן', plan: String(r[PCOL['תוכנית בנייה']] || '').trim(), planSheet: String(r[PCOL['גיליון תכנון (קישור)']] || '').trim(),
     layer2Price: coatPrice_(r), weeks: makeWeeks(r[PCOL['זמן הכנה (שבועות)']]) } : null;
 }
 function markPaidFromProvider_(p) {

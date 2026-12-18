@@ -13,7 +13,7 @@ const s = out.find(p => p.id === 'sale-1'), o = out.find(p => p.id === 'odd-1'),
 assert.strictEqual(s.wasPrice, 2900); assert.strictEqual(s.dealNote_he, 'עד סוף דצמבר'); assert.strictEqual(s.dealNote, 'עד סוף דצמבר');
 assert.strictEqual(o.wasPrice, null, 'old price lower than price = no deal');
 assert.strictEqual(plain.wasPrice, null);
-assert.ok(H.slice(-3).join() === 'מחיר לפני הנחה (₪),הערת מבצע,הערת מבצע באנגלית', 'new columns at the end');
+assert.ok(H.slice(-4).join() === 'מחיר לפני הנחה (₪),הערת מבצע,הערת מבצע באנגלית,גיליון תכנון (קישור)', 'new columns at the end');
 // stock or new (order form choice for 'מוכן במלאי' pieces)
 const OH = vm.runInContext('ORDER_HEADERS', ctx);
 ctx.doPost({ parameter: { 'form-name': 'order', name: 'דנה', phone: '0541234567', email: 'd@x.com', product: 'ספסל', product_id: 'balcony-bench', stock: 'stock', delivery: 'pickup', language: 'he' } });
