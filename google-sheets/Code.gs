@@ -1301,7 +1301,8 @@ function workplanName_(id) { return String(id || '').trim() + '_workplan'; }
 function hasWorkplan_(sh, row) { const v = String(sh.getRange(row, COL['דף עבודה']).getValue() || '').trim(); return !!v && v !== WORKPLAN_PENDING; }
 function scheduleWorkplans_() {
   const waiting = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'makePendingWorkplans'; });
-  if (!waiting) ScriptApp.newTrigger('makePendingWorkplans').timeBased().after(60 * 1000).create();
+  // כמה שניות אחרי ההזמנה (הלקוח לא מחכה). גוגל מריץ טריגר זמן בדרך כלל תוך פחות מדקה.
+  if (!waiting) ScriptApp.newTrigger('makePendingWorkplans').timeBased().after(5 * 1000).create();
 }
 /** רץ מהטריגר: יוצר דף עבודה לכל הזמנה שמסומנת "בהכנה…" (לא להזמנות שבוטלו). */
 function makePendingWorkplans() {
@@ -1459,7 +1460,7 @@ function renderPlanSheet_(body, para, product, o) {
   para('הרשימות מגיליון התכנון, לשונית "' + tab.getName() + '". כמות: ' + (o.qty > 1 ? o.qty + ' יחידות' : 'יחידה אחת') + '.');
   const diff = ['L', 'W', 'H'].some(function (k) { return Number(product[k]) && Number(o[k]) && Number(product[k]) !== Number(o[k]); });
   if (diff) para('⚠ המידות בהזמנה (' + o.L + ' × ' + o.W + ' × ' + o.H + ') שונות מהמידות של המוצר (' + product.L + ' × ' + product.W + ' × ' + product.H + '). הרשימות למטה לפי גיליון התכנון: לבדוק לפני חיתוך.');
-  [['רשימת חיתוכים', blocks.cut], ['קורות לקנייה', blocks.buy], ['לוחות לקנייה', blocks.boards]].forEach(function (b) {
+  [['רשימת חיתוכים', blocks.cut], ['קורות לקנייה', blocks.buy], ['לוחות לקנייה', blocks.boards], ['תוכנית חיתוך לקורות', blocks.opt]].forEach(function (b) {
     if (!b[1] || !b[1].rows.length) return;
     para(b[0], DocumentApp.ParagraphHeading.HEADING2);
     table_(body, [b[1].header.map(planHeaderHe)].concat(b[1].rows.map(function (r) { return r.map(function (v, i) { return i === 0 && /^total$/i.test(v) ? 'סה״כ' : v; }); })), true);
@@ -1473,7 +1474,9 @@ const PLAN_HEADERS_HE = {
   'cut length [mm]': 'אורך חיתוך (מ"מ)', 'width [mm]': 'רוחב (מ"מ)', 'thickness [mm]': 'עובי (מ"מ)',
   'cost per item': 'עלות לפריט', 'total length needed [mm]': 'אורך נדרש (מ"מ)', 'beams to buy': 'קורות לקנייה',
   'beam cost': 'מחיר קורה', 'total cost': 'עלות כוללת', 'total area needed [m^2]': 'שטח נדרש (מ"ר)',
-  'boards to buy': 'לוחות לקנייה', 'board cost': 'מחיר לוח'
+  'boards to buy': 'לוחות לקנייה', 'board cost': 'מחיר לוח',
+  'beam #': 'קורה', 'profile / description': 'פרופיל', 'stock length [mm]': 'אורך הקורה (מ"מ)', 'cut layout [mm]': 'חיתוכים (מ"מ)',
+  'cuts': 'מס׳ חיתוכים', 'used [mm]': 'בשימוש (מ"מ)', 'kerf [mm]': 'עובי מסור (מ"מ)', 'offcut [mm]': 'שארית (מ"מ)', 'efficiency': 'ניצול'
 };
 function planHeaderHe(h) { return PLAN_HEADERS_HE[String(h || '').trim().toLowerCase()] || h; }
 /** (לוגיקה טהורה, נבדקת) מוצא בטבלת הערכים את הבלוקים "Cut List", "Buy List", "Boards Buy List":
@@ -1498,26 +1501,31 @@ function planBlocks(values, qty) {
     const rows = [];
     for (let r = hr + 1; r < values.length; r++) {
       const row = cols.map(function (c) { return cellAt(r, c); });
-      if (row.every(function (x) { return x === ''; })) break;
+      if (row.every(function (x) { return x === ''; })) { if (kind === 'opt') continue; break; }   // תוכנית החיתוך: שורות ריקות לפני ה-Total
       const rest = row.slice(1).filter(function (x) { return x !== '' && x !== 'N/A'; });
       if (!rest.length) continue;                                               // "0 · N/A" placeholder
       const isTotal = /^total$/i.test(row[0]);
       if (amountIdx > -1 && !num(row[amountIdx])) continue;                     // nothing to cut / buy
       if (kind === 'cut' && !num(row[1])) continue;
-      if (qty > 1 && amountIdx > -1) row.push(String(num(row[amountIdx]) * qty));
-      else if (qty > 1) row.push('');
+      if (kind === 'opt' && isTotal && !rows.length) break;                     // אין קורות בתוכנית
+      if (kind !== 'opt' && qty > 1 && amountIdx > -1) row.push(String(num(row[amountIdx]) * qty));
+      else if (kind !== 'opt' && qty > 1) row.push('');
       rows.push(row.filter(function (x, i) { return i >= keep.length || keep[i]; }));
       if (isTotal) break;
     }
     header = header.filter(function (x, i) { return keep[i]; });
+    // עמודה ריקה בכל השורות (למשל "Cutting Diagram (Visual)" או תיאור ריק) לא נכנסת
+    const used = header.map(function (h, i) { return rows.some(function (r) { return String(r[i] || '') !== ''; }); });
+    if (rows.length) { header = header.filter(function (h, i) { return used[i]; }); for (let k = 0; k < rows.length; k++) rows[k] = rows[k].filter(function (v, i) { return i >= used.length || used[i]; }); }
     let note = '';
+    if (kind === 'opt') return { header: header, rows: rows, note: qty > 1 ? 'התוכנית ליחידה אחת: לחזור עליה ' + qty + ' פעמים.' : '' };
     if (qty > 1) {
       header.push(kind === 'cut' ? 'סה״כ ל-' + qty + ' יחידות' : 'ל-' + qty + ' יחידות (לכל היותר)');
       note = kind === 'cut' ? '' : 'הכמות ל-' + qty + ' יחידות היא לכל היותר: מהשאריות של יחידה אחת אפשר לפעמים לחתוך גם לבאה.';
     }
     return { header: header, rows: rows, note: note };
   };
-  return { cut: block('Cut List', 'cut'), buy: block('Buy List', 'buy'), boards: block('Boards Buy List', 'buy') };
+  return { cut: block('Cut List', 'cut'), buy: block('Buy List', 'buy'), boards: block('Boards Buy List', 'buy'), opt: block('1D Cutting Optimization Work Plan', 'opt') };
 }
 
 /* ======================= חישוב החיתוכים (לוגיקה טהורה, נבדקת) ======================= */
