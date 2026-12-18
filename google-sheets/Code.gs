@@ -1456,18 +1456,26 @@ function renderPlanSheet_(body, para, product, o) {
   const values = tab.getDataRange().getDisplayValues();
   const blocks = planBlocks(values, o.qty);
   if (!blocks.cut && !blocks.buy) throw new Error('לא נמצאו "Cut List" או "Buy List" בלשונית "' + tab.getName() + '"');
-  const qtyNote = o.qty > 1 ? ' · ' + o.qty + ' יחידות' : '';
-  para('מתוך גיליון התכנון: "' + tab.getName() + '"' + qtyNote);
+  para('הרשימות מגיליון התכנון, לשונית "' + tab.getName() + '". כמות: ' + (o.qty > 1 ? o.qty + ' יחידות' : 'יחידה אחת') + '.');
   const diff = ['L', 'W', 'H'].some(function (k) { return Number(product[k]) && Number(o[k]) && Number(product[k]) !== Number(o[k]); });
   if (diff) para('⚠ המידות בהזמנה (' + o.L + ' × ' + o.W + ' × ' + o.H + ') שונות מהמידות של המוצר (' + product.L + ' × ' + product.W + ' × ' + product.H + '). הרשימות למטה לפי גיליון התכנון: לבדוק לפני חיתוך.');
-  [['רשימת חיתוכים (Cut List)', blocks.cut], ['רשימת קנייה (Buy List)', blocks.buy], ['לוחות לקנייה (Boards Buy List)', blocks.boards]].forEach(function (b) {
+  [['רשימת חיתוכים', blocks.cut], ['קורות לקנייה', blocks.buy], ['לוחות לקנייה', blocks.boards]].forEach(function (b) {
     if (!b[1] || !b[1].rows.length) return;
     para(b[0], DocumentApp.ParagraphHeading.HEADING2);
-    table_(body, [b[1].header].concat(b[1].rows), true);
+    table_(body, [b[1].header.map(planHeaderHe)].concat(b[1].rows.map(function (r) { return r.map(function (v, i) { return i === 0 && /^total$/i.test(v) ? 'סה״כ' : v; }); })), true);
     if (b[1].note) para(b[1].note);
   });
   return true;
 }
+/** כותרות העמודות מגיליון התכנון → עברית (לא מוכרת = כמו שהיא). */
+const PLAN_HEADERS_HE = {
+  'item': 'פריט', 'type': 'סוג', 'description': 'תיאור', 'material': 'חומר', 'amount': 'כמות',
+  'cut length [mm]': 'אורך חיתוך (מ"מ)', 'width [mm]': 'רוחב (מ"מ)', 'thickness [mm]': 'עובי (מ"מ)',
+  'cost per item': 'עלות לפריט', 'total length needed [mm]': 'אורך נדרש (מ"מ)', 'beams to buy': 'קורות לקנייה',
+  'beam cost': 'מחיר קורה', 'total cost': 'עלות כוללת', 'total area needed [m^2]': 'שטח נדרש (מ"ר)',
+  'boards to buy': 'לוחות לקנייה', 'board cost': 'מחיר לוח'
+};
+function planHeaderHe(h) { return PLAN_HEADERS_HE[String(h || '').trim().toLowerCase()] || h; }
 /** (לוגיקה טהורה, נבדקת) מוצא בטבלת הערכים את הבלוקים "Cut List", "Buy List", "Boards Buy List":
  *  שורת הכותרות מתחת לשם, עמודות עד העמודה הריקה הראשונה, שורות עד שורה ריקה. שורות ריקות / "0 · N/A" / כמות 0 לא נכנסות.
  *  qty > 1: עמודה נוספת עם הכמות לכל היחידות. */
@@ -3431,6 +3439,8 @@ function nextOrderId_(sh, justSave) {
   return prefix + ('000' + n).slice(-4);
 }
 /** פסקה / פריט ברשימה בעברית: מימין לשמאל ומיושר לימין (ב-PDF). */
+/** טקסט עם אותיות לטיניות ובלי עבריות (למשל "Base frame", "5x7 (50x70 mm)"). */
+function isLatinOnly(t) { t = String(t || ''); return /[A-Za-z]/.test(t) && !/[\u0590-\u05FF]/.test(t); }
 function rtl_(el) {
   if (el && el.setLeftToRight) el.setLeftToRight(false);
   if (el && el.setAlignment) el.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
@@ -3448,7 +3458,8 @@ function table_(body, rows, header) {
   t.setBorderWidth(0.5);
   for (let r = 0; r < t.getNumRows(); r++) for (let c = 0; c < t.getRow(r).getNumCells(); c++) {
     const cell = t.getCell(r, c);
-    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) rtl_(ch.asParagraph()); }
+    // תא באנגלית בלבד (בלי אותיות עבריות): משמאל לימין, כדי שסוגריים ומספרים לא יתהפכו
+    for (let k = 0; k < cell.getNumChildren(); k++) { const ch = cell.getChild(k); if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) { const pg = ch.asParagraph(); if (pg.getText && isLatinOnly(pg.getText())) { pg.setLeftToRight(true); pg.setAlignment(DocumentApp.HorizontalAlignment.LEFT); } else rtl_(pg); } }
     if (header && r === 0) cell.setBackgroundColor('#EEEEEE').editAsText().setBold(true);
     if (!header && c === width - 1) cell.editAsText().setBold(true);   // העמודה הראשונה (מימין)
   }

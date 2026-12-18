@@ -34,3 +34,12 @@ assert.deepStrictEqual(t.buy.rows.map(r => r[0]), ['1', 'Total']);
 // no blocks
 assert.deepStrictEqual(plain(ctx.planBlocks([['a', 'b'], ['c']], 1)), { cut: null, buy: null, boards: null });
 console.log('gas_mock_test26: all OK');
+// Hebrew headers + LTR detection
+const bb = plain(ctx.planBlocks(load('plan_bed.json'), 1));
+assert.deepStrictEqual(bb.cut.header.map(ctx.planHeaderHe), ['פריט', 'אורך חיתוך (מ"מ)', 'כמות', 'סוג', 'תיאור', 'עלות לפריט']);
+assert.deepStrictEqual(bb.buy.header.map(ctx.planHeaderHe), ['פריט', 'סוג', 'אורך נדרש (מ"מ)', 'קורות לקנייה', 'מחיר קורה', 'עלות כוללת']);
+const ss = plain(ctx.planBlocks(load('plan_shelves.json'), 1));
+assert.ok(ss.boards.header.map(ctx.planHeaderHe).includes('שטח נדרש (מ"ר)') && ss.boards.header.map(ctx.planHeaderHe).includes('לוחות לקנייה'));
+assert.strictEqual(ctx.planHeaderHe('Something new'), 'Something new');
+assert.ok(ctx.isLatinOnly('Base frame') && ctx.isLatinOnly('5x7 (50x70 mm)') && !ctx.isLatinOnly('מסגרת base') && !ctx.isLatinOnly('2,170') && !ctx.isLatinOnly(''));
+console.log('gas_mock_test26: headers OK');
