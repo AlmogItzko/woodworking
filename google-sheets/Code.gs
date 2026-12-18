@@ -50,6 +50,7 @@ const SETTINGS_ROWS = [
   ['אמצעי תשלום ברירת מחדל', '', 'מה שמופיע במייל "ההזמנה אושרה" ובתזכורת כשהעמודה "קישור לתשלום" ריקה. קישור (https://…) = כפתור "לתשלום מאובטח". טקסט, למשל "בביט למספר 054-5410844" = שורה "לתשלום: …" עם הסכום. ריק = ההודעה הרגילה (נשלח קישור לתשלום).'],
   ['תזכורת איסוף אחרי (ימים)', 4, 'הזמנה עם איסוף עצמי שהיא "מוכן למשלוח" כמה ימים ועוד לא נאספה: הלקוח מקבל מייל תזכורת אחד ("מחכה לך בסדנה"). נבדק כל בוקר. 0 = לא לשלוח.'],
   ['מייל תאריך אספקה ללקוח', 'כן', 'כן = כשממלאים או משנים "תאריך אספקה" בהזמנה ששולמה (שולם / בייצור / מוכן למשלוח), הלקוח מקבל מייל קצר עם התאריך, כ-5 דקות אחרי השינוי האחרון. התאריך המשוער שנכתב לבד ב"שולם" לא נשלח. לא = לא לשלוח.'],
+  ['וואטסאפ אליי על הזמנה חדשה (טלפון)', '', 'המספר הפרטי שלך (לא המספר של העסק). כשמלא: על כל הזמנה חדשה מגיעה אליך הודעת וואטסאפ עם מספר ההזמנה, המוצר, הלקוח וקישור לתיקיית התמונות שלה (תבנית shoresh_new_order_owner ב-Kapso). ריק = בלי.'],
   ['הודעות וואטסאפ ללקוח', 'לא', 'כן = עדכוני ההזמנה נשלחים ללקוח בוואטסאפ (דרך Kapso) במקום במייל, ללקוחות שסימנו "עדכונים בוואטסאפ" בטופס ושהזמינו בעברית. אם הוואטסאפ נכשל, נשלח מייל כרגיל. מייל "קיבלנו את ההזמנה" ותמונות מהסדנה ממשיכים להישלח גם במייל. להפעיל רק אחרי שכל התבניות אושרו ב-Kapso. לא = רק מייל.'],
   // ערוץ לכל שלב: וואטסאפ / מייל / שניהם (פועל רק כש"הודעות וואטסאפ ללקוח" = כן; אחרת הכול במייל)
   ['ערוץ: התקבלה', 'שניהם', 'הודעת "קיבלנו את ההזמנה". וואטסאפ = רק וואטסאפ (אם לא נשלח: מייל). מייל = רק מייל. שניהם = גם וגם.'],
@@ -512,7 +513,10 @@ function saveOrder_(p) {
   row[COL['דחיפות'] - 1] = urgencyOf(row, new Date()).label;
   sh.appendRow(row);
   const newRow = sh.getLastRow();
-  try { notifyNewOrder_(id, p, newRow, warnings, info); } catch (e) { console.error(e); }
+  let folderUrl = '';
+  try { folderUrl = photoFolderForRow_(sh, newRow); } catch (e) { console.error(e); }   // תיקיית "תמונות מהסדנה" כבר עכשיו, בשביל הקישור במייל ובוואטסאפ
+  try { notifyNewOrder_(id, p, newRow, warnings, info, folderUrl); } catch (e) { console.error(e); }
+  try { waOwnerNewOrder_(readOrder_(newRow), folderUrl); } catch (e) { console.error(e); }
   let receiptByWa = false;
   try { const o = readOrder_(newRow); receiptByWa = waOnce_(o, 'received', [o.name, o.id], [o.name, o.id, productShort_(o.product)]); } catch (e) { console.error(e); }
   if (!receiptByWa) { try { sendReceipt_(newRow); } catch (e) { console.error(e); } }
@@ -674,7 +678,7 @@ function backfillArchivedPhones_() {
   return n;
 }
 
-function notifyNewOrder_(id, p, row, warnings, info) {
+function notifyNewOrder_(id, p, row, warnings, info, folderUrl) {
   const url = SpreadsheetApp.getActive().getUrl() + '#gid=' + SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS).getSheetId() + '&range=A' + row;
   const wa = waUrl_(p.phone, p.name, id, p.product, p.language);
   const lines = [
@@ -693,7 +697,8 @@ function notifyNewOrder_(id, p, row, warnings, info) {
     '<table cellpadding="6" style="border-collapse:collapse">' +
     lines.map(function (l) { return '<tr><td style="color:#666">' + esc_(l[0]) + '</td><td><b>' + esc_(l[1]) + '</b>' +
       (l[0] === 'טלפון' && wa ? ' · <a href="' + esc_(wa) + '">וואטסאפ</a>' : '') + '</td></tr>'; }).join('') +
-    '</table><p><a href="' + url + '">פתיחת ההזמנה בגיליון</a></p></div>';
+    '</table><p><a href="' + url + '">פתיחת ההזמנה בגיליון</a>' +
+    (folderUrl ? ' · <a href="' + esc_(folderUrl) + '">📷 תיקיית התמונות מהסדנה</a>' : '') + '</p></div>';
   const opts = { htmlBody: html, name: CONFIG.BUSINESS_NAME };
   if (clean_(p.email)) opts.replyTo = clean_(p.email);
   MailApp.sendEmail(owner_(), (warnings && warnings.length ? '⚠️ ' : '') + 'הזמנה חדשה ' + id + ' — ' + withQty_(clean_(p.product), orderQty_(p.quantity)), 'הזמנה חדשה ' + id, opts);
@@ -1344,6 +1349,16 @@ function createWorkOrder_(row) {
     ['עץ', wood],
     ['גימור', finishName + coatsTxt]
   ], false);
+  // QR לתיקיית "תמונות מהסדנה" של ההזמנה: סורקים בטלפון ומעלים תמונות
+  try {
+    const fu = photoFolderForRow_(SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS), row);
+    if (fu) {
+      para('📷 תמונות מהסדנה: סרקו את הקוד כדי לפתוח את תיקיית ההזמנה ולהעלות תמונות');
+      const qr = UrlFetchApp.fetch(qrUrl_(fu), { muteHttpExceptions: true });
+      if (qr.getResponseCode() === 200) { const img = body.appendParagraph('').appendInlineImage(qr.getBlob().setName('qr.png')); img.setWidth(120).setHeight(120); }
+      else para(fu);
+    }
+  } catch (e) { console.error(e); }
 
   para('רשימת חיתוכים', DocumentApp.ParagraphHeading.HEADING2);
   if (cuts.parts.length) {
@@ -1906,6 +1921,27 @@ function orderPhotoFolder_(o, create) {
   const name = [id, productShort_(o.product), String(o.name || '').trim()].filter(String).join(' · ');
   return root.createFolder(name);
 }
+/** הקישור לתיקיית התמונות של השורה: מהעמודה "תמונות מהסדנה", ואם אין, פותח תיקייה וכותב את הקישור. '' = אין תיקייה ראשית. */
+function photoFolderForRow_(sh, row) {
+  const cell = String(sh.getRange(row, COL['תמונות מהסדנה']).getValue() || '');
+  const m = cell.match(/https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/[\w-]+/);
+  if (m) return m[0];
+  const f = orderPhotoFolder_(readOrder_(row), true);
+  if (!f) return '';
+  sh.getRange(row, COL['תמונות מהסדנה']).setValue(f.getUrl() + (cell.trim() ? '\n' + cell.trim() : ''));
+  return f.getUrl();
+}
+/** תמונת QR (PNG) לקישור. נוצרת ב-quickchart.io; התיקייה פרטית, כך שהקישור לבדו לא פותח אותה לאחרים. */
+function qrUrl_(text) { return 'https://quickchart.io/qr?size=300&margin=1&text=' + encodeURIComponent(text); }
+/** וואטסאפ אליך על הזמנה חדשה (הגדרות → "וואטסאפ אליי על הזמנה חדשה (טלפון)"). */
+function waOwnerNewOrder_(o, folderUrl) {
+  const to = String(settingsMap_()['וואטסאפ אליי על הזמנה חדשה (טלפון)'] || '').trim();
+  if (!to || !kapsoKey_()) return false;
+  const link = folderUrl || SpreadsheetApp.getActive().getUrl();
+  const r = waSendTemplate_(to, WA_TEMPLATES.new_order_owner.name, [o.id, withQty_(productShort_(o.product), o.qty), o.name + (o.phone ? ' · ' + o.phone : ''), link]);
+  if (!r.ok) { try { addInternalNote_(SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS), o.row, 'וואטסאפ "הזמנה חדשה" אליך לא נשלח (' + r.error + ')'); } catch (e) { console.error(e); } }
+  return r.ok;
+}
 /** לכל הזמנה פתוחה בלי קישור בעמודה "תמונות מהסדנה": פותח תיקייה וכותב את הקישור. מחזיר כמה נפתחו. */
 function ensureOrderPhotoFolders_() {
   if (!photosRoot_()) return 0;
@@ -2330,6 +2366,7 @@ const WA_TEMPLATES = {   // שם התבנית ב-Kapso + מה כל {{n}} (לפי
   ready_delivery:   { name: 'shoresh_ready_delivery_v2', old: 'shoresh_ready_delivery',    label: 'מוכן למשלוח',  vars: ['שם', 'מספר הזמנה', 'מוצר', 'מועד המשלוח'] },
   pickup_reminder:  { name: 'shoresh_pickup_reminder_v2', old: 'shoresh_pickup_reminder',   label: 'תזכורת איסוף', vars: ['שם', 'מספר הזמנה', 'מוצר', 'כתובת'] },
   cancelled:        { name: 'shoresh_order_cancelled_v2', old: 'shoresh_order_cancelled',   label: 'בוטלה',        vars: ['שם', 'מספר הזמנה', 'החזר'] },
+  new_order_owner:  { name: 'shoresh_new_order_owner',   label: 'הזמנה חדשה (אליך)', vars: ['מספר הזמנה', 'מוצר', 'לקוח', 'קישור לתיקייה'] },
   thanks:           { name: 'shoresh_thank_you_v2', old: 'shoresh_thank_you',         label: 'תודה',         vars: ['שם', 'רשתות', 'משפט ביקורת'] }
 };
 /** ערוץ לכל שלב (הגדרות → "ערוץ: …"). ready_pickup / ready_delivery = "מוכן". */

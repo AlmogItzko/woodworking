@@ -31,7 +31,7 @@ assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות ו�
 assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
 assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
 assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
-assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 13);
+assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 14);
 
 // === 2. consent saved
 let r1 = order({}); assert.strictEqual(cell(r1, 'עדכונים בוואטסאפ'), 'כן');
@@ -311,6 +311,21 @@ setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg',
   // other errors (e.g. bad phone number) → no fallback
   cl.length = 0; const r = ctx.waSendKind_('050-1234567', 'received', ['a', 'b'], ['a', 'b', 'c']); assert.ok(r.ok && r.oldTemplate);
   assert.ok(cl.some(p => p.template.name === 'shoresh_order_received_v2') && cl[cl.length - 1].template.components[0].parameters.length === 3);
+  ctx.UrlFetchApp = keep; }
+// === 13. new order → you: email with the folder link, WhatsApp to your own number
+{ const keep = ctx.UrlFetchApp, cl = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { cl.push(JSON.parse(o.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ messages: [{ id: 'wamid.O' }] }) }; } };
+  let ro = order({}); cl.length = 0; const o = ctx.readOrder_(ro); const fu = 'https://drive.google.com/drive/folders/ABC123';
+  assert.strictEqual(ctx.waOwnerNewOrder_(o, fu), false, 'no number in settings → nothing'); assert.strictEqual(cl.length, 0);
+  setS('וואטסאפ אליי על הזמנה חדשה (טלפון)', '052-9998877');
+  assert.ok(ctx.waOwnerNewOrder_(o, fu)); const m = cl[0];
+  assert.strictEqual(m.to, '972529998877'); assert.strictEqual(m.template.name, 'shoresh_new_order_owner');
+  const v = m.template.components[0].parameters.map(x => x.text);
+  assert.strictEqual(v[0], o.id); assert.strictEqual(v[3], fu); assert.ok(v[2].startsWith('דנה'), v[2]);
+  setS('וואטסאפ אליי על הזמנה חדשה (טלפון)', '');
+  sent.length = 0; ctx.notifyNewOrder_('SH-T', { product: 'ספסל', name: 'דנה', phone: '0501234567' }, ro, [], [], fu);
+  assert.ok(sent[sent.length - 1].html.includes(fu) && sent[sent.length - 1].html.includes('תיקיית התמונות'), 'folder link in the new-order email');
+  assert.ok(ctx.qrUrl_(fu).startsWith('https://quickchart.io/qr?') && ctx.qrUrl_(fu).includes(encodeURIComponent(fu)));
   ctx.UrlFetchApp = keep; }
 console.log('gas_mock_test25: all OK');
 `);
