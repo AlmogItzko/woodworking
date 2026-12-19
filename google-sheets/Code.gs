@@ -2061,7 +2061,7 @@ function folderPhotos_(o) {
   files.forEach(function (x) {
     const mb = (Number(x.getSize()) || 0) / 1048576;
     if (out.length >= PHOTO_LIMITS.COUNT || mb > PHOTO_LIMITS.FILE_MB || total + mb > PHOTO_LIMITS.TOTAL_MB) return;
-    total += mb; out.push({ name: x.getName(), blob: x.getBlob() });
+    total += mb; out.push({ name: x.getName(), blob: x.getBlob(), id: x.getId ? x.getId() : '' });
   });
   return out;
 }
@@ -2603,7 +2603,7 @@ function waProduction_(o) {
   const pr = productShort_(o.product);
   if (pick) {
     const more = files.length + photoUrls_(o.photos).length > 1 && EMAIL_RE.test(String(o.email || ''));
-    const up = waUploadImage_(pick.blob);
+    const up = waUploadImage_(uprightPhoto_(pick));
     if (up.ok) {
       const r = waSendTemplate_(o.phone, WA_TEMPLATES.production_photo.name, [o.name, pr, o.id, more ? 'עוד תמונות מחכות לך במייל.' : 'נשלח עוד עדכונים בהמשך.'], up.id);
       try { waLog_(o, 'production_photo', r, true); } catch (e) { console.error(e); }
@@ -2613,6 +2613,23 @@ function waProduction_(o) {
   return waSendFor_(o, 'production', [o.name, o.id], [o.name, pr, o.id]);
 }
 /** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
+/** תמונה מהטלפון נשמרת לפעמים "על הצד" עם הוראת סיבוב (EXIF), ווואטסאפ מתעלם ממנה.
+ *  התמונה המוקטנת של דרייב כבר מסובבת נכון → שולחים אותה (עד 1600 פיקסלים). לא הצליח = הקובץ המקורי. */
+function uprightPhoto_(photo) {
+  if (!photo || !photo.id) return photo && photo.blob;
+  try {
+    const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+    const meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + photo.id + '?fields=thumbnailLink', auth);
+    const link = meta.getResponseCode() === 200 ? JSON.parse(meta.getContentText()).thumbnailLink : '';
+    if (link) {
+      const img = UrlFetchApp.fetch(link.replace(/=s\d+$/, '') + '=s1600', auth);
+      const b = img.getBlob(), type = String(b.getContentType());
+      if (img.getResponseCode() === 200 && /^image\/(jpe?g|png)$/.test(type) && b.getBytes().length > 1000)
+        return b.setName(String(photo.name || 'photo').replace(/\.\w+$/, '') + (type === 'image/png' ? '.png' : '.jpg'));
+    }
+  } catch (e) { console.error(e); }
+  return photo.blob;
+}
 function waUploadImage_(blob) {
   const key = kapsoKey_();
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };

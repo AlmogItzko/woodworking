@@ -327,5 +327,21 @@ setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg',
   assert.ok(sent[sent.length - 1].html.includes(fu) && sent[sent.length - 1].html.includes('תיקיית התמונות'), 'folder link in the new-order email');
   assert.ok(ctx.qrUrl_(fu).startsWith('https://quickchart.io/qr?') && ctx.qrUrl_(fu).includes(encodeURIComponent(fu)));
   ctx.UrlFetchApp = keep; }
+// === 14. photo upright: Drive's thumbnail (already rotated) is sent instead of the original; failure → original
+{ const keep = ctx.UrlFetchApp, keepS = ctx.ScriptApp, log = [];
+  ctx.ScriptApp = Object.assign({}, keepS, { getOAuthToken: () => 'TOKEN' });
+  const thumb = { getContentType: () => 'image/jpeg', getBytes: () => ({ length: 200000 }), setName(n) { this.name = n; return this; } };
+  let thumbOk = true;
+  ctx.UrlFetchApp = { fetch: (url, o) => { log.push(url);
+    if (url.includes('/drive/v3/files/')) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ thumbnailLink: 'https://lh3.googleusercontent.com/abc=s220' }) };
+    if (url.startsWith('https://lh3.')) return { getResponseCode: () => thumbOk ? 200 : 403, getBlob: () => thumb };
+    return { getResponseCode: () => 200, getContentText: () => '{}' }; } };
+  const orig = { getContentType: () => 'image/jpeg', getBytes: () => ({ length: 3000000 }) };
+  const b = ctx.uprightPhoto_({ id: 'F1', name: 'IMG_1.jpg', blob: orig });
+  assert.strictEqual(b, thumb); assert.strictEqual(thumb.name, 'IMG_1.jpg');
+  assert.ok(log[0].endsWith('/files/F1?fields=thumbnailLink') && log[1] === 'https://lh3.googleusercontent.com/abc=s1600', log.join(' | '));
+  thumbOk = false; assert.strictEqual(ctx.uprightPhoto_({ id: 'F1', name: 'a.jpg', blob: orig }), orig, 'thumbnail failed → original');
+  assert.strictEqual(ctx.uprightPhoto_({ name: 'a.jpg', blob: orig }), orig, 'no file id → original');
+  ctx.UrlFetchApp = keep; ctx.ScriptApp = keepS; }
 console.log('gas_mock_test25: all OK');
 `);
