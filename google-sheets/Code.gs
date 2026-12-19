@@ -2612,7 +2612,6 @@ function waProduction_(o) {
   }
   return waSendFor_(o, 'production', [o.name, o.id], [o.name, pr, o.id]);
 }
-/** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 /** תמונה מהטלפון נשמרת לפעמים "על הצד" עם הוראת סיבוב (EXIF), ווואטסאפ מתעלם ממנה.
  *  התמונה המוקטנת של דרייב כבר מסובבת נכון → שולחים אותה (עד 1600 פיקסלים). לא הצליח = הקובץ המקורי. */
 function uprightPhoto_(photo) {
@@ -2630,6 +2629,7 @@ function uprightPhoto_(photo) {
   } catch (e) { console.error(e); }
   return photo.blob;
 }
+/** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 function waUploadImage_(blob) {
   const key = kapsoKey_();
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
