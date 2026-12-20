@@ -194,6 +194,35 @@ def home():
 <div class="products" data-new></div>
 </div>
 </section>
+<section class="l-section" id="reviews">
+<div class="wrap">
+<div class="l-head"><h2>{tr('What customers say', 'ממליצים עלינו')}</h2><p class="rev-summary" data-rev-summary hidden></p></div>
+<div class="reviews" data-reviews></div>
+<p class="muted rev-empty" data-rev-empty hidden>{tr('No recommendations on the site yet. Bought from us? We would love you to be the first.', 'עוד אין המלצות באתר. קניתם אצלנו? נשמח שתהיו הראשונים.')}</p>
+<details class="rev-write" data-rev-write>
+<summary class="btn btn-ghost">{tr('Write a recommendation', 'כתבו המלצה')}</summary>
+<form class="rev-form" name="review" data-review-form novalidate action="#">
+<input type="hidden" name="language" value="{LANG}">
+{HONEY}
+<div class="field"><label for="rev-name">{tr('Your name', 'השם שלך')} <span class="req" aria-hidden="true">*</span></label>
+<input id="rev-name" dir="auto" name="name" type="text" maxlength="40" autocomplete="given-name" required aria-describedby="rev-name-err"><p class="field-error" id="rev-name-err" hidden></p></div>
+<fieldset class="rev-stars-in" aria-describedby="rev-stars-err"><legend>{tr('Rating', 'דירוג')} <span class="req" aria-hidden="true">*</span></legend>
+<div class="rev-star-row"><input type="radio" id="rev-s1" name="stars" value="1" required><label for="rev-s1" data-star="1"><span aria-hidden="true">★</span><span class="sr-only">{tr('1 out of 5 stars', '1 מתוך 5 כוכבים')}</span></label><input type="radio" id="rev-s2" name="stars" value="2" required><label for="rev-s2" data-star="2"><span aria-hidden="true">★</span><span class="sr-only">{tr('2 out of 5 stars', '2 מתוך 5 כוכבים')}</span></label><input type="radio" id="rev-s3" name="stars" value="3" required><label for="rev-s3" data-star="3"><span aria-hidden="true">★</span><span class="sr-only">{tr('3 out of 5 stars', '3 מתוך 5 כוכבים')}</span></label><input type="radio" id="rev-s4" name="stars" value="4" required><label for="rev-s4" data-star="4"><span aria-hidden="true">★</span><span class="sr-only">{tr('4 out of 5 stars', '4 מתוך 5 כוכבים')}</span></label><input type="radio" id="rev-s5" name="stars" value="5" required><label for="rev-s5" data-star="5"><span aria-hidden="true">★</span><span class="sr-only">{tr('5 out of 5 stars', '5 מתוך 5 כוכבים')}</span></label></div>
+<p class="field-error" id="rev-stars-err" hidden></p></fieldset>
+<div class="field"><label for="rev-text">{tr('Your recommendation', 'ההמלצה שלך')} <span class="req" aria-hidden="true">*</span></label>
+<textarea id="rev-text" dir="auto" name="text" rows="4" minlength="10" maxlength="600" required aria-describedby="rev-text-count rev-text-err"></textarea>
+<p class="rev-count muted" id="rev-text-count" data-rev-count>0/600</p><p class="field-error" id="rev-text-err" hidden></p></div>
+<div class="field"><label for="rev-photo">{tr('A photo (optional, one)', 'תמונה (לא חובה, אחת)')}</label>
+<input id="rev-photo" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp" aria-describedby="rev-photo-err">
+<img class="rev-preview" data-rev-preview alt="{tr('The photo you chose', 'התמונה שבחרת')}" hidden><p class="field-error" id="rev-photo-err" hidden></p></div>
+<label class="check"><input type="checkbox" name="consent" value="yes" required aria-describedby="rev-consent-err"> <span>{tr('I agree that my first name, recommendation and photo appear on the site.', 'אני מסכים/ה שהשם הפרטי, ההמלצה והתמונה יופיעו באתר.')}</span></label>
+<p class="field-error" id="rev-consent-err" hidden></p>
+<button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
+<p class="form-status" data-status role="status"></p>
+</form>
+</details>
+</div>
+</section>
 <section class="l-section" data-str>
 <div class="wrap str">
 <div class="str-copy">

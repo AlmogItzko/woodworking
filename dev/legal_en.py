@@ -65,6 +65,7 @@ PRIVACY = page('Privacy policy',
 <ul>
 <li><strong>Order or contact form:</strong> name, phone, city, order details and the message.</li>
 <li><strong>Mailing list:</strong> email address, only if you signed up.</li>
+<li><strong>A recommendation on the site:</strong> first name, rating, text and a photo (optional). It appears on the home page only after we approve it, and you can ask us to remove it at any time.</li>
 <li><strong>WhatsApp or email:</strong> the information you chose to send us.</li>
 <li><strong>Buying a plan or a piece:</strong> name, email, and delivery details for a physical piece. Card details go directly to the payment provider and are not stored by us.</li>
 <li><strong>Technical information:</strong> the hosting servers and the font provider (Google Fonts) automatically receive your IP address and browser type in order to show the site. We do not currently use tracking, advertising or analytics tools. [If any are added, for example Google Analytics or a Meta pixel, update this section and add a cookie notice.]</li>

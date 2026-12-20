@@ -37,7 +37,7 @@ const CONFIG = {
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
-const SHEETS = { SUMMARY: 'סיכום הזמנות', BY_PRODUCT: 'הזמנות לפי מוצר', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות' };
+const SHEETS = { SUMMARY: 'סיכום הזמנות', BY_PRODUCT: 'הזמנות לפי מוצר', ORDERS: 'הזמנות', NEWS: 'ניוזלטר', PRODUCTS: 'מוצרים', CUTS: 'תבניות חיתוך', COUPONS: 'קופונים', SETTINGS: 'הגדרות', REVIEWS: 'המלצות' };
 // לשונית "הגדרות": [שם ההגדרה, ערך ברירת מחדל, הסבר]. הערכים נקראים לפי השם בעמודה A.
 const SETTINGS_ROWS = [
   ['הזמנות פתוחות', 'כן', 'לא = אי אפשר להזמין באתר. מופיעה הודעה, וטופסי ההזמנה מוחלפים בכפתור וואטסאפ. גם הזמנה שנשלחת ברגע הסגירה נחסמת.'],
@@ -171,6 +171,8 @@ function setup() {
   }
 
   getOrCreate_(ss, SHEETS.NEWS, ['תאריך', 'אימייל', 'הסכמה לדיוור', 'שפה', 'הוסר מהרשימה', 'עדכון אחרון נשלח']).setFrozenRows(1);
+  const reviews = getOrCreate_(ss, SHEETS.REVIEWS, REVIEW_HEADERS); reviews.setFrozenRows(1);
+  reviews.getRange(2, REVIEW_HEADERS.indexOf('לפרסם') + 1, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['כן', 'לא'], true).build());
 
   const products = getOrCreate_(ss, SHEETS.PRODUCTS, PRODUCT_HEADERS);
   products.setFrozenRows(1);
@@ -271,6 +273,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       if (p['form-name'] === 'newsletter') return json_(saveNewsletter_(p));
+      if (p['form-name'] === 'review') return json_(saveReview_(p));
       if (!getSettings_().ordersOpen) return json_({ ok: false, closed: true });   // נסגר בלשונית "הגדרות"
       return json_(saveOrder_(p));
     } finally { lock.releaseLock(); }
@@ -289,7 +292,7 @@ function doGet(e) {
   }
   if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
   if (p.action === 'unsubscribe') return p.format === 'json' ? json_(unsubscribe(p.e, p.t)) : unsubscribePage_(unsubscribe(p.e, p.t), p.l);
-  if (p.action === 'products') return json_({ ok: true, products: publicProducts_(), settings: getSettings_() });
+  if (p.action === 'products') { const st = getSettings_(); try { st.reviews = publicReviews_(); } catch (err) { console.error(err); } return json_({ ok: true, products: publicProducts_(), settings: st }); }
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
   return json_({ ok: true, service: CONFIG.BUSINESS_NAME + ' orders' });
 }
@@ -620,6 +623,67 @@ function saveNewsletter_(p) {
   else if (sh.getRange(at + 2, 5).getValue()) { sh.getRange(at + 2, 3).setValue('כן'); sh.getRange(at + 2, 5).setValue(''); }   // נרשם/ה שוב אחרי הסרה
   if (CONFIG.NOTIFY_NEWSLETTER) MailApp.sendEmail(owner_(), 'נרשם/ה חדש/ה לניוזלטר', email);
   return { ok: true };
+}
+
+/* ======================= המלצות מהאתר ======================= */
+// לשונית "המלצות": כל המלצה נכנסת עם "לפרסם" = לא. רק "כן" מופיעה באתר (עמוד הבית).
+const REVIEW_HEADERS = ['תאריך', 'שם', 'דירוג', 'המלצה', 'תמונה', 'לפרסם', 'שפה', 'הערות'];
+const REVIEW_LIMITS = { NAME: 40, TEXT: 600, MIN_TEXT: 10, PHOTO_MB: 6, SHOW: 12 };
+function saveReview_(p) {
+  const name = clean_(p.name).slice(0, REVIEW_LIMITS.NAME), text = clean_(p.text), stars = Number(p.stars);
+  if (!name) return { ok: false, field: 'name' };
+  if (!(stars >= 1 && stars <= 5 && Math.round(stars) === stars)) return { ok: false, field: 'stars' };
+  if (text.length < REVIEW_LIMITS.MIN_TEXT || text.length > REVIEW_LIMITS.TEXT) return { ok: false, field: 'text' };
+  if (p.consent !== 'yes') return { ok: false, field: 'consent' };
+  let photoUrl = '', note = '';
+  const m = String(p.photo || '').match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+\/=]+)$/);
+  if (m) {
+    try {
+      const bytes = Utilities.base64Decode(m[2]);
+      if (bytes.length > REVIEW_LIMITS.PHOTO_MB * 1048576) note = 'התמונה גדולה מדי ולא נשמרה';
+      else {
+        const f = reviewsFolder_().createFile(Utilities.newBlob(bytes, m[1], fmtDate_(new Date()).replace(/\//g, '-') + ' ' + name + (m[1] === 'image/png' ? '.png' : '.jpg')));
+        try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { note = 'לא הצלחתי לשתף את התמונה: ' + (e.message || e); }
+        photoUrl = f.getUrl();
+      }
+    } catch (e) { console.error(e); note = 'שמירת התמונה נכשלה: ' + (e.message || e); }
+  } else if (p.photo) note = 'התמונה לא בפורמט JPG/PNG ולא נשמרה';
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.REVIEWS) || getOrCreate_(SpreadsheetApp.getActive(), SHEETS.REVIEWS, REVIEW_HEADERS);
+  const safe = function (v) { return /^[=+\-@]/.test(v) ? "'" + v : v; };
+  sh.appendRow([new Date(), safe(name), stars, safe(text), photoUrl, 'לא', p.language === 'en' ? 'en' : 'he', note]);
+  try {
+    const url = SpreadsheetApp.getActive().getUrl() + '#gid=' + sh.getSheetId();
+    MailApp.sendEmail({ to: owner_(), subject: 'המלצה חדשה מהאתר ממתינה לאישור: ' + '★'.repeat(stars) + ' ' + name,
+      htmlBody: '<div dir="rtl" style="font-family:Arial,sans-serif"><p><b>' + esc_(name) + '</b> · ' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + '</p><p>' + esc_(text) + '</p>' +
+        (photoUrl ? '<p><a href="' + esc_(photoUrl) + '">התמונה</a></p>' : '') + (note ? '<p>⚠ ' + esc_(note) + '</p>' : '') +
+        '<p>כדי שתופיע באתר: בלשונית <a href="' + url + '">המלצות</a> לשנות את "לפרסם" ל-<b>כן</b>.</p></div>' });
+  } catch (e) { console.error(e); }
+  return { ok: true };
+}
+/** תיקיית "המלצות" ליד תיקיית "תמונות מהסדנה" (או בתיקיית העסק). */
+function reviewsFolder_() {
+  let parent = null;
+  try { const r = photosRoot_(); const ps = r && r.getParents(); parent = ps && ps.hasNext() ? ps.next() : null; } catch (e) { console.error(e); }
+  if (!parent) parent = getFolder_();
+  const it = parent.getFoldersByName('המלצות');
+  return it.hasNext() ? it.next() : parent.createFolder('המלצות');
+}
+/** המלצות לאתר: רק "לפרסם" = כן, החדשות קודם, עד REVIEW_LIMITS.SHOW. */
+function publicReviews_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.REVIEWS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const H = REVIEW_HEADERS, rows = sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues();
+  const g = function (r, h) { return r[H.indexOf(h)]; };
+  return rows.filter(function (r) { return String(g(r, 'לפרסם')).trim() === 'כן' && Number(g(r, 'דירוג')) >= 1 && String(g(r, 'המלצה')).trim(); })
+    .map(function (r) {
+      const d = g(r, 'תאריך') instanceof Date ? g(r, 'תאריך') : null;
+      const id = (String(g(r, 'תמונה') || '').match(/[-\w]{25,}/) || [])[0];
+      return { name: String(g(r, 'שם')).replace(/^'/, '').trim(), stars: Math.max(1, Math.min(5, Math.round(Number(g(r, 'דירוג'))))),
+        text: String(g(r, 'המלצה')).replace(/^'/, '').trim(), photo: id ? 'https://lh3.googleusercontent.com/d/' + id + '=w800' : '',
+        date: d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM') : '', t: d ? d.getTime() : 0 };
+    })
+    .sort(function (a, b) { return b.t - a.t; }).slice(0, REVIEW_LIMITS.SHOW)
+    .map(function (x) { delete x.t; return x; });
 }
 
 /** הזמנות קודמות של אותו טלפון → 'לקוח חוזר: …' או ''. rows = שורות הלשונית (לפני ההזמנה החדשה), skip = מספרים שלא לספור. */

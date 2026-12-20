@@ -10,7 +10,7 @@
   var KEY = 'shoresh-products', FRESH = 5 * 60 * 1000;
 
   function start() {
-    ['site.js', 'order.js', 'forms.js'].forEach(function (f) {
+    ['site.js', 'order.js', 'forms.js', 'reviews.js'].forEach(function (f) {
       var s = document.createElement('script'); s.src = base + f; s.async = false; document.body.appendChild(s);
     });
   }
@@ -22,6 +22,8 @@
     if (st.closedMessage) O.closedMessage = st.closedMessage;
     // "סרטון אינסטגרם בעמוד הבית": the latest video, shown on the home page
     if (st.instagramVideo) SITE.instagramVideo = st.instagramVideo;
+    // approved recommendations from the 'המלצות' tab (home page)
+    if (Array.isArray(st.reviews)) SITE.reviews = st.reviews;
     if (st.ordersOpen === false) {
       O.open = false;
       // the Sheet gives the reopening day; site-data's closedUntil is the last closed day

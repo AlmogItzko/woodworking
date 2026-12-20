@@ -174,9 +174,12 @@
   }
   var fresh = $('[data-new]');
   if (fresh) {
+    // only products marked 'חדש' = כן; none → the whole section is hidden (owner, 2026-12-20)
     var newList = PRODUCTS.filter(function (p) { return p.isNew; });
-    newList.concat(PRODUCTS.filter(function (p) { return !p.isNew; })).slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
-    if (!PRODUCTS.length) fresh.insertAdjacentHTML('afterend', emptyNote());
+    newList.slice(0, 4).forEach(function (p) { fresh.appendChild(productCard(p)); });
+    var newSec = fresh.closest('section');
+    if (!PRODUCTS.length) fresh.insertAdjacentHTML('afterend', emptyNote());   // the Sheet didn't load: say so
+    else if (newSec) newSec.hidden = !newList.length;
   }
   var catBox = $('[data-cats]');
   if (catBox) CATS.forEach(function (c) {
