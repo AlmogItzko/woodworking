@@ -51,6 +51,10 @@ async def main():
                         need(cards[1][2] == 'Beautiful bed <b>not bold</b>', f'{tag}: text is escaped')
                         need(cards[0][4] and not cards[1][4], f'{tag}: photo only where given')
                         need(('דצמבר 2026' in cards[0][3]) if not pre else ('December 2026' in cards[0][3]), f'{tag}: month {cards[0][3]}')
+                        if not pre:
+                            # English name on the Hebrew page: the name/month line stays right-to-left like the others
+                            dirs = await pg.evaluate("[...document.querySelectorAll('.rev-meta')].map(m=>getComputedStyle(m).direction)")
+                            need(dirs == ['rtl', 'rtl'], f'{tag}: name/month lines right-to-left {dirs}')
                         summ = await pg.evaluate("(e=>e.hidden?'':e.textContent)(document.querySelector('[data-rev-summary]'))")
                         need('4.5' in summ and ('2 המלצות' in summ or '2 recommendations' in summ), f'{tag}: summary {summ}')
                     empty = await pg.evaluate("!document.querySelector('[data-rev-empty]').hidden")
@@ -92,6 +96,28 @@ async def main():
                         posts.clear()
                 need(not errs, f'{case} {vw}: no page errors {errs}')
                 await ctx.close()
+        # slow Sheet: 'still sending' line, then the answer; Send right after choosing a big photo still sends the photo
+        for pre in ('', 'en/'):
+            ctx = await b.new_context(viewport={'width': 390, 'height': 900}); posts = []
+            async def slow(route):
+                if route.request.method == 'POST':
+                    posts.append(route.request.post_data or ''); await asyncio.sleep(2.5)
+                    return await route.fulfill(body='{"ok":true}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+                await route.fulfill(body=json.dumps({'ok': True, 'products': prods, 'settings': {'ordersOpen': True, 'reviews': []}}), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+            await ctx.route('https://script.google.com/**', slow)
+            pg = await ctx.new_page(); await pg.goto(BASE + pre + 'index.html'); await pg.wait_for_timeout(800)
+            await pg.click('#reviews summary'); await pg.evaluate("document.querySelector('.rev-form')._slowMs = 800")
+            await pg.fill('#rev-name', 'Dana'); await pg.click('label[for=rev-s5]'); await pg.fill('#rev-text', 'Great bench, very solid work')
+            await pg.check('.rev-form input[name=consent]')
+            await pg.set_input_files('#rev-photo', files=[{'name': 'huge.png', 'mimeType': 'image/png', 'buffer': png(4000, 3000)}])
+            await pg.click('.rev-form button[type=submit]'); await pg.wait_for_timeout(1500)
+            st = await pg.evaluate("(s=>[s.dataset.state,s.textContent,document.querySelector('.rev-form button[type=submit]').disabled])(document.querySelector('.rev-form [data-status]'))")
+            need(st[0] == 'sending' and ('עדיין שולחים' in st[1] or 'Still sending' in st[1]) and st[2], f'{pre or "he/"} slow: still-sending line {st}')
+            await pg.wait_for_timeout(3000)
+            st = await pg.evaluate("(s=>[s.dataset.state,document.querySelector('.rev-form button[type=submit]').disabled])(document.querySelector('.rev-form [data-status]'))")
+            need(st == ['ok', False], f'{pre or "he/"} slow: then thank-you, button back {st}')
+            need(len(posts) == 1 and 'photo=data%3Aimage%2Fjpeg' in posts[0], f'{pre or "he/"} big photo chosen just before Send is sent')
+            await ctx.close()
         await b.close()
     print('FAILS:', len(fails))
     if fails: raise SystemExit(1)
