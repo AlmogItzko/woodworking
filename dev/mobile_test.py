@@ -10,7 +10,7 @@ CHECK = """(() => {
   const small = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea')]
     .filter(e => e.offsetParent && !e.closest('.hp')).filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.name || e.id);
   const shortLinks = [...document.querySelectorAll('.site-footer nav a')].filter(a => a.offsetParent && a.getBoundingClientRect().height < 44).map(a => a.innerText);
-  const squashed = [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(e => e.offsetParent && !e.closest('.hp'))
+  const squashed = [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(e => e.offsetParent && !e.closest('.hp') && !e.closest('.rev-star-row'))   // star radios are hidden; the big ★ labels are the tap targets
     .filter(e => { const r = e.getBoundingClientRect(); return r.width < 23.5 || r.height < 23.5; }).map(e => e.name || e.id);
   return { small, shortLinks, squashed, scroll: document.documentElement.scrollWidth > innerWidth };
 })()"""
