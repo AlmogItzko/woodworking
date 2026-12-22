@@ -29,7 +29,7 @@ const customerMails = () => sent.filter(x => x.to === 'dana@gmail.com' || x.to =
 // === 1. setup: columns + setting off by default; config
 assert.ok(col('עדכונים בוואטסאפ') !== -1 && col('הודעות וואטסאפ') === col('עדכונים בוואטסאפ') + 1, 'new columns');
 assert.ok(S.rows.some(r => r[0] === 'הודעות וואטסאפ ללקוח' && r[1] === 'לא'), 'setting off by default');
-assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1507926579069632');
+assert.strictEqual(vm.runInContext('CONFIG.KAPSO_PHONE_NUMBER_ID', ctx), '1568194803041557');
 assert.ok(!/KAPSO_API_KEY\\s*[:=]\\s*['"][0-9a-f]{20,}/.test(fs.readFileSync(require('path').join(__dirname, '../google-sheets/Code.gs'), 'utf8')), 'no API key written in the code');
 assert.strictEqual(Object.keys(vm.runInContext('WA_TEMPLATES', ctx)).length, 14);
 
@@ -63,7 +63,7 @@ sent.length = 0;
 let r2 = order({});
 const rec = calls.filter(c => c.p.template.name === 'shoresh_order_received_v2');
 assert.strictEqual(rec.length, 1, 'order received by WhatsApp');
-assert.strictEqual(rec[0].url, 'https://api.kapso.ai/meta/whatsapp/v24.0/1507926579069632/messages');
+assert.strictEqual(rec[0].url, 'https://api.kapso.ai/meta/whatsapp/v24.0/1568194803041557/messages');
 assert.strictEqual(rec[0].o.headers['X-API-Key'], 'test-key'); assert.strictEqual(rec[0].o.method, 'post');
 assert.ok(/^9725\\d{8}$/.test(rec[0].p.to), 'international number: ' + rec[0].p.to);
 assert.deepStrictEqual(rec[0].p.template.components[0].parameters.map(x => x.text), ['דנה', cell(r2, 'מספר הזמנה')]);
@@ -271,7 +271,7 @@ const photoMails = () => customerMails().filter(x => /בעבודה|התחלנו 
 // default channel שניהם, 3 photos: WhatsApp with photo 1 + 'more in email', and the photo email
 photos = [img('1.jpg', 'image/jpeg', 1), img('2.jpg', 'image/jpeg', 1), img('3.jpg', 'image/jpeg', 1)];
 let p1 = prodRun();
-assert.strictEqual(up.length, 1); assert.ok(up[0].url.endsWith('/1507926579069632/media') && up[0].o.headers['X-API-Key'] === 'test-key' && up[0].o.payload.messaging_product === 'whatsapp' && up[0].o.payload.file, 'upload');
+assert.strictEqual(up.length, 1); assert.ok(up[0].url.endsWith('/1568194803041557/media') && up[0].o.headers['X-API-Key'] === 'test-key' && up[0].o.payload.messaging_product === 'whatsapp' && up[0].o.payload.file, 'upload');
 let pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo_v3'); assert.ok(pm, 'photo template');
 assert.deepStrictEqual(JSON.parse(JSON.stringify(pm.template.components[0])), { type: 'header', parameters: [{ type: 'image', image: { id: 'MEDIA1' } }] });
 assert.strictEqual(pm.template.components[1].parameters[3].text, 'עוד תמונות מחכות לך במייל.');
@@ -344,9 +344,9 @@ setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg',
   assert.strictEqual(ctx.uprightPhoto_({ name: 'a.jpg', blob: orig }), orig, 'no file id → original');
   ctx.UrlFetchApp = keep; ctx.ScriptApp = keepS; }
 // === 15. new business number (22/12/2026): Phone number ID from Script Properties wins over CONFIG
-assert.strictEqual(ctx.kapsoPhoneId_(), '1507926579069632');
+assert.strictEqual(ctx.kapsoPhoneId_(), '1568194803041557');
 P.KAPSO_PHONE_NUMBER_ID = ' 998877665544 '; assert.strictEqual(ctx.kapsoPhoneId_(), '998877665544');
-P.KAPSO_PHONE_NUMBER_ID = 'not-a-number'; assert.strictEqual(ctx.kapsoPhoneId_(), '1507926579069632');
+P.KAPSO_PHONE_NUMBER_ID = 'not-a-number'; assert.strictEqual(ctx.kapsoPhoneId_(), '1568194803041557');
 delete P.KAPSO_PHONE_NUMBER_ID;
 assert.ok(!ctx.waSendTemplate_('055-4697875', 'x', ['a']).ok, 'the new business number itself is refused');
 console.log('gas_mock_test25: all OK');

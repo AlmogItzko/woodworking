@@ -34,7 +34,7 @@ const CONFIG = {
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
   // מספר הוואטסאפ ב-Kapso (Phone number ID). מ-22/12/2026 המספר של העסק הוא 055-4697875: את ה-ID החדש שמים ב-Script Properties → KAPSO_PHONE_NUMBER_ID
   // (גובר על הערך כאן). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
-  KAPSO_PHONE_NUMBER_ID: '1507926579069632',
+  KAPSO_PHONE_NUMBER_ID: '1568194803041557',     // 055-4697875 (from 22/12/2026). Old 054-5410844 was 1507926579069632
   KAPSO_BUSINESS_PHONE: '972554697875',          // מספר הוואטסאפ של העסק: אי אפשר לשלוח אליו הודעות
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
