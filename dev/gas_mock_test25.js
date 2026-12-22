@@ -10,7 +10,7 @@ const iso = ctx.Utilities.formatDate; const p2 = n => ('0' + n).slice(-2);
 ctx.Utilities.formatDate = (d, tz, f) => f === 'dd/MM' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) : f === 'dd/MM/yyyy' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() : f === 'dd/MM HH:mm' ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : f === 'u' ? String(d.getDay() || 7) : iso(d);
 const sent = []; ctx.MailApp.sendEmail = (to, subj, body, opts) => { sent.push({ to, subj, html: (opts || {}).htmlBody || body }); };
 ctx.DriveApp.getFileById = () => ({ getAs: () => 'blob', moveTo() {}, setTrashed() {} });
-const alerts = []; let promptAnswer = '054-5410844';
+const alerts = []; let promptAnswer = '055-4697875';
 const UI = { alert: (t, m) => { alerts.push(m === undefined ? t : t + ' | ' + m); return 'NO'; }, prompt: () => ({ getSelectedButton: () => 'OK', getResponseText: () => promptAnswer }),
   createMenu: () => chain, ButtonSet: { YES_NO: 1, OK_CANCEL: 2 }, Button: { YES: 'YES', OK: 'OK' } };
 ctx.SpreadsheetApp.getUi = () => UI;
@@ -255,7 +255,7 @@ assert.strictEqual(calls.length, 1); assert.strictEqual(calls[0].p.template.lang
 ctx.UrlFetchApp = { fetch: (url, o) => { calls.push({ p: JSON.parse(o.payload) }); return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: '(#100) Invalid parameter', code: 100 } }) }; } };
 calls.length = 0; rl = ctx.waSendTemplate_('050-7777777', 'x', ['a']);
 assert.ok(!rl.ok && calls.length === 1, 'other errors: no language retries');
-calls.length = 0; rl = ctx.waSendTemplate_('054-5410844', 'x', ['a']);
+calls.length = 0; rl = ctx.waSendTemplate_('055-4697875', 'x', ['a']);
 assert.ok(!rl.ok && calls.length === 0 && /מספר הוואטסאפ של העסק/.test(rl.error), 'business number refused before calling');
 // === 11. 'בייצור' with a workshop photo (template with an image header) + 'more photos in your email'
 P.KAPSO_API_KEY = 'test-key'; P.WA_TEMPLATE_LANG = 'he';
@@ -343,5 +343,11 @@ setS('ערוץ: בייצור', 'מייל'); photos = [img('1.jpg', 'image/jpeg',
   thumbOk = false; assert.strictEqual(ctx.uprightPhoto_({ id: 'F1', name: 'a.jpg', blob: orig }), orig, 'thumbnail failed → original');
   assert.strictEqual(ctx.uprightPhoto_({ name: 'a.jpg', blob: orig }), orig, 'no file id → original');
   ctx.UrlFetchApp = keep; ctx.ScriptApp = keepS; }
+// === 15. new business number (22/12/2026): Phone number ID from Script Properties wins over CONFIG
+assert.strictEqual(ctx.kapsoPhoneId_(), '1507926579069632');
+P.KAPSO_PHONE_NUMBER_ID = ' 998877665544 '; assert.strictEqual(ctx.kapsoPhoneId_(), '998877665544');
+P.KAPSO_PHONE_NUMBER_ID = 'not-a-number'; assert.strictEqual(ctx.kapsoPhoneId_(), '1507926579069632');
+delete P.KAPSO_PHONE_NUMBER_ID;
+assert.ok(!ctx.waSendTemplate_('055-4697875', 'x', ['a']).ok, 'the new business number itself is refused');
 console.log('gas_mock_test25: all OK');
 `);

@@ -32,8 +32,10 @@ const CONFIG = {
   MAX_QUANTITY: 10,   // הכי הרבה יחידות מאותו מוצר בהזמנה אחת (צריך להתאים ל-order.maxQuantity באתר)
   PICKUP_ADDRESS: '',                   // ישן: הכתובת נקבעת עכשיו בהגדרות → "כתובת הסדנה" (ברירת מחדל: קיבוץ מעוז חיים)
   MORNING_HOUR: 7,                      // השעה של מייל הבוקר ושל התזכורות האוטומטיות
-  KAPSO_PHONE_NUMBER_ID: '1507926579069632',   // מספר הוואטסאפ ב-Kapso (Phone number ID). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
-  KAPSO_BUSINESS_PHONE: '972545410844',          // מספר הוואטסאפ של העסק (Wood Nuts): אי אפשר לשלוח אליו הודעות
+  // מספר הוואטסאפ ב-Kapso (Phone number ID). מ-22/12/2026 המספר של העסק הוא 055-4697875: את ה-ID החדש שמים ב-Script Properties → KAPSO_PHONE_NUMBER_ID
+  // (גובר על הערך כאן). המפתח: Script Properties → KAPSO_API_KEY (לא כאן!)
+  KAPSO_PHONE_NUMBER_ID: '1507926579069632',
+  KAPSO_BUSINESS_PHONE: '972554697875',          // מספר הוואטסאפ של העסק: אי אפשר לשלוח אליו הודעות
   SITE_URL: 'https://almogitzko.github.io/woodworking/'   // כתובת האתר (לקישור "מה מצב ההזמנה שלי?" במיילים)
 };
 
@@ -2582,7 +2584,7 @@ function waSendTemplate_(phone, templateName, vars, imageId) {
 function waPost_(key, to, templateName, vars, lang, imageId) {
   let res;
   try {
-    res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/messages', { method: 'post', contentType: 'application/json',
+    res = UrlFetchApp.fetch(KAPSO_API + kapsoPhoneId_() + '/messages', { method: 'post', contentType: 'application/json',
       headers: { 'X-API-Key': key }, payload: JSON.stringify(waPayload(to, templateName, vars, lang, imageId)), muteHttpExceptions: true });
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   const code = res.getResponseCode();
@@ -2694,12 +2696,17 @@ function uprightPhoto_(photo) {
   return photo.blob;
 }
 /** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
+/** Phone number ID של המספר ב-Kapso: Script Property "KAPSO_PHONE_NUMBER_ID" אם יש, אחרת CONFIG. */
+function kapsoPhoneId_() {
+  try { const v = String(PropertiesService.getScriptProperties().getProperty('KAPSO_PHONE_NUMBER_ID') || '').trim(); if (/^\d{6,}$/.test(v)) return v; } catch (e) { console.error(e); }
+  return CONFIG.KAPSO_PHONE_NUMBER_ID;
+}
 function waUploadImage_(blob) {
   const key = kapsoKey_();
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
   let res;
   try {
-    res = UrlFetchApp.fetch(KAPSO_API + CONFIG.KAPSO_PHONE_NUMBER_ID + '/media', { method: 'post', headers: { 'X-API-Key': key },
+    res = UrlFetchApp.fetch(KAPSO_API + kapsoPhoneId_() + '/media', { method: 'post', headers: { 'X-API-Key': key },
       payload: { messaging_product: 'whatsapp', type: String(blob.getContentType()), file: blob }, muteHttpExceptions: true });
   } catch (e) { return { ok: false, error: 'העלאת התמונה: ' + String(e && e.message || e) }; }
   let j = {};

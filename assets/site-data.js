@@ -5,9 +5,9 @@
 ================================================================== */
 window.SITE = {
   brand: 'shoresh',
-  whatsapp: '972545410844',          // international format, no + or spaces
+  whatsapp: '972554697875',          // international format, no + or spaces
   email: 'almog.itzko@gmail.com',
-  phone: '054-5410844',
+  phone: '055-4697875',
 
   /* ---------- SITE PHOTOS (files in photos/site/) ----------
      Leave '' to show the labelled placeholder. alt / alt_he = description for screen readers. */
