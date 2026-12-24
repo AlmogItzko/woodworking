@@ -2668,7 +2668,8 @@ function waProduction_(o) {
   const pick = files.filter(function (f) { const t = String(f.blob.getContentType()); return /^image\/(jpe?g|png)$/.test(t) && f.blob.getBytes().length <= WA_IMAGE_MAX_MB * 1048576; })[0];
   const pr = productShort_(o.product);
   if (pick) {
-    const more = files.length + photoUrls_(o.photos).length > 1 && EMAIL_RE.test(String(o.email || ''));
+    // {{4}} תמיד "עוד תמונות מחכות לך במייל." כשיש ללקוח מייל (והמייל עם התמונות יוצא גם הוא). בלי מייל: "נשלח עוד עדכונים בהמשך." (owner, 24/12)
+    const more = EMAIL_RE.test(String(o.email || '').replace(/^'/, ''));
     const up = waUploadImage_(uprightPhoto_(pick));
     if (up.ok) {
       const r = waSendTemplate_(o.phone, WA_TEMPLATES.production_photo.name, [o.name, pr, o.id, more ? 'עוד תמונות מחכות לך במייל.' : 'נשלח עוד עדכונים בהמשך.'], up.id);

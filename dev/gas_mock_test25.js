@@ -279,11 +279,14 @@ assert.ok(!msgs.some(m => m.template.name === 'shoresh_in_production_v2'), 'not 
 assert.strictEqual(photoMails().length, 1, 'photo email sent too'); assert.ok(cell(p1, 'הודעות וואטסאפ').includes('בייצור + תמונה ✓'));
 // once only
 msgs.length = 0; editCell(p1, 'סטטוס', 'בייצור', 'בייצור'); assert.strictEqual(msgs.length, 0, 'only once');
-// channel וואטסאפ, 1 photo: no email needed
+// channel וואטסאפ, 1 photo: still 'more photos in your email' (owner 24/12) → the photo email goes too
 setS('ערוץ: בייצור', 'וואטסאפ'); photos = [img('1.jpg', 'image/jpeg', 1)];
 prodRun();
 pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo_v3');
-assert.strictEqual(pm.template.components[1].parameters[3].text, 'נשלח עוד עדכונים בהמשך.'); assert.strictEqual(photoMails().length, 0, 'one photo, WhatsApp only → no email');
+assert.strictEqual(pm.template.components[1].parameters[3].text, 'עוד תמונות מחכות לך במייל.'); assert.strictEqual(photoMails().length, 1, 'promised → email sent');
+// no email on the order → the other sentence, no email
+{ const pn = prodRun(r => set(r, 'אימייל', '')); pm = msgs.find(m => m.template.name === 'shoresh_in_production_photo_v3');
+  assert.strictEqual(pm.template.components[1].parameters[3].text, 'נשלח עוד עדכונים בהמשך.'); }
 // channel וואטסאפ, 3 photos: email still sent (it was promised)
 photos = [img('1.jpg', 'image/jpeg', 1), img('2.jpg', 'image/jpeg', 1), img('3.jpg', 'image/jpeg', 1)];
 prodRun(); assert.strictEqual(photoMails().length, 1, 'more photos → email');
