@@ -2696,12 +2696,12 @@ function uprightPhoto_(photo) {
   } catch (e) { console.error(e); }
   return photo.blob;
 }
-/** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 /** Phone number ID של המספר ב-Kapso: Script Property "KAPSO_PHONE_NUMBER_ID" אם יש, אחרת CONFIG. */
 function kapsoPhoneId_() {
   try { const v = String(PropertiesService.getScriptProperties().getProperty('KAPSO_PHONE_NUMBER_ID') || '').trim(); if (/^\d{6,}$/.test(v)) return v; } catch (e) { console.error(e); }
   return CONFIG.KAPSO_PHONE_NUMBER_ID;
 }
+/** העלאת תמונה ל-WhatsApp דרך Kapso → { ok, id } (תמונה עד 5MB, jpeg / png). */
 function waUploadImage_(blob) {
   const key = kapsoKey_();
   if (!key) return { ok: false, error: 'חסר KAPSO_API_KEY ב-Script Properties' };
