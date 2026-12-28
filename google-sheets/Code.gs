@@ -272,6 +272,7 @@ function doPost(e) {
     const p = (e && e.parameter) || {};
     if (p['bot-field']) return json_({ ok: true });                          // ספאם
     if (p.action === 'paid') return json_(markPaidFromProvider_(p));          // לעתיד: ספק תשלום
+    if (!captchaOk_(p)) return json_({ ok: false, captcha: true });          // Cloudflare Turnstile (כשמוגדר)
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       if (p['form-name'] === 'newsletter') return json_(saveNewsletter_(p));
@@ -281,18 +282,26 @@ function doPost(e) {
     } finally { lock.releaseLock(); }
   } catch (err) {
     console.error(err);
-    return json_({ ok: false, error: String(err) });
+    return json_({ ok: false, error: 'server' });   // הפרטים רק ביומן (console), לא לדפדפן
   }
 }
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'coupon') {
+    // ניחוש קודים: אחרי COUPON_FAILS_PER_HOUR קודים שגויים (מכל המבקרים יחד) בדיקת הקופונים נעצרת לשעה
+    if (rateCount_('cpnfail', 0, 3600) >= LIMITS.COUPON_FAILS_PER_HOUR) return json_({ ok: false, reason: 'limit' });
     const found = findCoupon_(p.code);
-    if (!found) return json_({ ok: false, reason: 'notfound' });
+    if (!found) { rateCount_('cpnfail', 1, 3600); return json_({ ok: false, reason: 'notfound' }); }
     const r = validateCoupon(found.c, { productId: clean_(p.product), room: clean_(p.room), subtotal: num_(p.subtotal), now: new Date() });
     return json_(r.ok ? { ok: true, type: r.type, value: r.value, label: r.label } : { ok: false, reason: r.reason, min: r.min, scope: r.scope });
   }
-  if (p.action === 'status') return json_(orderStatus(p.id, p.phone));
+  if (p.action === 'status') {
+    // ניחוש מספרי הזמנה לטלפון מסוים: עד STATUS_PER_HOUR בדיקות לכל טלפון בשעה
+    const k = phoneKey_(p.phone);
+    if (k && !rateOk_('st_' + k, LIMITS.STATUS_PER_HOUR, 3600)) return json_({ ok: false, reason: 'limit' });
+    return json_(orderStatus(p.id, p.phone));
+  }
+  if (p.action === 'confirm') return newsletterConfirmPage_(confirmNewsletter_(p.e, p.t), p.l);
   if (p.action === 'unsubscribe') return p.format === 'json' ? json_(unsubscribe(p.e, p.t)) : unsubscribePage_(unsubscribe(p.e, p.t), p.l);
   if (p.action === 'products') { const st = getSettings_(); try { st.reviews = publicReviews_(); } catch (err) { console.error(err); } return json_({ ok: true, products: publicProducts_(), settings: st }); }
   if (p.action === 'settings') return json_({ ok: true, settings: getSettings_() });
@@ -418,10 +427,16 @@ function emailHardProblem_(v) {
 
 function saveOrder_(p) {
   if (!clean_(p.name) || !clean_(p.phone)) return { ok: false, error: 'missing name or phone' };
+  const nameBad = nameProblem_(p.name);
+  if (nameBad) return { ok: false, error: 'invalid name', field: 'name', reason: nameBad };      // השם נכנס להודעות ללקוח: בלי קישורים, קצר
   const phoneBad = phoneProblem_(p.phone);
   if (phoneBad) return { ok: false, error: 'invalid phone', field: 'phone', reason: phoneBad };   // האתר מציג את הודעת הטלפון
   const emailBad = clean_(p.email) ? emailHardProblem_(clean_(p.email)) : '';
   if (emailBad) return { ok: false, error: 'invalid email', field: 'email', reason: emailBad };    // האתר מציג את הודעת האימייל
+  // הגבלת כמות: לכל טלפון, לכל מייל, ולכל האתר בשעה (נגד הזמנות מזויפות שמפעילות וואטסאפ ומיילים לזרים)
+  if (!rateOk_('ord_ph_' + phoneKey_(p.phone), LIMITS.ORDERS_PER_PHONE_HOUR, 3600)
+    || (clean_(p.email) && !rateOk_('ord_em_' + clean_(p.email).toLowerCase(), LIMITS.ORDERS_PER_EMAIL_HOUR, 3600))
+    || !rateOk_('ord_all', LIMITS.ORDERS_PER_HOUR, 3600)) return { ok: false, limit: true };
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
   try { ensureOrderLayout_(sh); } catch (e) { console.error(e); }   // הקוד עודכן אבל setup עוד לא הורץ: לסדר עמודות לפני הכתיבה
   const id = nextOrderId_(sh);
@@ -494,7 +509,7 @@ function saveOrder_(p) {
     if (r.ok) {
       row[COL['קופון'] - 1] = code;
       row[COL['הנחה'] - 1] = r.label;
-      found.sheet.getRange(found.row, 8).setValue((Number(found.c.used) || 0) + 1);      // נוצלו +1
+      // "נוצלו" עולה רק כשההזמנה משולמת (countCouponUse_), כדי שהזמנות מזויפות לא יגמרו קופון מוגבל
     } else {
       notes.push('קופון ' + code + ' לא הוחל (' + r.reason + ')');
     }
@@ -618,13 +633,56 @@ function saveNewsletter_(p) {
   const email = clean_(p.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || emailHardProblem_(email)) return { ok: false, error: 'bad email', field: 'email', reason: emailHardProblem_(email) || 'format' };
   if (p.consent !== 'yes') return { ok: false, error: 'no consent' };
+  // אישור כפול: נכנס כ"ממתין לאישור" ומקבל מייל עם קישור. רק אחרי הלחיצה = "כן" (ורק "כן" מקבל ניוזלטר).
+  if (!rateOk_('nl_em_' + email.toLowerCase(), LIMITS.NEWS_PER_EMAIL_6H, 21600) || !rateOk_('nl_all', LIMITS.NEWS_PER_HOUR, 3600)) return { ok: false, limit: true };
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
   const existing = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 1).getValues().flat().map(String);
   const at = existing.map(function (x) { return x.toLowerCase(); }).indexOf(email.toLowerCase());
-  if (at === -1) sh.appendRow([new Date(), /^[=+\-@]/.test(email) ? "'" + email : email, 'כן', clean_(p.language), '']);
-  else if (sh.getRange(at + 2, 5).getValue()) { sh.getRange(at + 2, 3).setValue('כן'); sh.getRange(at + 2, 5).setValue(''); }   // נרשם/ה שוב אחרי הסרה
-  if (CONFIG.NOTIFY_NEWSLETTER) MailApp.sendEmail(owner_(), 'נרשם/ה חדש/ה לניוזלטר', email);
+  const lang = clean_(p.language) === 'en' ? 'en' : 'he';
+  if (at === -1) sh.appendRow([new Date(), /^[=+\-@]/.test(email) ? "'" + email : email, NEWS_PENDING, lang, '']);
+  else {
+    const row = at + 2, consent = String(sh.getRange(row, NEWS_COL.CONSENT).getValue()).trim(), removed = sh.getRange(row, NEWS_COL.REMOVED).getValue();
+    if (consent === 'כן' && !removed) return { ok: true, already: true };          // כבר ברשימה
+    sh.getRange(row, NEWS_COL.CONSENT).setValue(NEWS_PENDING);                       // נרשם/ה שוב אחרי הסרה, או עוד לא אישר/ה
+    sh.getRange(row, NEWS_COL.REMOVED).setValue('');
+  }
+  try { sendNewsletterConfirm_(email, lang); } catch (e) { console.error(e); }
+  return { ok: true, confirm: true };
+}
+const NEWS_PENDING = 'ממתין לאישור';
+function newsConfirmToken_(email) { return newsToken_('confirm:' + String(email).trim().toLowerCase()); }
+function sendNewsletterConfirm_(email, lang) {
+  const en = lang === 'en', base = webAppUrl_();
+  if (!base) throw new Error('no web app url');
+  const url = base + '?action=confirm&e=' + encodeURIComponent(email) + '&t=' + newsConfirmToken_(email) + (en ? '&l=en' : '');
+  const name = CONFIG.BUSINESS_NAME;
+  const subject = en ? 'Please confirm your subscription – ' + name : 'אישור הרשמה לעדכונים – ' + name;
+  MailApp.sendEmail(email, subject, (en ? 'Confirm: ' : 'לאישור: ') + url, { name: name,
+    htmlBody: '<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;max-width:560px">' +
+      '<p>' + esc_(en ? 'Someone (hopefully you) signed this address up for updates and the free building plan from ' + name + '.' : 'מישהו (כנראה את/ה) רשם את הכתובת הזו לעדכונים ולתוכנית הבנייה החינמית של ' + name + '.') + '</p>' +
+      '<p><a href="' + esc_(url) + '" style="display:inline-block;background:#1F3A2E;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">' + esc_(en ? 'Yes, sign me up' : 'כן, לאשר הרשמה') + '</a></p>' +
+      '<p style="color:#666;font-size:14px">' + esc_(en ? 'Didn’t sign up? Just ignore this email and you won’t hear from us.' : 'לא נרשמת? אפשר להתעלם מהמייל ולא נשלח לך כלום.') + '</p></div>' });
+}
+function confirmNewsletter_(email, token) {
+  email = String(email || '').trim();
+  if (!email || String(token || '') !== newsConfirmToken_(email)) return { ok: false };
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.NEWS);
+  if (!sh || sh.getLastRow() < 2) return { ok: false };
+  const list = sh.getRange(2, NEWS_COL.EMAIL, sh.getLastRow() - 1, 1).getValues().flat().map(function (x) { return String(x).replace(/^'/, '').trim().toLowerCase(); });
+  const i = list.indexOf(email.toLowerCase());
+  if (i === -1) return { ok: false };
+  const row = i + 2, was = String(sh.getRange(row, NEWS_COL.CONSENT).getValue()).trim();
+  sh.getRange(row, NEWS_COL.CONSENT).setValue('כן'); sh.getRange(row, NEWS_COL.REMOVED).setValue('');
+  if (was !== 'כן' && CONFIG.NOTIFY_NEWSLETTER) { try { MailApp.sendEmail(owner_(), 'נרשם/ה חדש/ה לניוזלטר (אושר)', email); } catch (e) { console.error(e); } }
   return { ok: true };
+}
+function newsletterConfirmPage_(r, lang) {
+  const en = lang === 'en', site = String(CONFIG.SITE_URL || '').replace(/\/?$/, '/');
+  const t = r.ok ? (en ? 'You’re on the list. Thank you! Here is the free building plan:' : 'ההרשמה אושרה, תודה! הנה תוכנית הבנייה החינמית:')
+    : (en ? 'This link isn’t valid. Please sign up again on the site.' : 'הקישור לא תקין. אפשר להירשם שוב באתר.');
+  const plan = r.ok && CONFIG.SITE_URL ? '<p><a href="' + esc_(site + (en ? 'en/' : '') + 'plan.html') + '">' + esc_(en ? 'Open the plan' : 'לתוכנית הבנייה') + '</a></p>' : '';
+  return HtmlService.createHtmlOutput('<div dir="' + (en ? 'ltr' : 'rtl') + '" style="font-family:Arial,sans-serif;font-size:18px;padding:40px;max-width:560px;margin:auto">' +
+    '<p>' + esc_(t) + '</p>' + plan + '<p><a href="' + esc_(CONFIG.SITE_URL || '#') + '">' + esc_(CONFIG.BUSINESS_NAME) + '</a></p></div>').setTitle(CONFIG.BUSINESS_NAME);
 }
 
 /* ======================= המלצות מהאתר ======================= */
@@ -634,6 +692,8 @@ const REVIEW_LIMITS = { NAME: 40, TEXT: 600, MIN_TEXT: 10, PHOTO_MB: 6, SHOW: 12
 function saveReview_(p) {
   const name = clean_(p.name).slice(0, REVIEW_LIMITS.NAME), text = clean_(p.text), stars = Number(p.stars);
   if (!name) return { ok: false, field: 'name' };
+  if (nameProblem_(name)) return { ok: false, field: 'name', reason: nameProblem_(name) };
+  if (!rateOk_('rev_all', LIMITS.REVIEWS_PER_6H, 21600)) return { ok: false, limit: true };
   if (!(stars >= 1 && stars <= 5 && Math.round(stars) === stars)) return { ok: false, field: 'stars' };
   if (text.length < REVIEW_LIMITS.MIN_TEXT || text.length > REVIEW_LIMITS.TEXT) return { ok: false, field: 'text' };
   if (p.consent !== 'yes') return { ok: false, field: 'consent' };
@@ -645,8 +705,7 @@ function saveReview_(p) {
       if (bytes.length > REVIEW_LIMITS.PHOTO_MB * 1048576) note = 'התמונה גדולה מדי ולא נשמרה';
       else {
         const f = reviewsFolder_().createFile(Utilities.newBlob(bytes, m[1], fmtDate_(new Date()).replace(/\//g, '-') + ' ' + name + (m[1] === 'image/png' ? '.png' : '.jpg')));
-        try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { note = 'לא הצלחתי לשתף את התמונה: ' + (e.message || e); }
-        photoUrl = f.getUrl();
+        photoUrl = f.getUrl();   // פרטית עד שמסמנים "לפרסם" = כן (reviewSharing_)
       }
     } catch (e) { console.error(e); note = 'שמירת התמונה נכשלה: ' + (e.message || e); }
   } else if (p.photo) note = 'התמונה לא בפורמט JPG/PNG ולא נשמרה';
@@ -661,6 +720,22 @@ function saveReview_(p) {
         '<p>כדי שתופיע באתר: בלשונית <a href="' + url + '">המלצות</a> לשנות את "לפרסם" ל-<b>כן</b>.</p></div>' });
   } catch (e) { console.error(e); }
   return { ok: true };
+}
+/** "לפרסם" = כן → התמונה משותפת בקישור (כדי שהאתר יציג אותה). לא / ריק → פרטית שוב. */
+function reviewSharing_(sh, row) {
+  const H = REVIEW_HEADERS, r = sh.getRange(row, 1, 1, H.length).getValues()[0];
+  const id = (String(r[H.indexOf('תמונה')] || '').match(/[-\w]{25,}/) || [])[0];
+  if (!id) return false;
+  const on = String(r[H.indexOf('לפרסם')]).trim() === 'כן';
+  const f = DriveApp.getFileById(id);
+  f.setSharing(on ? DriveApp.Access.ANYONE_WITH_LINK : DriveApp.Access.PRIVATE, on ? DriveApp.Permission.VIEW : DriveApp.Permission.NONE);
+  return true;
+}
+/** גיבוי יומי: כל השורות בלשונית "המלצות" לפי "לפרסם". */
+function syncReviewSharing_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.REVIEWS);
+  if (!sh || sh.getLastRow() < 2) return;
+  for (let row = 2; row <= sh.getLastRow(); row++) { try { reviewSharing_(sh, row); } catch (e) { console.error(e); } }
 }
 /** תיקיית "המלצות" ליד תיקיית "תמונות מהסדנה" (או בתיקיית העסק). */
 function reviewsFolder_() {
@@ -686,6 +761,45 @@ function publicReviews_() {
     })
     .sort(function (a, b) { return b.t - a.t; }).slice(0, REVIEW_LIMITS.SHOW)
     .map(function (x) { delete x.t; return x; });
+}
+
+/* ======================= הגנה על הטפסים (בדיקת אבטחה 28/12/2026) ======================= */
+const LIMITS = {
+  ORDERS_PER_PHONE_HOUR: 3, ORDERS_PER_EMAIL_HOUR: 3, ORDERS_PER_HOUR: 20,   // הזמנות
+  REVIEWS_PER_6H: 10,                                                        // המלצות (לכל האתר)
+  NEWS_PER_EMAIL_6H: 3, NEWS_PER_HOUR: 30,                                   // ניוזלטר
+  STATUS_PER_HOUR: 10,                                                       // בדיקת סטטוס, לכל טלפון
+  COUPON_FAILS_PER_HOUR: 30,                                                 // קודי קופון שגויים, לכל האתר
+  NAME_MAX: 40
+};
+const COUPON_COUNT_FROM = new Date(2026, 11, 28);    // מכאן "נוצלו" נספר בתשלום ולא בהזמנה
+/** מונה בחלון זמן (CacheService). add = כמה להוסיף. מחזיר את הערך אחרי ההוספה. */
+function rateCount_(key, add, seconds) {
+  const c = CacheService.getScriptCache(), k = 'rl_' + String(key).slice(0, 200);
+  const n = (parseInt(c.get(k), 10) || 0) + (add || 0);
+  if (add) c.put(k, String(n), seconds);
+  return n;
+}
+/** true = עוד מותר (וסופר את הניסיון הזה). */
+function rateOk_(key, max, seconds) { return rateCount_(key, 1, seconds) <= max; }
+/** שם (מופיע בהודעות וואטסאפ ובמיילים ללקוח): '' תקין, 'long' ארוך מדי, 'link' יש בו קישור. */
+function nameProblem_(name) {
+  name = String(name || '').trim();
+  if (name.length > LIMITS.NAME_MAX) return 'long';
+  if (/(https?:|www\.|:\/\/|@|\b[a-z0-9-]+\.(com|net|org|info|biz|io|co|il|ly|me|xyz|top|site|online|link|app|ru|cn)\b)/i.test(name)) return 'link';
+  return '';
+}
+/** Cloudflare Turnstile: כשיש Script Property בשם TURNSTILE_SECRET, כל טופס חייב אסימון תקין. בלי → לא נבדק. */
+function captchaOk_(p) {
+  let secret = '';
+  try { secret = String(PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET') || '').trim(); } catch (e) { return true; }
+  if (!secret) return true;
+  const token = String(p['cf-turnstile-response'] || '').trim();
+  if (!token) return false;
+  try {
+    const r = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'post', payload: { secret: secret, response: token }, muteHttpExceptions: true });
+    return r.getResponseCode() === 200 && JSON.parse(r.getContentText()).success === true;
+  } catch (e) { console.error(e); return true; }   // Cloudflare לא זמין: לא חוסמים לקוחות אמיתיים (ההגבלות עדיין פועלות)
 }
 
 /** הזמנות קודמות של אותו טלפון → 'לקוח חוזר: …' או ''. rows = שורות הלשונית (לפני ההזמנה החדשה), skip = מספרים שלא לספור. */
@@ -777,6 +891,12 @@ function onStatusEdit(e) {
   if (!e || !e.range) return;
   const sh = e.range.getSheet();
   if (sh.getName() === SHEETS.PRODUCTS) { clearProductsCache_(); return; }
+  if (sh.getName() === SHEETS.REVIEWS) {      // "לפרסם" שונה → שיתוף התמונה בהתאם
+    const pc = REVIEW_HEADERS.indexOf('לפרסם') + 1, c1 = e.range.getColumn(), r1 = e.range.getRow();
+    const c2 = e.range.getLastColumn ? e.range.getLastColumn() : c1, r2 = e.range.getLastRow ? e.range.getLastRow() : r1;
+    if (c1 <= pc && c2 >= pc) for (let r = Math.max(2, r1); r <= r2; r++) { try { reviewSharing_(sh, r); } catch (err) { console.error(err); } }
+    return;
+  }
   if (sh.getName() !== SHEETS.ORDERS) return;
   if (multiRowEdit_(sh, e.range)) return;
   if (e.range.getRow() < 2) return;
@@ -790,6 +910,7 @@ function onStatusEdit(e) {
   try {
     stampStatusDate_(sh, row, value, e.oldValue);
     if (value === CONFIG.PAID_STATUS) {
+      try { countCouponUse_(row); } catch (err) { console.error(err); }
       // תאריך שהוקלד לפני התשלום → נשלח ללקוח עכשיו (כעבור ~5 דקות). תאריך משוער שנכתב לבד → לא נשלח.
       const hadDue = String(sh.getRange(row, COL['תאריך אספקה']).getValue() || '').trim() !== '';
       fillDueDate_(sh, row);
@@ -831,7 +952,7 @@ function multiRowEdit_(sh, range) {
         if (h && !sh.getRange(row, COL[h]).getValue()) sh.getRange(row, COL[h]).setValue(new Date());
         // כמו בשינוי של שורה אחת (בלי מיילים ללקוח): "בוטל" מחזיר את הקופון, "שולם" בלי דף עבודה → דף עבודה ברקע.
         if (st === CONFIG.CANCELLED_STATUS) releaseCoupon_(row);
-        if (st === CONFIG.PAID_STATUS) fillDueDate_(sh, row);
+        if (st === CONFIG.PAID_STATUS) { fillDueDate_(sh, row); countCouponUse_(row); }
         if (st === 'נמסר') queueThanks_(sh, row);
         if (st === CONFIG.APPROVED_STATUS || st === CONFIG.PAID_STATUS) releaseStockPiece_(row);
         if (st === CONFIG.PAID_STATUS && String(sh.getRange(row, COL['מספר הזמנה']).getValue() || '').trim() && !hasWorkplan_(sh, row)) {
@@ -1943,9 +2064,32 @@ function findCoupon_(code) {
 function releaseCoupon_(row) {
   const o = readOrder_(row);
   if (!o.coupon || o.released) return;
-  const found = findCoupon_(o.coupon);
-  if (found) found.sheet.getRange(found.row, 8).setValue(Math.max(0, (Number(found.c.used) || 0) - 1));
+  const props = PropertiesService.getScriptProperties(), key = 'cpnUsed_' + o.id;
+  // הזמנות חדשות: נספרו רק אם שולמו. הזמנות ישנות (לפני 28/12/2026) נספרו כבר בהזמנה.
+  const counted = props.getProperty(key) || !couponPaidCounting_(o);
+  if (counted) {
+    const found = findCoupon_(o.coupon);
+    if (found) found.sheet.getRange(found.row, 8).setValue(Math.max(0, (Number(found.c.used) || 0) - 1));
+  }
+  props.deleteProperty(key);
   SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS).getRange(row, COL['קופון שוחרר']).setValue(new Date());
+}
+/** קופון של הזמנה ששולמה → "נוצלו" +1 (פעם אחת). */
+function countCouponUse_(row) {
+  const o = readOrder_(row);
+  if (!o.coupon || o.released || !couponPaidCounting_(o)) return false;
+  const props = PropertiesService.getScriptProperties(), key = 'cpnUsed_' + o.id;
+  if (props.getProperty(key)) return false;
+  const found = findCoupon_(o.coupon);
+  if (!found) return false;
+  found.sheet.getRange(found.row, 8).setValue((Number(found.c.used) || 0) + 1);
+  props.setProperty(key, String(Date.now()));
+  return true;
+}
+/** הזמנה שנוצרה אחרי המעבר לספירה בתשלום (COUPON_COUNT_FROM). */
+function couponPaidCounting_(o) {
+  const d = o.date instanceof Date ? o.date : toDate_(o.date);
+  return !d || d.getTime() >= COUPON_COUNT_FROM.getTime();
 }
 /** מייל ללקוח מיד עם קבלת ההזמנה: כל הפרטים + מה קורה עכשיו. נשלח רק אם הלקוח מילא מייל. */
 function sendReceipt_(row) {
@@ -3260,6 +3404,7 @@ function dailyOrders() {
   try { refreshOrders_(); } catch (e) { console.error(e); }
   try { sendThanksDue(); } catch (e) { console.error(e); }   // גיבוי, אם טריגר התודה לא רץ
   try { sendDueDateEmails(); } catch (e) { console.error(e); }   // גיבוי, אם טריגר תאריך האספקה לא רץ
+  try { syncReviewSharing_(); } catch (e) { console.error(e); }   // גיבוי: שיתוף תמונות ההמלצות לפי "לפרסם"
   const set = orderSettings_(), reminded = [], pickupReminded = [];
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.ORDERS);
@@ -3519,7 +3664,7 @@ function markPaidFromProvider_(p) {
   const row = idx + 2;
   const oldStatus = String(sh.getRange(row, COL['סטטוס']).getValue() || '');
   sh.getRange(row, COL['סטטוס']).setValue(CONFIG.PAID_STATUS);
-  try { stampStatusDate_(sh, row, CONFIG.PAID_STATUS, oldStatus); fillDueDate_(sh, row); refreshOrderRow_(sh, row); releaseStockPiece_(row); } catch (e) { console.error(e); }
+  try { stampStatusDate_(sh, row, CONFIG.PAID_STATUS, oldStatus); fillDueDate_(sh, row); countCouponUse_(row); refreshOrderRow_(sh, row); releaseStockPiece_(row); } catch (e) { console.error(e); }
   if (!hasWorkplan_(sh, row)) createWorkOrder_(row);
   return { ok: true };
 }

@@ -15,6 +15,13 @@ ctx.setup();
 const N = sheets['ניוזלטר'];
 const sub = (email, lang) => ctx.doPost({ parameter: { 'form-name': 'newsletter', email, consent: 'yes', language: lang } });
 sub('a@x.com', 'he'); sub('b@x.com', 'en'); sub('A@x.com', 'he'); sub('c@x.com', 'he');
+// double opt-in: pending until the link in the email is clicked
+assert.strictEqual(N.rows[1][2], 'ממתין לאישור'); assert.strictEqual(ctx.newsletterRecipients(N.rows.slice(1).map(r => r.concat(['', '', ''])), '').length, 0, 'pending get nothing');
+assert.ok(sent.some(m => m.to === 'a@x.com' && /אישור הרשמה/.test(m.subj) && m.html.includes('action=confirm')), 'confirm email');
+assert.ok(!ctx.confirmNewsletter_('a@x.com', 'bad').ok, 'bad token');
+['a@x.com', 'b@x.com', 'c@x.com'].forEach(e => assert.ok(ctx.confirmNewsletter_(e, ctx.newsConfirmToken_(e)).ok));
+assert.strictEqual(JSON.parse(sub('a@x.com', 'he').s).already, true, 'already on the list → no second email');
+sent.length = 0; quota = 3;
 N.rows.push([new Date(), 'old@x.com', 'כן', 'he', new Date()]);   // removed earlier
 N.rows.push([new Date(), 'bad-email', 'כן', 'he', '']);
 assert.strictEqual(N.rows.length, 1 + 3 + 2, 'no duplicate for A@x.com');

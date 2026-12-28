@@ -15,14 +15,16 @@
     months: ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'],
     name: 'נא לכתוב שם.', stars: 'נא לבחור דירוג, מ-1 עד 5 כוכבים.', text: 'נא לכתוב לפחות 10 תווים.', consent: 'נא לסמן את ההסכמה.',
     photoBad: 'לא הצלחתי לקרוא את התמונה. נסו תמונה בפורמט JPG או PNG.', sending: 'שולחים…', slow: 'עדיין שולחים… החיבור איטי, אפשר להמשיך לחכות.',
-    ok: 'תודה! ההמלצה התקבלה ותופיע באתר אחרי שנאשר אותה.', fail: 'השליחה לא הצליחה. נסו שוב בעוד רגע.', nocfg: 'השליחה לא זמינה כרגע.'
+    ok: 'תודה! ההמלצה התקבלה ותופיע באתר אחרי שנאשר אותה.', fail: 'השליחה לא הצליחה. נסו שוב בעוד רגע.', nocfg: 'השליחה לא זמינה כרגע.',
+    nameBad: 'בשם אי אפשר לכתוב קישור או כתובת אתר.', limit: 'התקבלו הרבה המלצות בזמן קצר. נסו שוב מאוחר יותר.', captcha: 'לא הצלחנו לוודא שאתם לא רובוט. רעננו את הדף ונסו שוב.'
   } : {
     of: ' out of 5', count: function (n) { return n === 1 ? '1 recommendation' : n + ' recommendations'; },
     photoOf: function (n) { return 'Photo from ' + n; },
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     name: 'Please write your name.', stars: 'Please choose a rating, 1 to 5 stars.', text: 'Please write at least 10 characters.', consent: 'Please tick the consent box.',
     photoBad: 'Could not read the photo. Please try a JPG or PNG photo.', sending: 'Sending…', slow: 'Still sending… The connection is slow; you can keep waiting.',
-    ok: 'Thank you! We got your recommendation. It will appear on the site after we approve it.', fail: 'Sending failed. Please try again in a moment.', nocfg: 'Sending is not available right now.'
+    ok: 'Thank you! We got your recommendation. It will appear on the site after we approve it.', fail: 'Sending failed. Please try again in a moment.', nocfg: 'Sending is not available right now.',
+    nameBad: 'The name can’t contain a link or a web address.', limit: 'We got many recommendations in a short time. Please try again later.', captcha: 'We couldn’t check that you’re not a robot. Please refresh the page and try again.'
   };
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function starsText(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
@@ -108,12 +110,15 @@
     // a photo still being prepared (big phone photo) is waited for, so it isn't left out
     Promise.resolve(photoWait).then(function () {
       if (photoData) data.set('photo', photoData);
+      var tk = form.querySelector('[name="cf-turnstile-response"]'); if (tk && tk.value) data.set('cf-turnstile-response', tk.value);
       return fetch(url, { method: 'POST', body: data });
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) throw j;
       status.dataset.state = 'ok'; status.textContent = T.ok;
       form.reset(); photoData = ''; photoWait = null; preview.hidden = true; paintStars(); count.textContent = '0/600';
-    }).catch(function () { status.dataset.state = 'error'; status.textContent = T.fail; })
-      .then(function () { clearTimeout(slowTimer); btn.disabled = false; });
+    }).catch(function (j) {
+      if (j && j.field === 'name') { err('rev-name-err', T.nameBad); form.elements.name.focus(); status.dataset.state = ''; status.textContent = ''; return; }
+      status.dataset.state = 'error'; status.textContent = j && j.limit ? T.limit : j && j.captcha ? T.captcha : T.fail;
+    }).then(function () { clearTimeout(slowTimer); btn.disabled = false; if (window.CAPTCHA) window.CAPTCHA.reset(form); });
   });
 })();

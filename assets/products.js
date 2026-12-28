@@ -10,7 +10,7 @@
   var KEY = 'shoresh-products', FRESH = 5 * 60 * 1000;
 
   function start() {
-    ['site.js', 'order.js', 'forms.js', 'reviews.js'].forEach(function (f) {
+    ['captcha.js', 'site.js', 'order.js', 'forms.js', 'reviews.js'].forEach(function (f) {
       var s = document.createElement('script'); s.src = base + f; s.async = false; document.body.appendChild(s);
     });
   }

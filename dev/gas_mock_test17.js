@@ -95,9 +95,9 @@ const dupRows = [row({ 'מספר הזמנה': 'SH-A', 'תאריך': new Date(now
   row({ 'מספר הזמנה': 'SH-C', 'תאריך': new Date(now - 47 * 3600e3), 'סטטוס': 'אושר', 'טלפון': "'0501234567", 'מזהה מוצר': 'p' })];
 assert.deepStrictEqual(Array.from(ctx.findDuplicateOrders(dupRows, '050-1234567', 'p', now)), ['SH-C'], 'only open orders from the last 48 h');
 // customer text starting with = + - @ is stored as text
-order({ name: '=IMPORTXML("http://x","//a")', phone: '0529998888', message: '+ להוסיף ידית', city: '@תל אביב' });
+order({ name: '=SUM(1,2)', phone: '0529998888', message: '+ להוסיף ידית', city: '@תל אביב' });
 r = O.rows[O.rows.length - 1];
-assert.strictEqual(r[col('שם')], "'=IMPORTXML(\\"http://x\\",\\"//a\\")"); assert.strictEqual(r[col('הערות לקוח')], "'+ להוסיף ידית"); assert.strictEqual(r[col('עיר')], "'@תל אביב");
+assert.strictEqual(r[col('שם')], "'=SUM(1,2)"); assert.strictEqual(r[col('הערות לקוח')], "'+ להוסיף ידית"); assert.strictEqual(r[col('עיר')], "'@תל אביב");
 assert.ok(String(r[col('וואטסאפ')]).startsWith('=HYPERLINK('), 'our own link stays a formula');
 ctx.doPost({ parameter: { 'form-name': 'newsletter', email: '=x@gmail.com', consent: 'yes' } });
 assert.ok(!sheets['ניוזלטר'].rows.some(x => x[1] === '=x@gmail.com'), 'newsletter email cannot become a formula');
@@ -229,12 +229,13 @@ const before = JSON.stringify(O.rows); ctx.onStatusEdit({ range: O.getRange(m1, 
 // several rows to 'בוטל' at once → each coupon is given back once; several rows to 'שולם' → missing work plans made in the background
 const K = sheets['קופונים'], kRow = K.rows.findIndex(r => r[0] === 'WELCOME10'); K.rows[kRow][7] = 5;
 O.rows[m1 - 1][col('קופון')] = 'WELCOME10'; O.rows[m2 - 1][col('קופון')] = 'WELCOME10';
+ctx.countCouponUse_(m1); ctx.countCouponUse_(m2); assert.strictEqual(K.rows[kRow][7], 7, 'counted when paid');
 O.rows[m1 - 1][col('סטטוס')] = 'בוטל'; O.rows[m2 - 1][col('סטטוס')] = 'בוטל';
 sent.length = 0; ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });
-assert.strictEqual(K.rows[kRow][7], 3, 'multi-row cancel: both coupons given back');
+assert.strictEqual(K.rows[kRow][7], 5, 'multi-row cancel: both coupons given back');
 assert.ok(O.rows[m1 - 1][col('קופון שוחרר')] instanceof Date && O.rows[m2 - 1][col('קופון שוחרר')] instanceof Date, 'multi-row cancel: released date');
 ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });
-assert.strictEqual(K.rows[kRow][7], 3, 'multi-row cancel again: not given back twice');
+assert.strictEqual(K.rows[kRow][7], 5, 'multi-row cancel again: not given back twice');
 O.rows[m1 - 1][col('סטטוס')] = 'שולם'; O.rows[m2 - 1][col('סטטוס')] = 'שולם';
 O.rows[m1 - 1][col('דף עבודה')] = ''; O.rows[m2 - 1][col('דף עבודה')] = 'https://drive/plan2';
 dailyTriggers.length = 0; ctx.onStatusEdit({ range: O.getRange(m1, C('סטטוס'), 2, 1) });

@@ -6,13 +6,13 @@
   if (!form || !out) return;
   var url = (SITE.forms || {}).provider === 'sheets' && ((SITE.forms || {}).sheets || {}).url;
   var T = HE ? {
-    checking: 'בודק…', btn: 'בדיקת מצב ההזמנה', need: 'יש למלא מספר הזמנה וטלפון.', badPhone: 'נא להזין את מספר הטלפון המלא שמסרתם בהזמנה, למשל 050-1234567.', notfound: 'לא מצאנו הזמנה עם המספר והטלפון האלה. כדאי לבדוק את המספר במייל האישור, או לכתוב לנו בוואטסאפ.',
+    checking: 'בודק…', btn: 'בדיקת מצב ההזמנה', need: 'יש למלא מספר הזמנה וטלפון.', badPhone: 'נא להזין את מספר הטלפון המלא שמסרתם בהזמנה, למשל 050-1234567.', limit: 'בדקתם הרבה פעמים בזמן קצר. נסו שוב בעוד שעה, או כתבו לנו בוואטסאפ.', notfound: 'לא מצאנו הזמנה עם המספר והטלפון האלה. כדאי לבדוק את המספר במייל האישור, או לכתוב לנו בוואטסאפ.',
     error: 'לא ניתן לבדוק כרגע. נסו שוב בעוד רגע, או כתבו לנו בוואטסאפ.', order: 'הזמנה ', ordered: 'הוזמנה ב-', due: 'מועד אספקה משוער: ', duePickup: 'מוכן לאיסוף בערך ב: ', at: ' בשעה ', cancelled: 'ההזמנה בוטלה. לשאלות כתבו לנו בוואטסאפ.', now: 'השלב הנוכחי',
     steps: { 'חדש': ['התקבלה', 'קיבלנו את ההזמנה ובודקים את הפרטים.'], 'אושר': ['אושרה', 'שלחנו אישור עם הסכום הסופי וקישור לתשלום.'], 'שולם': ['שולמה', 'התשלום התקבל. ההזמנה בתור לסדנה.'],
       'בייצור': ['בייצור', 'הרהיט נבנה עכשיו בסדנה.'], 'מוכן למשלוח': ['מוכנה', 'הרהיט מוכן. ניצור קשר לתיאום משלוח.'], 'נמסר': ['נמסרה', 'ההזמנה נמסרה. תיהנו!'] },
     readyPickup: 'הרהיט מוכן. ניצור קשר לתיאום איסוף מהסדנה.'
   } : {
-    checking: 'Checking…', btn: 'Check status', need: 'Please enter the order number and phone.', badPhone: 'Please enter the full phone number you gave with the order, e.g. 050-123 4567.', notfound: 'We couldn’t find an order with this number and phone. Check the number in your confirmation email, or message us on WhatsApp.',
+    checking: 'Checking…', btn: 'Check status', need: 'Please enter the order number and phone.', badPhone: 'Please enter the full phone number you gave with the order, e.g. 050-123 4567.', limit: 'Too many checks in a short time. Please try again in an hour, or message us on WhatsApp.', notfound: 'We couldn’t find an order with this number and phone. Check the number in your confirmation email, or message us on WhatsApp.',
     error: 'We can’t check right now. Please try again in a moment, or message us on WhatsApp.', order: 'Order ', ordered: 'Ordered on ', due: 'Estimated delivery: ', duePickup: 'Ready for pickup around: ', at: ' at ', cancelled: 'This order was cancelled. Questions? Message us on WhatsApp.', now: 'current step',
     steps: { 'חדש': ['Received', 'We have your order and are checking the details.'], 'אושר': ['Confirmed', 'We sent a confirmation with the final amount and a payment link.'], 'שולם': ['Paid', 'Payment received. Your order is in the workshop queue.'],
       'בייצור': ['In the workshop', 'Your piece is being built now.'], 'מוכן למשלוח': ['Ready', 'Your piece is ready. We’ll call to arrange delivery.'], 'נמסר': ['Delivered', 'Delivered. Enjoy!'] },
@@ -62,7 +62,7 @@
       .then(function (j) {
         clearTimeout(timer); done();
         if (j && j.ok) { msg.textContent = ''; msg.dataset.state = ''; show(j); }
-        else { msg.textContent = T.notfound; msg.dataset.state = 'error'; }
+        else { msg.textContent = j && j.reason === 'limit' ? T.limit : T.notfound; msg.dataset.state = 'error'; }
       })
       .catch(function () { clearTimeout(timer); done(); msg.textContent = T.error; msg.dataset.state = 'error'; });
   });

@@ -29,7 +29,10 @@ window.SITE = {
     provider: 'sheets',
     sheets: { url: 'https://script.google.com/macros/s/AKfycbxI9Sp0eDuL5Hh6qswoZsB0RKueMKxzXLxlACfstfG5qrjaW7JuoB33-ZKYSNeRdEBu/exec' },                         // e.g. 'https://script.google.com/macros/s/AKfy…/exec'
     formspree: { order: '', newsletter: '' },   // e.g. 'xyzabcd' from https://formspree.io/f/xyzabcd
-    web3forms: { accessKey: '' }
+    web3forms: { accessKey: '' },
+    // Cloudflare Turnstile (anti-bot check on the forms). Site key from dash.cloudflare.com → Turnstile. '' = off.
+    // The secret key goes ONLY in Apps Script → Script Properties → TURNSTILE_SECRET (never here).
+    turnstileSiteKey: ''
   },
 
   /* ---------- ORDERS: open / closed / approval ----------

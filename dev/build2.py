@@ -152,7 +152,7 @@ def order_form(idp, product_select=True):
 <input type="hidden" name="language" value="{LANG}">
 {HONEY}
 <p class="notice" style="margin:0;grid-column:1/-1">{tr('Fields marked', 'שדות המסומנים ב-')} {star} {tr('are required.', 'הם שדות חובה.')}</p>
-<div class="field"><label for="{idp}-name">{tr('Full name', 'שם מלא')} {star}</label><input id="{idp}-name" name="name" autocomplete="name" required></div>
+<div class="field"><label for="{idp}-name">{tr('Full name', 'שם מלא')} {star}</label><input id="{idp}-name" name="name" autocomplete="name" maxlength="40" required></div>
 <div class="field"><label for="{idp}-phone">{tr('Phone', 'טלפון')} {star}</label><input id="{idp}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr"></div>
 <div class="field"><label for="{idp}-email">{tr('Email', 'אימייל')} {star}</label><input id="{idp}-email" name="email" type="email" autocomplete="email" required dir="ltr"></div>
 <div class="field"><label for="{idp}-city">{tr('City', 'עיר')}</label><input id="{idp}-city" name="city" autocomplete="address-level2"></div>

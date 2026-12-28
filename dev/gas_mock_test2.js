@@ -25,7 +25,8 @@ const O = sheets['הזמנות'], H = O.rows[0];
 const col = n => H.indexOf(n);
 const row1 = O.rows[1];
 console.log('order row: coupon=', row1[col('קופון')], '| discount=', row1[col('הנחה')], '| zone=', row1[col('אזור משלוח')], '| used now=', C.rows[2][7]);
-assert.strictEqual(C.rows[2][7], 1);
+assert.strictEqual(C.rows[2][7], 0, 'not counted at order time (security 28/12)');
+ctx.countCouponUse_(2); ctx.countCouponUse_(2); assert.strictEqual(C.rows[2][7], 1, 'counted once when paid');
 // second order: coupon used up -> not applied, noted internally
 r = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'Avi', phone: '0521111111', product_id: 'balcony-bench', room: 'outdoor', subtotal: '2400', coupon: 'BALCONY200' } }).s);
 console.log('2nd order internal note:', O.rows[2][col('הערות פנימיות')]);

@@ -8,6 +8,8 @@
     required: 'זהו שדה חובה.', num: 'נא להזין מספר חיובי, או להשאיר ריק.', email: 'נא להזין כתובת אימייל תקינה, למשל name@example.com.', tel: 'נא להזין מספר טלפון תקין, למשל 050-1234567 (מחו״ל: עם + וקידומת המדינה).', telChars: 'מספר טלפון יכול להכיל רק ספרות, רווחים ומקפים.', telShort: 'חסרות ספרות במספר הטלפון. למשל: 050-1234567.', telLong: 'יש יותר מדי ספרות במספר הטלפון. למשל: 050-1234567.',
     consent: 'כדי להצטרף צריך לאשר קבלת עדכונים.', fix: 'יש לתקן את השדות המסומנים.', sending: 'שולח…', sentTitle: 'ההזמנה התקבלה!', sentId: 'מספר הזמנה: ', sentMail: 'שלחנו אישור עם כל הפרטים לכתובת ', sentNext: 'נבדוק את ההזמנה ונחזור אליכם תוך יום עבודה עם אישור סופי וקישור לתשלום. עדיין לא חויבתם.', sentSpam: 'לא רואים את המייל? כדאי לבדוק בתיקיית הספאם.', backShop: 'חזרה לחנות', trackOrder: 'מה מצב ההזמנה שלי?',
     ok_order: 'תודה! ההודעה התקבלה ונחזור אליכם תוך יום עבודה.', ok_newsletter: 'נרשמתם! תוכנית הבנייה בדרך אליכם במייל.',
+    ok_confirm: 'כמעט סיימנו! שלחנו לכם מייל: לחצו על הקישור שבו כדי לאשר את ההרשמה, ואז תקבלו את תוכנית הבנייה.', ok_already: 'הכתובת כבר רשומה אצלנו. תודה!',
+    nameLink: 'בשם אי אפשר לכתוב קישור או כתובת אתר.', nameLong: 'השם ארוך מדי (עד 40 תווים).', limit: 'נשלחו יותר מדי פניות בזמן קצר. נסו שוב בעוד שעה, או כתבו לנו בוואטסאפ.', captcha: 'לא הצלחנו לוודא שאתם לא רובוט. רעננו את הדף ונסו שוב.',
     emailChars: 'כתובת אימייל נכתבת באותיות אנגליות, בלי רווחים. למשל name@gmail.com.', emailTypo: 'האם התכוונתם ל-', emailFix: 'כן, לתקן', emailKeep: 'הכתובת נכונה',
     emailNoAt: 'חסר הסימן @ בכתובת.', emailLong: 'כתובת האימייל ארוכה מדי.', emailExample: 'זו כתובת לדוגמה. נא להזין את כתובת האימייל שלכם.', emailTld: 'הסיומת ".{t}" לא קיימת.', emailNoDomain: 'הדומיין "{d}" לא קיים או לא מקבל מיילים. בדקו את מה שכתוב אחרי ה-@.',
     slowOrder: 'עדיין שולחים… אם קיבלתם מייל אישור, ההזמנה התקבלה. אחרת ', slowOrderLink: 'כתבו לנו בוואטסאפ', slowOrderWa: 'שלום, שלחתי הזמנה באתר ולא קיבלתי אישור.', slowOther: 'עדיין שולחים… החיבור איטי, אפשר להמשיך לחכות.',
@@ -16,6 +18,8 @@
     required: 'This field is required.', num: 'Enter a positive number, or leave it empty.', email: 'Enter a valid email address, like name@example.com.', tel: 'Enter a valid phone number, e.g. 050-123 4567, or from abroad with + and the country code.', telChars: 'A phone number can only contain digits, spaces and dashes.', telShort: 'This phone number is missing digits. Example: 050-123 4567.', telLong: 'This phone number has too many digits. Example: 050-123 4567.',
     consent: 'Please tick the box to agree to receive updates.', fix: 'Please fix the highlighted fields.', sending: 'Sending…', sentTitle: 'Order received!', sentId: 'Order number: ', sentMail: 'We’ve emailed a confirmation with all the details to ', sentNext: 'We’ll review your order and get back to you within one working day with a final confirmation and a payment link. You have not been charged.', sentSpam: 'Can’t see the email? Check your spam folder.', backShop: 'Back to the shop', trackOrder: 'Track my order',
     ok_order: 'Thank you! We got your message and will reply within a working day.', ok_newsletter: 'You’re in! The free plan is on its way to your inbox.',
+    ok_confirm: 'Almost done! We emailed you a link: click it to confirm, and the free plan will follow.', ok_already: 'This address is already on our list. Thank you!',
+    nameLink: 'The name can’t contain a link or a web address.', nameLong: 'The name is too long (up to 40 characters).', limit: 'Too many requests in a short time. Please try again in an hour, or message us on WhatsApp.', captcha: 'We couldn’t check that you’re not a robot. Please refresh the page and try again.',
     emailChars: 'An email address uses English letters and no spaces, like name@gmail.com.', emailTypo: 'Did you mean ', emailFix: 'Yes, fix it', emailKeep: 'My address is correct',
     emailNoAt: 'The address is missing the @ sign.', emailLong: 'This email address is too long.', emailExample: 'That is an example address. Please enter your own email.', emailTld: 'The ending ".{t}" doesn’t exist.', emailNoDomain: 'The domain "{d}" doesn’t exist or can’t receive email. Check what comes after the @.',
     slowOrder: 'Still sending… If you got a confirmation email, your order arrived. If not, ', slowOrderLink: 'message us on WhatsApp', slowOrderWa: 'Hello, I sent an order on the website and didn’t get a confirmation.', slowOther: 'Still sending… The connection is slow; you can keep waiting.',
@@ -196,10 +200,16 @@
     if (r.code === 'typo') return { text: T.emailTypo + r.fix + '?', fix: r.fix, keep: true };
     return r.fix ? { text: T.email + ' ' + T.emailTypo + r.fix + '?', fix: r.fix } : T.email;
   }
+  // same rule as the Sheet (nameProblem_ in Code.gs): the name goes into WhatsApp messages and emails
+  function nameProblem(v) {
+    if (v.length > 40) return 'long';
+    return /(https?:|www\.|:\/\/|@|\b[a-z0-9-]+\.(com|net|org|info|biz|io|co|il|ly|me|xyz|top|site|online|link|app|ru|cn)\b)/i.test(v) ? 'link' : '';
+  }
   function check(f) {
     var v = (f.value || '').trim();
     if (f.type === 'checkbox') return f.required && !f.checked ? T.consent : '';
     if (f.required && !v) return T.required;
+    if (v && f.name === 'name') { var np = nameProblem(v); if (np) return np === 'long' ? T.nameLong : T.nameLink; }
     if (v && f.type === 'email') { var ep = emailProblem(v, f); if (ep) return ep; }
     if (v && f.type === 'tel') { var pp = phoneProblem(v); if (pp) return pp === 'chars' ? T.telChars : pp === 'short' ? T.telShort : pp === 'long' ? T.telLong : T.tel; }
     if (v && f.type === 'number' && !(parseFloat(v) > 0)) return T.num;
@@ -315,12 +325,15 @@
           document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
           return;
         }
-        status.textContent = (kind === 'newsletter' ? T.ok_newsletter : T.ok_order) + (kind === 'order' && res && res.id ? (HE ? ' מספר הזמנה: ' : ' Order number: ') + res.id : ''); status.dataset.state = 'ok';
+        status.textContent = (kind === 'newsletter' ? (res && res.already ? T.ok_already : res && res.confirm ? T.ok_confirm : T.ok_newsletter) : T.ok_order) + (kind === 'order' && res && res.id ? (HE ? ' מספר הזמנה: ' : ' Order number: ') + res.id : ''); status.dataset.state = 'ok';
         form.reset();
         document.dispatchEvent(new CustomEvent('form:sent', { detail: { kind: kind } }));
       }).catch(function (err) {
         var em = err && err.field === 'email' && form.querySelector('[type=email]');
         if (em) { setError(em, check(em) || T.email); status.textContent = T.fix; status.dataset.state = 'error'; em.focus(); return; }
+        var nm = err && err.field === 'name' && form.querySelector('[name=name]');
+        if (nm) { setError(nm, err.reason === 'long' ? T.nameLong : T.nameLink); status.textContent = T.fix; status.dataset.state = 'error'; nm.focus(); return; }
+        if (err && (err.limit || err.captcha)) { status.textContent = err.limit ? T.limit : T.captcha; status.dataset.state = 'error'; return; }
         var tel = err && err.field === 'phone' && form.querySelector('[type=tel]');
         if (tel) {
           // the Sheet refused the phone (e.g. an old cached page without the check): show it on the phone field
@@ -336,7 +349,7 @@
           status.textContent = (document.documentElement.lang === 'he' ? O.closedMessage_he : O.closedMessage) || T.fail;
         } else status.textContent = err === 'nocfg' ? T.notConnected : T.fail;
         status.dataset.state = 'error';
-      }).then(function () { clearTimeout(slowTimer); if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
+      }).then(function () { clearTimeout(slowTimer); if (window.CAPTCHA) window.CAPTCHA.reset(form); if (btn) { btn.disabled = false; btn.textContent = btnText; btn.removeAttribute('aria-busy'); } });
     });
   });
 })();

@@ -724,3 +724,7 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 .rev-count{margin:4px 0 0;font-size:var(--t-xs)}
 .rev-preview{max-width:220px;max-height:220px;border-radius:12px;margin-top:8px;object-fit:cover}
 .rev-form .field input[type=file]{padding:10px}
+
+/* Cloudflare Turnstile slot (assets/captcha.js); empty while the check is invisible */
+.cf-slot{margin:4px 0}
+.cf-slot:empty{display:none}
