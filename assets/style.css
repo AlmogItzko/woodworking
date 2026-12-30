@@ -368,7 +368,7 @@ html{scroll-padding-top:96px}                       /* 2.4.11 focus not hidden u
 @media (max-width:600px){#free-plan .split{padding:24px !important}}
 .plan-link,.crumbs a,.spot-card a,.site-footer a,.legal-nav a{display:inline-flex;align-items:center;min-height:24px} /* 2.5.8 target size */
 .p-row + .plan-link{margin-top:2px}
-.l-hero .ph::after{content:"";position:absolute;inset:0;background:rgba(10,12,15,0.4);z-index:0}
+.l-hero .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,12,15,0.66) 0%,rgba(10,12,15,0.5) 40%,rgba(10,12,15,0.4) 70%);z-index:0}
 .l-hero .ph .ph-note{z-index:1}
 
 /* ================= Hebrew / RTL ================= */
@@ -647,7 +647,7 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 .room-measure input{width:96px;min-height:44px}
 .room-canvas{position:relative;min-height:420px;border-radius:20px;overflow:hidden;background:#2B3138;color:#fff;touch-action:none;user-select:none}
 .room-canvas img.room-bg{display:block;width:100%;height:auto}
-.room-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:20px;text-align:center;opacity:.85}
+.room-empty{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;margin:0;padding:20px 20px 24px;text-align:center;opacity:.85;pointer-events:none}
 .room-piece{position:absolute;left:50%;top:62%;width:2px;height:2px;cursor:grab;outline:none}
 .room-piece:focus-visible{outline:3px solid var(--accent);outline-offset:120px;border-radius:12px}
 .room-piece.dragging{cursor:grabbing}

@@ -98,6 +98,8 @@
     nav.addEventListener('click', function (e) { if (e.target.closest('a')) setNav(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { setNav(false); tog.focus(); } });
     document.addEventListener('click', function (e) { if (nav.classList.contains('open') && !nav.contains(e.target) && !tog.contains(e.target)) setNav(false); });
+    // Tab past the last link closes the menu instead of leaving it open over the page
+    nav.addEventListener('focusout', function (e) { var t = e.relatedTarget; if (nav.classList.contains('open') && t && !nav.contains(t) && !tog.contains(t)) setNav(false); });
   }
   $$('[data-wa]').forEach(function (a) { a.href = waDefault(a); a.target = '_blank'; a.rel = 'noopener'; });
   // links added later (e.g. the 'orders closed' box) get the item link too

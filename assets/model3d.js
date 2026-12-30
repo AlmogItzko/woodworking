@@ -273,8 +273,9 @@
     var model = MODELS[modelName];
     if (!model) return null;
     opts = opts || {};
-    stage.setAttribute('aria-hidden', 'true');
+    // hide only the 3D drawing: the stage also holds the parts counter (live) and the done link
     var origin = el('div', 'origin p3d', stage);
+    origin.setAttribute('aria-hidden', 'true');
     var rig = el('div', opts.rig || 'rig-card', origin);
     var fy = floorY(model);
 

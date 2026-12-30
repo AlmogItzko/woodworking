@@ -63,6 +63,7 @@ Add a line to **Change log** at the bottom whenever you change something.
 
 ## 6. Quality bar
 - Accessibility: WCAG 2.2 AA + Israeli standard IS 5568. Keyboard, focus visible, contrast ≥ 4.5:1, target size ≥ 24px, reflow at 320px, no horizontal scroll at 150% text size on a 390px phone.
+  - Rules kept by the 2026-12-30 audit: in a 3D stage only the drawing (`.origin`) is `aria-hidden`, never the whole stage (it holds a live counter and a link). The accessibility panel is modal (Tab stays inside, Esc returns to the button). The phone menu closes when focus leaves it. Form errors set `aria-invalid` on the field (radios in a fieldset too). Text over a photo needs ≥ 4.5:1 on its brightest spot (hero uses a darker gradient at the bottom).
 - Both languages must stay in sync (every visible text has `name` and `name_he` or a `tr(en, he)` pair).
 - Mobile first: check 390px and 1280px.
 - **Typography:** one scale, defined at the end of `assets/style.css` ("Typography system"). Use its variables (`--t-hero`, `--t-h1`, `--t-h2`, `--t-h3`, `--t-card`, `--t-sub`, `--t-body`, `--t-small`, `--t-xs`) and classes (`.page-title`, `.subtitle`, `.body-text`, `.small`, `.eyebrow`). No inline font sizes in the generator. Fonts: Assistant (Hebrew), Inter Tight (English), Fraunces/Frank Ruhl only for quotes and the italic accent word. No monospace. Buttons 16px; compact 15px in the header, on cards and in the newsletter row. Check with `python3 dev/type_audit.py` (each role should have one style per language).

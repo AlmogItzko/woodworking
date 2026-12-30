@@ -56,7 +56,15 @@
   var status = form.querySelector('[data-status]'), count = form.querySelector('[data-rev-count]');
   var fileIn = form.querySelector('#rev-photo'), preview = form.querySelector('[data-rev-preview]');
   var text = form.elements.text, photoData = '', photoWait = null;
-  function err(id, msg) { var p = form.querySelector('#' + id); if (!p) return; p.textContent = msg || ''; p.hidden = !msg; }
+  function err(id, msg) {
+    var p = form.querySelector('#' + id); if (!p) return; p.textContent = msg || ''; p.hidden = !msg;
+    // mark the field (or each radio in the group) as invalid so screen readers say so
+    form.querySelectorAll('[aria-describedby~="' + id + '"]').forEach(function (f) {
+      (f.tagName === 'FIELDSET' ? f.querySelectorAll('input') : [f]).forEach(function (x) {
+        if (msg) x.setAttribute('aria-invalid', 'true'); else x.removeAttribute('aria-invalid');
+      });
+    });
+  }
   function paintStars() {
     var v = +(form.querySelector('input[name="stars"]:checked') || {}).value || 0;
     form.querySelectorAll('[data-star]').forEach(function (l) { l.classList.toggle('on', +l.getAttribute('data-star') <= v); });

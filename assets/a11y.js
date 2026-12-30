@@ -49,7 +49,7 @@
 
   var panel = document.createElement('div');
   panel.id = 'a11y-panel'; panel.className = 'a11y-panel'; panel.hidden = true;
-  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'a11y-title');
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'a11y-title');
   if (he) panel.setAttribute('dir', 'rtl');
   var statementHref = 'accessibility.html'; // each language has its own statement page
   panel.innerHTML =
@@ -72,7 +72,16 @@
   }
   btn.addEventListener('click', function () { open(panel.hidden); });
   panel.querySelector('.a11y-x').addEventListener('click', function () { open(false); });
-  panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
+  panel.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { open(false); return; }
+    if (e.key !== 'Tab') return;
+    // keep Tab inside the open panel: last → first, Shift+Tab on first → last
+    var f = [].filter.call(panel.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && x.offsetParent !== null; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
   panel.querySelectorAll('[data-size]').forEach(function (b) {
     b.addEventListener('click', function () { state.size = Math.max(MIN, Math.min(MAX, (state.size || 0) + Number(b.getAttribute('data-size')))); save(); apply(); });
