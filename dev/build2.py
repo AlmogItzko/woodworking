@@ -76,6 +76,7 @@ def newsletter(idp, big=False):
 <button class="btn btn-accent" type="submit">{tr('Send me the plan', 'שלחו לי את התוכנית') if big else tr('Join', 'הצטרפות')}</button>
 </div>
 <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>{tr('I agree to receive emails with new pieces, plans and offers. Unsubscribe any time.', 'אני מסכים/ה לקבל מיילים על רהיטים, תוכניות ומבצעים. אפשר להסיר בכל עת.')}</span></label>
+<p class="notice nl-privacy">{tr('Details are kept as described in the ', 'הפרטים נשמרים כמפורט ב')}<a href="privacy.html">{tr('privacy policy', 'מדיניות הפרטיות')}</a>.</p>
 <p data-status></p>
 </form>'''
 
@@ -224,6 +225,7 @@ def home():
 <img class="rev-preview" data-rev-preview alt="{tr('The photo you chose', 'התמונה שבחרת')}" hidden><p class="field-error" id="rev-photo-err" hidden></p></div>
 <label class="check"><input type="checkbox" name="consent" value="yes" required aria-describedby="rev-consent-err"> <span>{tr('I agree that my first name, recommendation and photo appear on the site.', 'אני מסכים/ה שהשם הפרטי, ההמלצה והתמונה יופיעו באתר.')}</span></label>
 <p class="field-error" id="rev-consent-err" hidden></p>
+<p class="notice">{tr('We use these details only to publish the review, after approval.', 'נשתמש בפרטים רק לפרסום ההמלצה, אחרי אישור.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
 <button class="btn btn-accent" type="submit">{tr('Send', 'שליחה')}</button>
 <p class="form-status" data-status role="status"></p>
 </form>
@@ -526,6 +528,7 @@ def status_page():
 <form class="form status-form" data-status-form novalidate>
 <div class="field"><label for="st-id">{tr('Order number', 'מספר הזמנה')} <span aria-hidden="true" class="req">*</span></label><input id="st-id" name="id" required dir="ltr" autocomplete="off" placeholder="SH-2026-0001" aria-describedby="st-id-hint"><p class="notice" id="st-id-hint" style="margin:4px 0 0">{tr('Starts with SH-', 'מתחיל ב-SH')}</p></div>
 <div class="field"><label for="st-phone">{tr('Phone', 'טלפון')} <span aria-hidden="true" class="req">*</span></label><input id="st-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required dir="ltr"></div>
+<p class="notice field full" style="margin:0">{tr('The details are only checked against your order and are not saved.', 'הפרטים רק נבדקים מול ההזמנה ואינם נשמרים.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
 <div class="field full"><button class="btn btn-accent" type="submit">{tr('Check status', 'בדיקת מצב ההזמנה')}</button><p class="form-status" data-status role="status"></p></div>
 </form>
 <div class="status-result" data-status-result hidden tabindex="-1"></div>
