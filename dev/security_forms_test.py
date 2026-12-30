@@ -4,7 +4,8 @@ Turnstile widget only when SITE.forms.turnstileSiteKey is set, and its token sen
 import asyncio, json
 from urllib.parse import parse_qs
 from playwright.async_api import async_playwright
-SD = open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }")
+import re
+SD = re.sub(r"turnstileSiteKey: '[^']*'", "turnstileSiteKey: ''", open('/home/claude/site/assets/site-data.js', encoding='utf-8').read().replace("products: { source: 'sheet' }", "products: { source: 'file' }"))
 fails = []
 def need(c, m):
     print(('OK  ' if c else 'FAIL') + ' ' + m)

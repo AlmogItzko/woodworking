@@ -32,7 +32,7 @@ window.SITE = {
     web3forms: { accessKey: '' },
     // Cloudflare Turnstile (anti-bot check on the forms). Site key from dash.cloudflare.com → Turnstile. '' = off.
     // The secret key goes ONLY in Apps Script → Script Properties → TURNSTILE_SECRET (never here).
-    turnstileSiteKey: ''
+    turnstileSiteKey: '0x4AAAAAAHI8EcCVDF6emZP_'
   },
 
   /* ---------- ORDERS: open / closed / approval ----------
