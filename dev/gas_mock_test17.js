@@ -80,7 +80,7 @@ assert.ok(String(r[col('וואטסאפ')]).startsWith('=HYPERLINK("https://wa.me
 assert.strictEqual(r[col('דחיפות')], '🔵 חדש');
 assert.ok(!/ייתכן שכפולה/.test(r[col('הערות פנימיות')]), 'first order: no duplicate note');
 let ownerMail = sent.find(m => /הזמנה חדשה/.test(m.subj));
-assert.ok(ownerMail.html.includes('https://wa.me/972501234567') && !/^⚠️/.test(ownerMail.subj), 'WhatsApp link in the new-order email');
+assert.ok(ownerMail.html.includes('https://wa.me/972501234567'), 'WhatsApp link in the new-order email');
 // same phone + same product a few minutes later → note + warning in the email
 sent.length = 0;
 const b = order({ phone: '+972 50 123 4567' });

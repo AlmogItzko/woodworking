@@ -142,7 +142,7 @@ assert.strictEqual(JSON.stringify(orders.rows[1].slice(L0, L0 + 3).map(Number)),
 res = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'P1', phone: '0521111111', product_id: 'balcony-bench', subtotal: '2400' } }).s);
 let r = orders.rows[orders.rows.length - 1];
 console.log('price from site:', r[oi('מחיר (₪)')], '| note:', r[oi('הערות פנימיות')]);
-assert.strictEqual(r[oi('מחיר (₪)')], 2400); assert.ok(/מהאתר/.test(r[oi('הערות פנימיות')]));
+assert.strictEqual(r[oi('מחיר (₪)')], '', 'no price in the Sheet → empty, not the browser price (security 30/12)'); assert.ok(/לתמחר ידנית/.test(r[oi('הערות פנימיות')]) && /2400/.test(r[oi('הערות פנימיות')]));
 // products tab price set -> sheet price wins, mismatch noted
 sheets['מוצרים'].rows[1][vm.runInContext('PRODUCT_HEADERS', ctx).indexOf('מחיר (₪)')] = 2600;
 res = JSON.parse(ctx.doPost({ parameter: { 'form-name': 'order', name: 'P2', phone: '0521111111', product_id: 'balcony-bench', subtotal: '1' } }).s);

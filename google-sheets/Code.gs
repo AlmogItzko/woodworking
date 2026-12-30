@@ -461,7 +461,8 @@ function saveOrder_(p) {
   let price = product && product.price ? product.price : '';
   if (clean_(p.product_id)) {
     if (!product) notes.push('המוצר ' + clean_(p.product_id) + ' לא מופיע בלשונית "מוצרים"');
-    if (!price && sitePrice) { price = sitePrice; notes.push('מחיר נלקח מהאתר (אין מחיר בלשונית "מוצרים"), לבדוק'); }
+    // אין מחיר בגיליון: לא לוקחים את המחיר מהדפדפן (אפשר לזייף אותו). המחיר נשאר ריק לתמחור ידני.
+    if (!price) notes.push('אין מחיר בלשונית "מוצרים": לתמחר ידנית' + (sitePrice ? ' (באתר הוצג ₪' + sitePrice + ')' : ''));
     else if (price && sitePrice && Number(sitePrice) !== Number(price)) notes.push('באתר הוצג מחיר ₪' + sitePrice + ', בגיליון ₪' + price + ' (ייתכן שהאתר הציג מחיר ישן)');
   }
   // כמות: מחיר, הרכבה וגימור נרשמים לכל היחידות (ליחידה × כמות), כך שכל הסיכומים והמיילים נשארים נכונים
@@ -480,7 +481,6 @@ function saveOrder_(p) {
   row[COL['שפה'] - 1] = clean_(p.language);
   row[COL['עדכונים בוואטסאפ'] - 1] = /^(on|yes|true|1|כן)$/i.test(clean_(p.whatsapp_updates)) ? 'כן' : 'לא';
   row[COL['אזור משלוח'] - 1] = clean_(p.shipping_name) || clean_(p.shipping_zone);
-  row[COL['דמי משלוח (₪)'] - 1] = p.shipping_price === '' || p.shipping_price === undefined ? '' : Number(p.shipping_price);
   const pickup = clean_(p.delivery) === 'pickup' || clean_(p.shipping_zone) === 'pickup';
   row[COL['אופן קבלה'] - 1] = pickup ? 'איסוף עצמי' : 'משלוח';
   if (p.stock === 'stock' || p.stock === 'new') {
@@ -497,8 +497,8 @@ function saveOrder_(p) {
         row[COL['מחיר הרכבה (₪)'] - 1] = times(asmSheet);
         if (p.assembly_price !== '' && p.assembly_price !== undefined && Number(p.assembly_price) !== Number(asmSheet)) notes.push('באתר הוצג מחיר הרכבה ₪' + p.assembly_price + ', בגיליון ₪' + asmSheet);
       } else {
-        row[COL['מחיר הרכבה (₪)'] - 1] = times(num_(p.assembly_price) || '');
-        notes.push('אין מחיר הרכבה בלשונית "מוצרים", לבדוק');
+        row[COL['מחיר הרכבה (₪)'] - 1] = '';   // לא מהדפדפן
+        notes.push('אין מחיר הרכבה בלשונית "מוצרים": לתמחר ידנית' + (num_(p.assembly_price) ? ' (באתר הוצג ₪' + num_(p.assembly_price) + ')' : ''));
       }
     }
   } else row[COL['הרכבה'] - 1] = 'לא';
@@ -514,6 +514,9 @@ function saveOrder_(p) {
       notes.push('קופון ' + code + ' לא הוחל (' + r.reason + ')');
     }
   }
+  // דמי משלוח: מחושבים כאן לפי אזורי המשלוח של האתר (site-data.js), לא לפי מה שהדפדפן שלח
+  const ship = shippingFor_(p, pickup, (Number(price) || 0) * qty, row[COL['קופון'] - 1] ? findCoupon_(code) : null, notes);
+  row[COL['דמי משלוח (₪)'] - 1] = ship;
   // ייתכן שכפולה: אותו טלפון + אותו מוצר בהזמנה פתוחה מה-48 שעות האחרונות. לא מוחקים כלום, רק הערה.
   // כל ההערות (מחיר שונה, קופון שלא הוחל, מוצר חסר…) מופיעות גם במייל "הזמנה חדשה" בתיבה "לבדוק:".
   const warnings = notes.slice(), info = [];
@@ -551,29 +554,83 @@ function finishFor_(product, p, notes) {
   const key = clean_(p.finish), wantLayers = clean_(p.layers) === '2' ? 2 : (clean_(p.layers) === '1' ? 1 : 0);
   const list = product && product.finishes ? product.finishes : [];
   const out = { name: '', layers: wantLayers, extra: null };
-  let extra = 0, known = false;
+  let extra = 0, known = false, manual = false;
   if (list.length) {
     let f = list.filter(function (x) { return x.key === key; })[0];
     if (!f) { f = list[0]; if (key) notes.push('הגימור שנבחר באתר (' + (clean_(p.finish_name) || key) + ') לא נמצא, נרשם ' + f.name_he + ', לבדוק'); }
     out.name = f.name_he; known = true;
     if (f.price !== null && f.price !== undefined) extra += Number(f.price) || 0;
-    else { extra += num_(p.finish_price) || 0; notes.push('אין "מחיר לשכבה" למוצר בלשונית "מוצרים", המחיר יאושר מול הלקוח'); }
+    else { manual = true; notes.push('אין "מחיר לשכבה" למוצר בלשונית "מוצרים": לתמחר את הגימור ידנית'); }
   } else if (key) {
-    out.name = clean_(p.finish_name) || key; extra += num_(p.finish_price) || 0; known = true;
-    notes.push('אין גימורים למוצר בלשונית "מוצרים", הגימור והמחיר נלקחו מהאתר, לבדוק');
+    out.name = clean_(p.finish_name) || key; known = true; manual = true;   // השם מהאתר, המחיר לא
+    notes.push('אין גימורים למוצר בלשונית "מוצרים": הגימור נלקח מהאתר, לתמחר ידנית');
   }
   if (wantLayers === 2) {
     const l2 = product ? product.layer2Price : null;
     if (l2 !== null && l2 !== undefined) extra += Number(l2) || 0;
-    else { extra += num_(p.layer_price) || 0; notes.push('הלקוח ביקש 2 שכבות גימור ואין "מחיר לשכבה" בלשונית "מוצרים", לבדוק'); }
+    else { manual = true; notes.push('הלקוח ביקש 2 שכבות גימור ואין "מחיר לשכבה" בלשונית "מוצרים": לתמחר ידנית'); }
     known = true;
   }
+  if (manual) return out;   // extra = null → התא ריק, לתמחור ידני (לא מחירים מהדפדפן)
   if (known) {
     out.extra = extra;
     if (p.finish_extra !== '' && p.finish_extra !== undefined && Number(p.finish_extra) !== extra) notes.push('באתר הוצגה תוספת גימור ₪' + p.finish_extra + ', בגיליון ₪' + extra);
   }
   return out;
 }
+/** דמי משלוח לפי האתר: איסוף = מחיר האיסוף; אזור = המחיר שלו; null באתר = '' (יאושר מול הלקוח);
+ *  מעל freeAbove או קופון "משלוח חינם" = 0. אזור לא מוכר = '' + הערה. אם לא הצלחתי לקרוא את האתר: מה שהדפדפן שלח,
+ *  רק אם הוא מספר בין 0 ל-1000, עם הערה "לא נבדק". */
+function shippingFor_(p, pickup, subtotal, coupon, notes) {
+  const sent = p.shipping_price === '' || p.shipping_price === undefined || p.shipping_price === null ? '' : Number(p.shipping_price);
+  const t = shippingTable_();
+  if (!t) {
+    if (sent === '' || !(sent >= 0 && sent <= 1000)) { if (sent !== '') notes.push('דמי משלוח לא תקינים מהאתר (' + p.shipping_price + '), לבדוק'); return ''; }
+    notes.push('דמי המשלוח לא נבדקו מול האתר (₪' + sent + '), לבדוק');
+    return sent;
+  }
+  let z = null;
+  if (pickup) z = t.pickup;
+  else z = t.zones[clean_(p.shipping_zone)] || null;
+  if (!z) { notes.push('אזור משלוח לא מוכר (' + (clean_(p.shipping_zone) || 'ריק') + '): לקבוע דמי משלוח ידנית'); return ''; }
+  let v = z.price;
+  if (v === null) v = '';
+  else if (!pickup && t.freeAbove && subtotal >= t.freeAbove) v = 0;
+  if (v !== '' && coupon && coupon.c) { try { const r = validateCoupon(coupon.c, { productId: clean_(p.product_id), room: clean_(p.room), subtotal: subtotal, now: new Date() }); if (r.ok && r.type === 'shipping') v = 0; } catch (e) { console.error(e); } }
+  if (sent !== '' && v !== '' && Number(sent) !== Number(v)) notes.push('דמי משלוח: האתר שלח ₪' + sent + ', נרשם ₪' + v + ' לפי אזור המשלוח');
+  return v;
+}
+/** אזורי המשלוח מ-site-data.js באתר החי (נשמר שעה). null = לא הצלחתי לקרוא. בלי להריץ את הקובץ: רק קריאת הטקסט. */
+function shippingTable_() {
+  const cache = CacheService.getScriptCache();
+  try { const c = cache.get('shipTable'); if (c) return JSON.parse(c); } catch (e) { /* ignore */ }
+  try {
+    const url = String(CONFIG.SITE_URL || '').replace(/\/?$/, '/') + 'assets/site-data.js';
+    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    const t = parseShippingTable(r.getContentText());
+    if (t) cache.put('shipTable', JSON.stringify(t), 3600);
+    return t;
+  } catch (e) { console.error(e); return null; }
+}
+/** (לוגיקה טהורה, נבדקת) מתוך הטקסט של site-data.js: { freeAbove, zones: {id: {price}}, pickup: {price} } או null. */
+function parseShippingTable(js) {
+  const i = String(js || '').indexOf('shipping:');
+  if (i === -1) return null;
+  const block = js.slice(i, i + 6000);
+  const pv = function (s) { return s === 'null' ? null : Number(s); };
+  const fa = /freeAbove:\s*(null|\d+(?:\.\d+)?)/.exec(block);
+  const zones = {};
+  const zre = /\{\s*id:\s*'([\w-]+)'[^}]*?price:\s*(null|\d+(?:\.\d+)?)/g;
+  let m;
+  const zs = block.indexOf('zones:'), ze = block.indexOf('pickup:');
+  const zb = block.slice(zs, ze > zs ? ze : undefined);
+  while ((m = zre.exec(zb))) zones[m[1]] = { price: pv(m[2]) };
+  const pk = /pickup:\s*\{[^}]*?price:\s*(null|\d+(?:\.\d+)?)/.exec(block);
+  if (!Object.keys(zones).length && !pk) return null;
+  return { freeAbove: fa ? pv(fa[1]) : null, zones: zones, pickup: pk ? { price: pv(pk[1]) } : { price: 0 } };
+}
+
 /** מעבר מהמבנה הישן (גימור א/ב/ג + מחיר לכל גימור + מחיר שכבה שנייה) למבנה החדש (רשימה אחת + מחיר לשכבה).
  *  רץ מתוך setup, רק אם בגיליון עדיין יש עמודת "גימור א". הנתונים נשמרים: השמות מתאחדים לרשימה,
  *  המחיר לשכבה = "מחיר שכבה שנייה" (ואם ריק: "מחיר גימור א"). העמודות הישנות נמחקות. */

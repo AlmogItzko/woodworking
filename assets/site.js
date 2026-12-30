@@ -1,6 +1,8 @@
 /* Page wiring for both languages: menu, shop, plans, product and plan pages. */
 (function () {
   'use strict';
+  // a photo that fails to load is removed (was an inline onerror=, which the Content-Security-Policy blocks)
+  document.addEventListener('error', function (e) { var el = e.target; if (el && el.tagName === 'IMG' && el.hasAttribute('data-drop-broken')) el.remove(); }, true);
   var SITE = window.SITE || {}, PLANS = window.PLANS || [], PRODUCTS = window.PRODUCTS || [], SHOP = window.SHOP || { rooms: [] };
   var STR = window.SHOP_THE_ROOM, CARE = window.CARE || {}, CO = window.Checkout;
   // products from the Sheet have no ready "meta" line: build it from wood and size
@@ -76,7 +78,7 @@
   function photoHTML(photo, tone, note, eager) {
     var inner = '<span class="ph-note">' + esc(T.photo + note) + '</span>';
     if (photo && photo.src) {
-      inner = '<img src="' + esc(src(photo.src)) + '" alt="' + esc(L(photo, 'alt')) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" onerror="this.remove()">' + inner.replace('ph-note', 'ph-note ph-fallback');
+      inner = '<img src="' + esc(src(photo.src)) + '" alt="' + esc(L(photo, 'alt')) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" data-drop-broken>' + inner.replace('ph-note', 'ph-note ph-fallback');
     }
     return '<div class="ph" style="background:' + tone + '">' + inner + '</div>';
   }
@@ -109,7 +111,7 @@
   // site-wide photos (hero, maker, studio) from SITE.photos
   $$('[data-photo]').forEach(function (box) {
     var ph = (SITE.photos || {})[box.getAttribute('data-photo')];
-    if (ph && ph.src) box.insertAdjacentHTML('afterbegin', '<img src="' + esc(src(ph.src)) + '" alt="' + esc(L(ph, 'alt')) + '" decoding="async" onerror="this.remove()">');
+    if (ph && ph.src) box.insertAdjacentHTML('afterbegin', '<img src="' + esc(src(ph.src)) + '" alt="' + esc(L(ph, 'alt')) + '" decoding="async" data-drop-broken>');
   });
   $$('[data-photo] .ph-note').forEach(function (n) { n.classList.add('ph-fallback'); });
 

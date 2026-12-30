@@ -90,7 +90,7 @@ r = send({});
 assert.strictEqual(r[col('תוספת גימור (₪)')], ''); assert.strictEqual(r[col('שכבות גימור')], '');
 // 6. customer asks for 2 coats but no price per coat in the Sheet -> site price + note
 r = send({ layers: '2', layer_price: '90', finish_extra: '90' });
-assert.strictEqual(r[col('תוספת גימור (₪)')], 90); assert.ok(/2 שכבות גימור/.test(r[col('הערות פנימיות')]));
+assert.strictEqual(r[col('תוספת גימור (₪)')], '', 'no layer price in the Sheet → manual'); assert.ok(/2 שכבות גימור/.test(r[col('הערות פנימיות')]) && /לתמחר ידנית/.test(r[col('הערות פנימיות')]));
 // totals helper and summary include the finish extra
 const t = ctx.computeTotal(1000, '10%', 100, 200, 150);
 assert.strictEqual(t.total, 1000 - 100 + 200 + 150 + 100);

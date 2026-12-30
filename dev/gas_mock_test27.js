@@ -81,5 +81,23 @@ assert.strictEqual(JSON.parse(ctx.doPost({ parameter: { 'form-name': 'newsletter
 assert.strictEqual(JSON.parse(ctx.doPost({ parameter: { 'form-name': 'newsletter', email: 'z@gmail.com', consent: 'yes', 'cf-turnstile-response': 'bad' } }).s).captcha, true, 'bad token');
 assert.ok(ver[0][0].includes('challenges.cloudflare.com/turnstile/v0/siteverify') && ver[0][1].secret === 'sec');
 ctx.UrlFetchApp = keepU; ctx.PropertiesService = keepP;
+// === shipping price is computed by the Sheet from the site's zones, not taken from the browser (security 30/12)
+{ const keepU = ctx.UrlFetchApp; let siteUp = true;
+  const SD = require('fs').readFileSync(require('path').join(__dirname, '../assets/site-data.js'), 'utf8').replace('freeAbove: null', 'freeAbove: 3000');
+  ctx.UrlFetchApp = { fetch: (u) => ({ getResponseCode: () => siteUp && u.endsWith('assets/site-data.js') ? 200 : 500, getContentText: () => SD }) };
+  delete store['rl_shipTable']; ctx.CacheService.getScriptCache().remove('shipTable');
+  const N = []; const sf = (p, pickup, sub, cp) => { N.length = 0; return ctx.shippingFor_(p, pickup, sub || 0, cp || null, N); };
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '49' }, false), 49); assert.strictEqual(N.length, 0);
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '-500' }, false), 49); assert.ok(N[0].includes('-500'), 'tampered value noted');
+  assert.strictEqual(sf({ shipping_zone: 'north', shipping_price: '0' }, false), 49);
+  assert.strictEqual(sf({ shipping_zone: 'pickup', shipping_price: '0' }, true), 0);
+  assert.strictEqual(sf({ shipping_zone: 'moon', shipping_price: '0' }, false), ''); assert.ok(N[0].includes('לא מוכר'));
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '0' }, false, 3500), 0, 'free above 3000');
+  const freeShip = { c: { code: 'SHIP', type: 'משלוח חינם', value: '', active: 'כן' } };
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '0' }, false, 500, freeShip), 0, 'free-shipping coupon');
+  ctx.CacheService.getScriptCache().remove('shipTable'); siteUp = false;
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '-5' }, false), ''); assert.ok(N[0].includes('לא תקינים'));
+  assert.strictEqual(sf({ shipping_zone: 'center', shipping_price: '49' }, false), 49); assert.ok(N[0].includes('לא נבדקו'));
+  ctx.UrlFetchApp = keepU; }
 console.log('gas_mock_test27: all OK');
 `);

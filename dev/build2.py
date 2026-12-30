@@ -16,6 +16,12 @@ HONEY = '<p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-fi
 
 HE_ONLY = {'404.html'}
 
+# Content-Security-Policy (security review 28/12/2026, item 9): the browser runs scripts only from the site itself,
+# Cloudflare Turnstile and the one inline script of 404.html (its sha256 below; change that script → update the hash).
+# Inline onclick/onerror handlers are blocked: use addEventListener. A new outside service (fonts, forms, embeds)
+# must be added here, or that part of the site stops working.
+CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-bHfgc7UOG3IBCs5ZSYqrNj25d4CC/+tGhNgsyMe2BKI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://dns.google https://formspree.io https://api.web3forms.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.instagram.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
     # Hebrew-only pages (no English version yet): the language switch goes to the English home page
@@ -27,6 +33,7 @@ def head(name, title, desc, theme, cur, over):
 <html lang="{LANG}" dir="{'rtl' if LANG == 'he' else 'ltr'}" data-root="{R()}">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
 {BASE404 if name == '404.html' else ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">{NOINDEX if name == 'unsubscribe.html' else ''}
