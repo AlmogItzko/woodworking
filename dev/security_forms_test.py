@@ -35,6 +35,8 @@ async def main():
             for pre in ('', 'en/'):
                 he = not pre; posts.clear()
                 await pg.goto('file:///home/claude/site/' + pre + 'product.html#wall-shelf', wait_until='domcontentloaded'); await pg.wait_for_timeout(700)
+                # Turnstile loads only when a form comes near the screen (speed check 31/12/2026)
+                await pg.evaluate("document.querySelector('#order').scrollIntoView()"); await pg.wait_for_timeout(500)
                 slots = await pg.evaluate("document.querySelectorAll('form[data-form] .cf-slot').length")
                 need((slots > 0) == withKey, f'{tag} {pre or "he/"}: Turnstile slots in forms = {slots}')
                 await pg.click('a[href="#order"]'); await pg.wait_for_timeout(300)

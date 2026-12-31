@@ -75,10 +75,18 @@
   function src(p) { return /^(https?:)?\/\//.test(p) ? p : ROOT + p; }
 
   /* photo block: real <img> when a photo exists, labelled placeholder otherwise; falls back if the file is missing */
-  function photoHTML(photo, tone, note, eager) {
+  // small WebP copies made by dev/optimize_photos.py (listed in photo-sizes.js); the original JPG stays as the fallback
+  var CARD_SIZES = '(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 300px';
+  function srcset(p, sizes) {
+    var w = (window.PHOTO_SIZES || {})[p];
+    if (!w || /^(https?:)?\/\//.test(p)) return '';
+    var base = 'photos/_opt/' + p.replace(/^photos\//, '').replace(/\.[a-z]+$/i, '');
+    return ' srcset="' + w.map(function (x) { return esc(src(base + '-' + x + '.webp')) + ' ' + x + 'w'; }).join(', ') + '" sizes="' + (sizes || CARD_SIZES) + '"';
+  }
+  function photoHTML(photo, tone, note, eager, sizes) {
     var inner = '<span class="ph-note">' + esc(T.photo + note) + '</span>';
     if (photo && photo.src) {
-      inner = '<img src="' + esc(src(photo.src)) + '" alt="' + esc(L(photo, 'alt')) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" data-drop-broken>' + inner.replace('ph-note', 'ph-note ph-fallback');
+      inner = '<img src="' + esc(src(photo.src)) + '"' + srcset(photo.src, sizes) + ' alt="' + esc(L(photo, 'alt')) + '"' + (eager === true ? ' fetchpriority="high"' : eager ? '' : ' loading="lazy"') + ' decoding="async" data-drop-broken>' + inner.replace('ph-note', 'ph-note ph-fallback');
     }
     return '<div class="ph" style="background:' + tone + '">' + inner + '</div>';
   }
@@ -113,7 +121,11 @@
   // site-wide photos (hero, maker, studio) from SITE.photos
   $$('[data-photo]').forEach(function (box) {
     var ph = (SITE.photos || {})[box.getAttribute('data-photo')];
-    if (ph && ph.src) box.insertAdjacentHTML('afterbegin', '<img src="' + esc(src(ph.src)) + '" alt="' + esc(L(ph, 'alt')) + '" decoding="async" data-drop-broken>');
+    var have = box.querySelector('img');
+    // the hero photo is already in the HTML (built from site-data.js), so it starts loading at once; replace it only if site-data changed
+    if (have && ph && ph.src && have.getAttribute('src') === src(ph.src)) return;
+    if (have) have.remove();
+    if (ph && ph.src) box.insertAdjacentHTML('afterbegin', '<img src="' + esc(src(ph.src)) + '"' + srcset(ph.src, '100vw') + ' alt="' + esc(L(ph, 'alt')) + '" decoding="async" data-drop-broken>');
   });
   $$('[data-photo] .ph-note').forEach(function (n) { n.classList.add('ph-fallback'); });
 
@@ -212,7 +224,7 @@
   var strRoot = $('[data-str]');
   if (strRoot && STR) {
     var photo = $('[data-str-photo]', strRoot), card = $('[data-str-card]', strRoot);
-    photo.insertAdjacentHTML('afterbegin', photoHTML(STR.photo ? { src: STR.photo, alt: STR.alt, alt_he: STR.alt_he } : null, '#4E5A52', L(STR, 'note'), true));
+    photo.insertAdjacentHTML('afterbegin', photoHTML(STR.photo ? { src: STR.photo, alt: STR.alt, alt_he: STR.alt_he } : null, '#4E5A52', L(STR, 'note'), 'eager', '(max-width: 900px) 100vw, 50vw'));
     var btns = STR.spots.map(function (s, i) {
       var p = byId(PRODUCTS, s.product); if (!p) return null;
       var b = document.createElement('button');
@@ -411,7 +423,7 @@
     main.setAttribute('role', 'region'); main.setAttribute('aria-roledescription', T.carousel); main.setAttribute('aria-label', T.photosOf + L(prod, 'name'));
     main.innerHTML = '<div class="gallery-track"' + (many ? ' tabindex="0"' : '') + '>' + photos.map(function (ph, i) {
       return '<div class="gallery-slide" role="group" aria-roledescription="' + esc(T.slide) + '" aria-label="' + (i + 1) + T.of + photos.length + '">' +
-        photoHTML(ph, TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], i === 0) + '</div>';
+        photoHTML(ph, TONES[prod.room], L(prod, 'name') + ' — ' + notes[i % notes.length], i === 0, '(max-width: 900px) 100vw, 55vw') + '</div>';
     }).join('') + '</div>' + (many ?
       '<button type="button" class="gallery-nav prev" data-gal="-1" aria-label="' + esc(T.prevPhoto) + '">' + chev(HE ? 'r' : 'l') + '</button>' +
       '<button type="button" class="gallery-nav next" data-gal="1" aria-label="' + esc(T.nextPhoto) + '">' + chev(HE ? 'l' : 'r') + '</button>' +
@@ -452,7 +464,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'thumb';
       b.setAttribute('aria-label', T.photoOf + (i + 1) + T.of + photos.length);
-      b.innerHTML = photoHTML(ph, TONES[prod.room], '').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '');
+      b.innerHTML = photoHTML(ph, TONES[prod.room], '', false, '120px').replace(/<span class="ph-note[^"]*">[^<]*<\/span>/, '');
       b.addEventListener('click', function () { go(i); });
       thumbs.appendChild(b);
     });

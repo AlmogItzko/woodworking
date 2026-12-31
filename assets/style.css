@@ -740,3 +740,8 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 .segs button{min-width:44px}
 .segs span{margin-inline:3px}
 @media (max-width:400px){.controls{padding-inline:10px}}
+
+/* Speed check 31/12/2026: while products load from the Sheet, keep the footer below the screen and hide
+   the half-built product page, so nothing jumps when the content arrives (products.js adds .site-loading) */
+.site-loading [data-collection]{min-height:100vh}
+.site-loading [data-product-page]{visibility:hidden;min-height:100vh}

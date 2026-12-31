@@ -40,7 +40,7 @@ async def main():
                 # (the browser may guess a few files from the wrong folder before the <base> line runs; what counts is what loaded)
                 styled = await pg.evaluate("getComputedStyle(document.querySelector('.site-header')).position")
                 css = await pg.evaluate("[...document.styleSheets].map(s => s.href || '').filter(h => h.includes('style.css'))")
-                scripts = await pg.evaluate("!!(window.SITE && document.querySelector('.a11y-btn') && window.Model3D)")
+                scripts = await pg.evaluate("!!(window.SITE && document.querySelector('.a11y-btn'))")   # no 3D code on the 404 page (speed check 31/12/2026)
                 check(styled in ('sticky', 'fixed') and css == [BASE + 'assets/style.css'] and scripts, f'{vw} /{wrong}: styled ({styled}), css {css}, scripts ran {scripts}')
                 for sel, want in (('header .logo', 'index.html'), ('nav a[href="collection.html"]', 'collection.html'), ('[data-lang-switch]', 'en/index.html')):
                     href = await pg.evaluate(f"document.querySelector('{sel}').href")

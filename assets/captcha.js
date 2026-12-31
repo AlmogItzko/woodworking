@@ -24,8 +24,20 @@
       } catch (e) { /* the form still works; the Sheet decides */ }
     });
   };
-  var s = document.createElement('script');
-  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReady';
-  s.async = true; s.defer = true;
-  document.head.appendChild(s);
+  // load Cloudflare only when a form comes near the screen, or someone starts typing in one (speed check 31/12/2026)
+  var asked = false;
+  function load() {
+    if (asked) return; asked = true;
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReady';
+    s.async = true; s.defer = true;
+    document.head.appendChild(s);
+  }
+  document.addEventListener('focusin', function (e) { if (e.target.closest && e.target.closest('form[data-form], form[data-review-form]')) load(); });
+  var forms = document.querySelectorAll('form[data-form], form[data-review-form]');
+  if (!('IntersectionObserver' in window)) { load(); return; }
+  var io = new IntersectionObserver(function (entries) {
+    if (entries.some(function (en) { return en.isIntersecting; })) { io.disconnect(); load(); }
+  }, { rootMargin: '400px 0px' });
+  forms.forEach(function (f) { io.observe(f); });
 })();

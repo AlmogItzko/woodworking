@@ -3,6 +3,13 @@
    Otherwise the example products in site-data.js are used (handy for previews).
    A copy is kept in the browser for 5 minutes, so moving between pages is instant. */
 (function () {
+  // fonts load without blocking the first paint (the <link> starts as media="print")
+  document.querySelectorAll('link[data-fonts]').forEach(function (l) { l.media = 'all'; });
+  // keeps the page from jumping while products and page scripts load (CSS: .site-loading); removed when site.js has run
+  var html = document.documentElement;
+  html.classList.add('site-loading');
+  function loaded() { html.classList.remove('site-loading'); }
+  setTimeout(loaded, 15000);   // never leave the page held, even if a script fails
   var SITE = window.SITE || {};
   var url = ((SITE.forms || {}).sheets || {}).url || '';
   var useSheet = (SITE.products || {}).source === 'sheet' && /^https:\/\//.test(url);
@@ -10,8 +17,12 @@
   var KEY = 'shoresh-products', FRESH = 5 * 60 * 1000;
 
   function start() {
-    ['captcha.js', 'site.js', 'order.js', 'forms.js', 'reviews.js'].forEach(function (f) {
-      var s = document.createElement('script'); s.src = base + f; s.async = false; document.body.appendChild(s);
+    var files = ['captcha.js', 'site.js', 'order.js', 'forms.js'];
+    if (document.querySelector('[data-reviews]')) files.push('reviews.js');   // only the home page has recommendations
+    files.forEach(function (f, i) {
+      var s = document.createElement('script'); s.src = base + f; s.async = false;
+      if (i === files.length - 1) { s.onload = s.onerror = function () { requestAnimationFrame(loaded); }; }
+      document.body.appendChild(s);
     });
   }
   // the "הגדרות" (settings) tab in the Sheet can close ordering; its messages replace the ones in site-data.js

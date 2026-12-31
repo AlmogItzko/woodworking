@@ -46,6 +46,8 @@ async def main():
                 need(meta and not v and not errs, f'{pre}{f}: CSP present, nothing blocked {v} {errs[:1]}')
                 if f == 'product.html':
                     await pg.goto(BASE + pre + 'product.html#' + prods[1]['id']); await pg.wait_for_timeout(800)
+                    # Turnstile loads only when a form comes near the screen (speed check 31/12/2026)
+                    await pg.evaluate("document.querySelector('#order').scrollIntoView()"); await pg.wait_for_timeout(800)
                     v = await pg.evaluate('window.__csp'); slots = await pg.evaluate("document.querySelectorAll('.cf-slot').length")
                     need(not v and slots > 0, f'{pre}product: order form + Turnstile ok {v} slots={slots}')
                 if f == 'index.html':

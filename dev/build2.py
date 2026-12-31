@@ -1,5 +1,5 @@
 """Bilingual static site generator. Hebrew = root, English = /en/."""
-import pathlib, importlib.util, shutil
+import pathlib, importlib.util, shutil, re
 OUT = pathlib.Path('/home/claude/site')
 LANG = 'he'
 def tr(en, he): return he if LANG == 'he' else en
@@ -22,6 +22,36 @@ HE_ONLY = {'404.html'}
 # must be added here, or that part of the site stops working.
 CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-bHfgc7UOG3IBCs5ZSYqrNj25d4CC/+tGhNgsyMe2BKI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://dns.google https://formspree.io https://api.web3forms.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.instagram.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
 
+# Full site address: hreflang links must be absolute (PageSpeed SEO, 31/12/2026)
+SITE_URL = 'https://almogitzko.github.io/woodworking/'
+# 3D code only where a simulator, plan card or room model is shown (speed check 31/12/2026)
+M3D_PAGES = {'plan.html', 'plans.html', 'product.html', 'room.html'}
+# Fonts per language, loaded without blocking the first paint (products.js switches media to 'all')
+FONTS = {'he': 'family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500',
+         'en': 'family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400'}
+
+def _site_data():
+    return (pathlib.Path(__file__).resolve().parent.parent / 'assets' / 'site-data.js').read_text(encoding='utf-8')
+
+def photo_sizes():
+    f = pathlib.Path(__file__).resolve().parent.parent / 'assets' / 'photo-sizes.js'
+    if not f.exists(): return {}
+    import json
+    m = re.search(r'window\.PHOTO_SIZES\s*=\s*(\{.*\});', f.read_text(encoding='utf-8'), re.S)
+    return json.loads(m.group(1)) if m else {}
+
+def hero_img():
+    """The hero photo as an <img> in the HTML, so it starts loading at once (it is the largest thing on the home page)."""
+    m = re.search(r"hero:\s*\{\s*src:\s*'([^']*)',\s*alt:\s*'([^']*)',\s*alt_he:\s*'([^']*)'", _site_data())
+    if not m or not m.group(1): return ''
+    src, alt, alt_he = m.groups()
+    ws = photo_sizes().get(src)
+    ss = ''
+    if ws and not re.match(r'^(https?:)?//', src):
+        base = 'photos/_opt/' + re.sub(r'\.[a-z]+$', '', src[len('photos/'):], flags=re.I)
+        ss = ' srcset="' + ', '.join(f'{R()}{base}-{w}.webp {w}w' for w in ws) + '" sizes="100vw"'
+    return f'<img src="{R()}{src}"{ss} alt="{tr(alt, alt_he)}" fetchpriority="high" decoding="async" data-drop-broken>'
+
 def head(name, title, desc, theme, cur, over):
     other = ('en/' + name) if LANG == 'he' else ('../' + name)
     # Hebrew-only pages (no English version yet): the language switch goes to the English home page
@@ -37,9 +67,9 @@ def head(name, title, desc, theme, cur, over):
 {BASE404 if name == '404.html' else ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">{NOINDEX if name == 'unsubscribe.html' else ''}
-{'' if he_only else f'<link rel="alternate" hreflang="{"en" if LANG == "he" else "he"}" href="{other}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
+{'' if he_only else f'<link rel="alternate" hreflang="he" href="{SITE_URL}{name}">' + chr(10) + f'<link rel="alternate" hreflang="en" href="{SITE_URL}en/{name}">' + chr(10) + f'<link rel="alternate" hreflang="x-default" href="{SITE_URL}{name}">' + chr(10)}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400&family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?{FONTS[LANG]}&display=swap" rel="stylesheet" media="print" data-fonts>
 <link rel="stylesheet" href="{R()}assets/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' rx='5' transform='rotate(45 16 16)' fill='%23FF9F43'/%3E%3C/svg%3E">
 </head>
@@ -80,7 +110,7 @@ def newsletter(idp, big=False):
 <p data-status></p>
 </form>'''
 
-def foot():
+def foot(name=""):
     legal = f'''<nav aria-label="{tr('Legal', 'מסמכים משפטיים')}" class="legal-links">
 <a href="terms.html">{tr('Terms', 'תקנון')}</a><a href="terms.html#cancel"><strong>{tr('Cancellations', 'ביטול עסקה')}</strong></a><a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a><a href="accessibility.html">{tr('Accessibility statement', 'הצהרת נגישות')}</a>
 </nav>'''
@@ -102,11 +132,11 @@ def foot():
 </div>
 </footer>
 <a class="wa-float" data-wa aria-label="{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{WA_PATH}"/></svg></a>
-<script src="{R()}assets/site-data.js"></script>
-<script src="{R()}assets/checkout.js"></script>
-<script src="{R()}assets/model3d.js"></script>
-<script src="{R()}assets/products.js"></script>
-<script src="{R()}assets/a11y.js"></script>
+<script src="{R()}assets/site-data.js" defer></script>
+<script src="{R()}assets/photo-sizes.js" defer></script>
+<script src="{R()}assets/checkout.js" defer></script>
+{f'<script src="{R()}assets/model3d.js" defer></script>' + chr(10) if name in M3D_PAGES else ''}<script src="{R()}assets/products.js" defer></script>
+<script src="{R()}assets/a11y.js" defer></script>
 </body>
 </html>
 '''
@@ -119,7 +149,12 @@ BASE404 = """<script>(function(){var p=location.pathname,i=p.indexOf('/woodworki
 def page(name, title, desc, body, cur=None, theme='theme-light', over=False):
     folder = OUT if LANG == 'he' else OUT / 'en'
     folder.mkdir(exist_ok=True)
-    (folder / name).write_text(head(name, title, desc, theme + (' lang-he' if LANG == 'he' else ''), cur, over) + body + foot(), encoding='utf-8')
+    # page scripts (status.js, room.js…) go after the shared ones: all scripts are 'defer' and run in page order
+    extra = re.findall(r'<script src="[^"]*" defer></script>\n?', body)
+    for x in extra: body = body.replace(x, '', 1)
+    html = head(name, title, desc, theme + (' lang-he' if LANG == 'he' else ''), cur, over) + body + foot(name)
+    html = html.replace('</body>', ''.join(x if x.endswith('\n') else x + '\n' for x in extra) + '</body>', 1)
+    (folder / name).write_text(html, encoding='utf-8')
 
 def sim_block(attr, tag_top, tag_title, done_href, done_text):
     return f'''<div class="sim" {attr}>
@@ -178,7 +213,7 @@ def order_form(idp, product_select=True):
 def home():
     return f'''
 <section class="l-hero">
-<div class="ph" data-photo="hero"><span class="ph-note">{tr('Photo: oak bed and nightstand, linen, morning light through a window', 'תמונה: מיטת אלון ושידת לילה, מצעי פשתן, אור בוקר מהחלון')}</span></div>
+<div class="ph" data-photo="hero">{hero_img()}<span class="ph-note">{tr('Photo: oak bed and nightstand, linen, morning light through a window', 'תמונה: מיטת אלון ושידת לילה, מצעי פשתן, אור בוקר מהחלון')}</span></div>
 <div class="wrap">
 <h1>{tr('Wood, made for the way you live.', 'עץ, בדיוק לאופן שבו אתם חיים.')}</h1>
 </div>
