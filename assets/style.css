@@ -581,7 +581,7 @@ h3{font-size:var(--t-h3);line-height:1.3;letter-spacing:-0.01em}
 .gallery-nav:disabled{opacity:.35;cursor:default}
 .gallery-nav:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .gallery-count{position:absolute;bottom:12px;inset-inline-end:12px;margin:0;padding:4px 10px;border-radius:999px;background:rgba(20,24,29,.72);color:#fff;font-size:var(--t-xs);direction:ltr}
-@media (hover:none){.gallery-nav{width:40px;height:40px;font-size:24px}}
+@media (hover:none){.gallery-nav{font-size:24px}}  /* keep 44×44 on touch screens */
 .gallery-thumbs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
 .gallery-thumbs .thumb{flex:0 0 auto}
 /* finish + coats: two dropdowns side by side (stack on narrow phones) */
@@ -728,3 +728,15 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 /* Cloudflare Turnstile slot (assets/captcha.js); empty while the check is invisible */
 .cf-slot{margin:4px 0}
 .cf-slot:empty{display:none}
+
+/* Touch targets: at least 44×44 px on phones (mobile audit 2026-12-31) */
+.faq summary,.care summary{min-height:44px;padding-block:8px;box-sizing:border-box}
+.choice label,.check-field label{min-height:44px}
+.check{min-height:44px}
+.plan-link,.crumbs a,.spot-card a,.site-footer a,.legal-nav a,.l-head a,.section-head a,.logo,a.tap,[data-room-product-link],[data-room-link]{display:inline-flex;align-items:center;min-height:44px}
+.products .plan-link{min-height:44px}
+.site-footer nav a,.crumbs a{min-height:44px;min-width:44px;justify-content:center}
+.segs{gap:0}
+.segs button{min-width:44px}
+.segs span{margin-inline:3px}
+@media (max-width:400px){.controls{padding-inline:10px}}

@@ -503,8 +503,8 @@ def studio():
 <p class="eyebrow">{tr('ORDER · CONTACT', 'הזמנה · יצירת קשר')}</p>
 <h2>{tr('Want it built for you?', 'רוצים שנבנה בשבילכם?')}</h2>
 <p class="muted" style="margin:14px 0 22px">{tr("Every plan can be ordered finished, oiled and delivered in Israel. Tell us what you need and we'll reply within a working day.", 'כל רהיט אפשר להזמין מוגמר, משומן ומסופק עד הבית. ספרו לנו מה אתם צריכים ונחזור תוך יום עבודה.')}</p>
-<p style="margin:0 0 6px"><a data-phone href="#">phone</a></p>
-<p style="margin:0 0 14px"><a data-email href="#">email</a></p>
+<p style="margin:0 0 6px"><a class="tap" data-phone href="#">phone</a></p>
+<p style="margin:0 0 14px"><a class="tap" data-email href="#">email</a></p>
 <a class="btn btn-accent" data-wa="{tr("Hi! I'd like to order a finished piece.", 'שלום! אני מעוניין/ת להזמין רהיט.')}">{WA_ICON}{tr('Chat on WhatsApp', 'שיחה בוואטסאפ')}</a>
 </div>
 {order_form('c')}
@@ -549,7 +549,7 @@ def unsubscribe_page():
 <p><button class="btn btn-accent" type="button" data-unsub-btn>{tr('Unsubscribe me', 'הסירו אותי מהרשימה')}</button></p>
 <p class="form-status" data-status role="status"></p>
 </div>
-<p class="muted small" style="margin:32px 0 0"><a href="index.html">{tr('Back to the home page', 'חזרה לדף הבית')}</a></p>
+<p class="muted small" style="margin:32px 0 0"><a class="tap" href="index.html">{tr('Back to the home page', 'חזרה לדף הבית')}</a></p>
 </div>
 </section>
 <script src="{R()}assets/unsubscribe.js" defer></script>
