@@ -26,6 +26,8 @@ CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com '
 SITE_URL = 'https://almogitzko.github.io/woodworking/'
 # 3D code only where a simulator, plan card or room model is shown (speed check 31/12/2026)
 M3D_PAGES = {'plan.html', 'plans.html', 'product.html', 'room.html'}
+# Pages built from the Sheet's products: start held (.site-loading) from the very first paint, so nothing jumps (CLS)
+HOLD_PAGES = {'collection.html', 'product.html'}
 # Fonts per language, loaded without blocking the first paint (products.js switches media to 'all')
 FONTS = {'he': 'family=Assistant:wght@400;600;700;800&family=Frank+Ruhl+Libre:wght@400;500',
          'en': 'family=Inter+Tight:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,400'}
@@ -60,7 +62,7 @@ def head(name, title, desc, theme, cur, over):
     ac = ' aria-current="page"'
     c = lambda k: ac if cur == k else ''
     return f'''<!doctype html>
-<html lang="{LANG}" dir="{'rtl' if LANG == 'he' else 'ltr'}" data-root="{R()}">
+<html lang="{LANG}" dir="{'rtl' if LANG == 'he' else 'ltr'}" data-root="{R()}"{' class="site-loading"' if name in HOLD_PAGES else ''}>
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">

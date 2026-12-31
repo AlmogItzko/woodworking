@@ -744,4 +744,5 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 /* Speed check 31/12/2026: while products load from the Sheet, keep the footer below the screen and hide
    the half-built product page, so nothing jumps when the content arrives (products.js adds .site-loading) */
 .site-loading [data-collection]{min-height:100vh}
-.site-loading [data-product-page]{visibility:hidden;min-height:100vh}
+.site-loading [data-product-page]{visibility:hidden;min-height:100vh;animation:site-show 0s 15s forwards}
+@keyframes site-show{to{visibility:visible}}   /* never stays hidden, even if a script fails to load */
