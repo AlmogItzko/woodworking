@@ -737,7 +737,7 @@ body:has(#nl-page-email) .site-footer .wrap > div:first-child,body:has([data-uns
 .products .plan-link{min-height:44px}
 .site-footer nav a,.crumbs a{min-height:44px;min-width:44px;justify-content:center}
 .segs{gap:0}
-.segs button{min-width:44px}
+.segs button{min-width:24px}   /* flex:1 keeps them 44px wide where there is room; 44px each overflowed at large text on phones */
 .segs span{margin-inline:3px}
 @media (max-width:400px){.controls{padding-inline:10px}}
 
