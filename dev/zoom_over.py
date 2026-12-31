@@ -1,6 +1,7 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
 SD=open('/home/claude/site/assets/site-data.js',encoding='utf-8').read().replace("products: { source: 'sheet' }","products: { source: 'file' }")
+BAD=[]
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -17,5 +18,8 @@ async def main():
                 if size==4 and vw==390 and u=='plans.html': await pg.screenshot(path='/home/claude/shots/zoom-plans-m.png', full_page=False)
                 await pg.close()
             print('size', size, 'vw', vw, 'problems:', res or 'none')
+            BAD.extend(res)
         await b.close()
 asyncio.run(main())
+print('ZOOM OVERFLOW TEST', 'FAILED' if BAD else 'PASSED')
+sys.exit(1 if BAD else 0)
