@@ -144,7 +144,7 @@ const oldDoc = mkFile(main, 'דף עבודה SH-2026-0004');               // ve
 const openWp = mkFile(m12, 'SH-2026-0002_workplan.pdf');            // order still in the tab (בייצור): stays
 const other = mkFile(m12, 'רשימת קניות.pdf');                       // not an order file: stays
 const keepSheet = mkFile(main, 'ארכיון הזמנות 2026-11-01 10-00');   // stays
-photoRoot.sub = photoRoot.sub.filter(f => !/^SH-2026-0005/.test(f.name));   // a folder opened by a test order above
+photoRoot.sub = photoRoot.sub.filter(f => !/^SH-20\\d\\d-0005(?!\\d)/.test(f.name));   // a folder opened by a test order above
 const oldPhotos = photoRoot.createFolder('SH-2026-0005 · כיסא · דנה');
 const openPhotos = photoRoot.sub.find(f => /^SH-2026-0002/.test(f.name));
 O.rows.splice(1);
