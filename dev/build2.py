@@ -565,7 +565,7 @@ def status_page():
 <form class="form status-form" data-status-form novalidate>
 <div class="field"><label for="st-id">{tr('Order number', 'מספר הזמנה')} <span aria-hidden="true" class="req">*</span></label><input id="st-id" name="id" required dir="ltr" autocomplete="off" placeholder="SH-2026-0001" aria-describedby="st-id-hint"><p class="notice" id="st-id-hint" style="margin:4px 0 0">{tr('Starts with SH-', 'מתחיל ב-SH')}</p></div>
 <div class="field"><label for="st-phone">{tr('Phone', 'טלפון')} <span aria-hidden="true" class="req">*</span></label><input id="st-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required dir="ltr"></div>
-<p class="notice field full" style="margin:0">{tr('The details are only checked against your order and are not saved.', 'הפרטים רק נבדקים מול ההזמנה ואינם נשמרים.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p>
+<div class="field full"><p class="notice" style="margin:0">{tr('The details are only checked against your order and are not saved.', 'הפרטים רק נבדקים מול ההזמנה ואינם נשמרים.')} <a href="privacy.html">{tr('Privacy policy', 'מדיניות פרטיות')}</a></p></div>
 <div class="field full"><button class="btn btn-accent" type="submit">{tr('Check status', 'בדיקת מצב ההזמנה')}</button><p class="form-status" data-status role="status"></p></div>
 </form>
 <div class="status-result" data-status-result hidden tabindex="-1"></div>
